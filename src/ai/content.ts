@@ -15,6 +15,7 @@ export const LABELS = [
   { nl: 'Feest', prompt: 'a party' },
   { nl: 'Zee en kust', prompt: 'a coastal town by the sea with boats' },
   { nl: 'Auto', prompt: 'a car' },
+  { nl: 'Kamperen', prompt: 'a camping tent in a field' },
 ] as const;
 const OTHER = 'something else';
 const MIN_SCORE = 0.5;
