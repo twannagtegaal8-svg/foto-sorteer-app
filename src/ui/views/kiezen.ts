@@ -3,7 +3,8 @@ import { analyzeAll } from '../../pipeline/analyze';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
-import { app, discardBatch, go, rebuildEntries, removeItems } from '../store';
+import { app, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
+import { when } from '../when';
 
 async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
   for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
@@ -49,6 +50,15 @@ export async function startAnalysis(files: File[]) {
   else { await rebuildEntries(); go('controleren'); }
 }
 
+/** Shown when the new photos are added to an earlier sorting. */
+function continueBanner(): HTMLElement | null {
+  const c = app.continueFrom;
+  if (!c) return null;
+  return h('div', { class: 'banner info', role: 'status' }, icon('info'),
+    h('p', {}, `Je sorteert erbij in je sortering van ${when(c.savedAt)} (${c.count} bestanden). Foto’s die bij een map daarvan passen, komen er weer in.`),
+    button('Toch los beginnen', () => { app.continueFrom = null; emit(); }, 'btn sm quiet'));
+}
+
 const exampleTree = () => h('ul', { class: 'ftree', 'aria-label': 'Voorbeeld van mappen' },
   h('li', {}, icon('folder'), 'Foto’s 2025',
     h('ul', {}, h('li', {}, icon('folderFill'), 'Foto’s Vakantie Spanje'), h('li', {}, icon('folderFill'), 'Foto’s Familie'), h('li', {}, icon('folderFill'), 'Foto’s Honden'))),
@@ -90,6 +100,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
   const hero = h('section', { class: 'hero' },
       h('div', { class: 'floaters', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {}), h('i', {}), h('i', {}), h('i', {})),
       ...lead,
+      continueBanner(),
       h('div', { class: 'hero-grid' },
         h('div', { class: 'hero-text' },
           h('h1', {}, 'Zet al je foto’s en video’s in mapjes.'),

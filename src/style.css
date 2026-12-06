@@ -328,3 +328,11 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 .btn.danger:hover { background: #8f1d17; border-color: #8f1d17; }
 .review > .suggest { margin: 0 0 1rem; }
 .lb-foot .btn.danger { margin-left: .8rem; }
+
+/* Eerder: earlier sortings */
+.sorting { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.2rem; margin: 0 0 1rem; background: #fff; }
+.sorting h3 { margin: 0 0 .2rem; }
+.hrow { display: flex; align-items: center; gap: .1rem; flex-wrap: wrap; }
+.hthumbs { display: inline-flex; gap: .25rem; margin-left: .6rem; }
+.hthumbs img { width: 28px; height: 28px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); }
+.hero .banner .btn { margin-left: auto; flex: none; }

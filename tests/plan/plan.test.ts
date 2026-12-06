@@ -1,4 +1,5 @@
 import { buildPlan } from '../../src/plan/plan';
+import { LABELS } from '../../src/ai/labels';
 import type { MediaItem, PlanInput } from '../../src/types';
 
 let n = 0;
@@ -66,25 +67,51 @@ test('lange bestandsnaam behoudt zijn extensie', () => {
 const many = (label: string, count: number, extra: Parameters<typeof input>[0] = {}) =>
   Array.from({ length: count }, () => input({ contentLabel: label, ...extra }));
 
-test('losse onderwerpen in een grote bibliotheek vallen terug op hun brede groep', () => {
+test('een enkel onderwerp gaat naar zijn brede groep, of naar Overig als ook die groep leeg blijft', () => {
   const es = buildPlan([...many('Honden', 6), ...many('Strand', 6), input({ contentLabel: 'Katten' })]);
-  const dirs = new Set(es.map((e) => e.dirs[1]));
-  expect(dirs).toEqual(new Set(["Foto's Honden", "Foto's Strand", "Foto's Dieren"]));
+  expect(new Set(es.map((e) => e.dirs[1]))).toEqual(new Set(["Foto's Honden", "Foto's Strand", "Foto's Overig"]));
+  const two = buildPlan([...many('Honden', 6), ...many('Strand', 6), input({ contentLabel: 'Katten' }), input({ contentLabel: 'Vogels' })]);
+  expect(new Set(two.map((e) => e.dirs[1]))).toEqual(new Set(["Foto's Honden", "Foto's Strand", "Foto's Dieren"]));
 });
-test('in een kleine bibliotheek houdt elk onderwerp zijn eigen map', () => {
+test('in een heel kleine bibliotheek is één foto genoeg voor de groep, maar niet voor een eigen map', () => {
   const es = buildPlan([...many('Honden', 3), input({ contentLabel: 'Katten' })]);
-  expect(new Set(es.map((e) => e.dirs[1]))).toEqual(new Set(["Foto's Honden", "Foto's Katten"]));
+  expect(new Set(es.map((e) => e.dirs[1]))).toEqual(new Set(["Foto's Honden", "Foto's Dieren"]));
 });
 test('het aantal wordt per jaar en per soort bestand geteld', () => {
   const es = buildPlan([
     ...many('Honden', 12), input({ contentLabel: 'Katten' }),
     ...many('Honden', 12, { date: '2025-05-01T10:00:00' }), ...many('Katten', 2, { date: '2025-05-02T10:00:00' }),
   ]);
-  const cat2026 = es.find((e) => e.dirs[0] === "Foto's 2026" && !e.dirs[1].includes('Honden'))!;
-  expect(cat2026.dirs[1]).toBe("Foto's Dieren");
-  expect(es.filter((e) => e.dirs[0] === "Foto's 2025").map((e) => e.dirs[1])).toContain("Foto's Katten");
+  expect(es.find((e) => e.dirs[0] === "Foto's 2026" && !e.dirs[1].includes('Honden'))!.dirs[1]).toBe("Foto's Overig");
+  expect(es.filter((e) => e.dirs[0] === "Foto's 2025").map((e) => e.dirs[1])).toContain("Foto's Dieren");
 });
 test('reizen, familie en vrienden tellen niet mee en vallen niet terug', () => {
   const es = buildPlan([...many('Honden', 13), input({ relation: 'familie', contentLabel: 'Katten' }), input({ tripLabel: 'Vakantie Spanje', contentLabel: 'Katten' })]);
   expect(es.slice(13).map((e) => e.dirs[1])).toEqual(["Foto's Familie", "Foto's Vakantie Spanje"]);
+});
+test('onderwerpen met weinig foto’s worden in een grote bibliotheek samengevoegd', () => {
+  const es = buildPlan([...many('Honden', 30), ...many('Katten', 3), ...many('Vogels', 3), ...many('Strand', 30)]);
+  const folders = new Set(es.map((e) => e.dirs[1]));
+  expect(folders).toEqual(new Set(["Foto's Honden", "Foto's Strand", "Foto's Dieren"]));
+});
+test('er komen nooit meer dan tien mappen per jaar, ook niet bij heel veel verschillende onderwerpen', () => {
+  const firsts = [...new Map(LABELS.map((l) => [l.group, l.nl]))].slice(0, 14).map(([, nl]) => nl);
+  expect(firsts.length).toBeGreaterThanOrEqual(12);
+  const es = buildPlan(firsts.flatMap((l, k) => many(l, 5 + k)));
+  const folders = new Set(es.map((e) => e.dirs[1]));
+  expect(folders.size).toBeLessThanOrEqual(10);
+  expect(es).toHaveLength(firsts.reduce((n, _, k) => n + 5 + k, 0)); // nobody got lost
+});
+test('mappen die de gebruiker zelf heeft gemaakt en screenshots worden nooit samengevoegd', () => {
+  const es = buildPlan([...many('Honden', 30), input({ contentLabel: 'Voetbal Daan' }), input({ contentLabel: 'Schermafbeeldingen' })]);
+  const folders = new Set(es.map((e) => e.dirs[1]));
+  expect(folders).toContain("Foto's Voetbal Daan");
+  expect(folders).toContain("Foto's Schermafbeeldingen");
+});
+test('mappen uit een eerdere sortering blijven bestaan, ook met weinig nieuwe foto’s', () => {
+  const inputs = [...many('Honden', 30), ...many('Katten', 2)];
+  const without = buildPlan(inputs);
+  expect(new Set(without.map((e) => e.dirs[1]))).not.toContain("Foto's Katten");
+  const known = new Set(["Foto's 2026/Foto's Katten"]);
+  expect(new Set(buildPlan(inputs, { known }).map((e) => e.dirs[1]))).toContain("Foto's Katten");
 });

@@ -5,7 +5,7 @@ import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
 import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
-import { app, discardBatch, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
+import { app, discardBatch, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 
@@ -40,7 +40,7 @@ export async function stepControleren(): Promise<HTMLElement> {
   }
   const tops = [...byTop].sort(([a], [b]) => topOrder(a, b));
   const folderCount = tops.reduce((n, [, s]) => n + s.size, 0);
-  const allCats = categoryOptions(entries, (await app.memory.loadCategories()).map((c) => c.name));
+  const allCats = categoryOptions(entries, [...(await app.memory.loadCategories()).map((c) => c.name), ...earlierFolderNames()]);
 
   const exists = (k: string | null) => !!k && entries.some((e) => keyOf(e) === k);
   if (!exists(view.dir)) {
@@ -191,7 +191,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       list: () => app.entries.filter((x) => keyOf(x) === view.dir).map((x) => ({
         itemId: x.itemId, fileName: x.fileName, kind: kind.get(x.itemId) === 'video' ? 'video' as const : 'photo' as const, file: files.get(x.itemId)!,
       })),
-      folders: () => categoryOptions(app.entries),
+      folders: () => categoryOptions(app.entries, earlierFolderNames()),
       folderName: () => curSub,
       move: async (id, cat) => { await moved([id], cat); emit(); },
       remove: (id) => { view.undo = [...(view.undo ?? []), ...removeItems([id])]; emit(); },

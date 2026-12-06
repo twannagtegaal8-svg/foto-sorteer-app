@@ -8,9 +8,11 @@ import { stepControleren } from './views/controleren';
 import { stepOpslaan } from './views/opslaan';
 import { peopleTab } from './views/peopleTab';
 import { infoTab } from './views/infoTab';
+import { eerderTab } from './views/eerder';
 
-type Route = 'sorteren' | 'mensen' | 'info';
-const route = (): Route => (location.hash === '#mensen' ? 'mensen' : location.hash === '#info' ? 'info' : 'sorteren');
+type Route = 'sorteren' | 'eerder' | 'mensen' | 'info';
+const ROUTES: Route[] = ['eerder', 'mensen', 'info'];
+const route = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'sorteren';
 
 function stepper(): HTMLElement {
   const now = STEPS.findIndex((s) => s.id === app.step);
@@ -39,15 +41,17 @@ export function startApp(root: HTMLElement) {
     const my = ++token;
     const r = route();
     const people = await app.memory.load().catch(() => []);
+    const earlier = await app.history.list().catch(() => []);
     if (my !== token) return;
     const screen = r === 'sorteren' ? `sorteren:${app.step}` : r;
     const fresh = screen !== lastScreen;
     lastScreen = screen;
-    const tab = (id: Route, label: string, count?: number) =>
+    const tab = (id: Route, label: string, count?: number, what = 'personen') =>
       h('a', { class: 'tab', href: `#${id}`, ...(r === id ? { 'aria-current': 'page' } : {}) }, label,
-        count ? h('span', { class: 'count', 'aria-label': `${count} personen` }, String(count)) : null);
-    tabsNav.replaceChildren(tab('sorteren', 'Sorteren'), tab('mensen', 'Mensen', people.length), tab('info', 'Uitleg'));
-    if (r === 'mensen') mount(main, await peopleTab());
+        count ? h('span', { class: 'count', 'aria-label': `${count} ${what}` }, String(count)) : null);
+    tabsNav.replaceChildren(tab('sorteren', 'Sorteren'), tab('eerder', 'Eerder', earlier.length, 'sorteringen'), tab('mensen', 'Mensen', people.length), tab('info', 'Uitleg'));
+    if (r === 'eerder') mount(main, await eerderTab());
+    else if (r === 'mensen') mount(main, await peopleTab());
     else if (r === 'info') mount(main, infoTab());
     else {
       const lead = [stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
@@ -58,7 +62,7 @@ export function startApp(root: HTMLElement) {
       }
     }
     if (fresh) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
-    if (my === token) document.title = `${r === 'sorteren' ? 'Sorteren' : r === 'mensen' ? 'Mensen' : 'Uitleg'} · Mapjes`;
+    if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg' }[r]} · Mapjes`;
   }
   onChange(render);
   window.addEventListener('hashchange', () => { render(); });

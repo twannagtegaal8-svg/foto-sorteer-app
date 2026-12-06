@@ -66,6 +66,19 @@ export async function tinyPreview(file: File, width = 120): Promise<string | nul
   } catch { return null; }
 }
 
+/** A tiny preview as a data URL (it is stored in the history, so it must outlive the page). Null for videos and unreadable files. */
+export async function tinyData(file: File, width = 96): Promise<string | null> {
+  try {
+    const bitmap = await createImageBitmap(file, { resizeWidth: width, resizeQuality: 'low' });
+    try {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+      const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.6 });
+      return await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+    } finally { bitmap.close(); }
+  } catch { return null; }
+}
+
 export function clearThumbs() {
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls.length = 0; cache.clear(); ready.clear();

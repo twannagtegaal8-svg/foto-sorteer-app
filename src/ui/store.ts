@@ -3,6 +3,7 @@ import { moveMany } from './edits';
 import { createFaceDetector } from '../ai/faceModel';
 import { MemoryStore } from '../people/memory';
 import { buildPlanInputs, type AnalysisResult, type FaceGroup } from '../pipeline/analyze';
+import { HistoryStore, folderNames, knownDirs, type Sorting } from '../history/history';
 import { buildPlan } from '../plan/plan';
 import type { PlanEntry } from '../types';
 import { clearThumbs } from './thumbs';
@@ -16,6 +17,9 @@ export interface Notice { kind: 'info' | 'warn' | 'error'; text: string }
 
 export const app = {
   memory: new MemoryStore(),
+  history: new HistoryStore(),
+  /** An earlier sorting the new photos are added to: its folders keep receiving photos, and it is updated when they are saved. */
+  continueFrom: null as Sorting | null,
   labeler: createClipLabeler(),
   faces: createFaceDetector(),
   step: 'kiezen' as Step,
@@ -53,7 +57,17 @@ export async function rebuildEntries() {
     if (hit) result.contentLabels.set(id, hit);
   }
   const inputs = buildPlanInputs(result, await app.memory.load()).filter((i) => !app.removed.has(i.item.id));
-  app.entries = moveMany(buildPlan(inputs), app.moves);
+  app.entries = moveMany(buildPlan(inputs, { known: app.continueFrom ? knownDirs(app.continueFrom) : undefined }), app.moves);
+}
+
+/** Folder names of the earlier sorting being added to, so they can be picked when moving photos. */
+export const earlierFolderNames = () => (app.continueFrom ? folderNames(app.continueFrom) : []);
+
+/** Start a new batch that is added to an earlier sorting. */
+export function continueSorting(sorting: Sorting) {
+  resetAll();
+  app.continueFrom = sorting;
+  emit();
 }
 
 /** Take files out of the sorting (they are not copied later). Returns what was removed so it can be undone. */
@@ -85,6 +99,6 @@ export function discardBatch() { app.moves.clear(); app.removed.clear(); app.scr
 
 export function resetAll() {
   discardBatch();
-  app.result = null; app.entries = []; app.skipped.clear(); app.notice = null; app.step = 'kiezen';
+  app.result = null; app.entries = []; app.continueFrom = null; app.skipped.clear(); app.notice = null; app.step = 'kiezen';
   emit();
 }

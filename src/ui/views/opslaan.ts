@@ -4,6 +4,8 @@ import { button, h } from '../dom';
 import { confetti } from '../confetti';
 import { icon } from '../icons';
 import { app, fileMap, go, resetAll } from '../store';
+import { recordSaved } from '../saved';
+import { when } from '../when';
 
 export async function stepOpslaan(): Promise<HTMLElement> {
   const entries = app.entries, files = fileMap();
@@ -18,19 +20,35 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const busy = (on: boolean) => { bar.hidden = !on; stop.hidden = !on; buttons.forEach((b) => (b.disabled = on)); };
   const progress = (d: number) => { fill.style.width = `${Math.round((d / entries.length) * 100)}%`; status.textContent = `${d} van ${entries.length} bestanden klaar…`; };
 
-  const toFolder = button('Kies een map en bewaar hier', async () => {
-    let dir: FileSystemDirectoryHandle;
-    try { dir = await (window as never as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({ mode: 'readwrite' }); }
-    catch { status.textContent = 'Er is geen map gekozen. Er is niets opgeslagen.'; return; }
+  /** Copy everything into dir (folders that exist already are filled up, nothing is overwritten) and remember it in the history. */
+  const saveInto = async (dir: FileSystemDirectoryHandle, from: HTMLElement) => {
     ctrl = new AbortController(); busy(true); links.replaceChildren();
     try {
       await writeToFolder(dir, entries, files, { signal: ctrl.signal, onProgress: progress });
       status.textContent = `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
-      confetti(toFolder);
+      confetti(from);
+      void recordSaved('map', dir).then((s) => { if (s) status.textContent += ' Je vindt deze sortering terug onder Eerder.'; });
     } catch (e) {
       status.textContent = e instanceof WriteInterruptedError ? `Gestopt. ${e.message}` : `Bewaren is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
-  }, 'btn primary');
+  };
+
+  // Added to an earlier sorting that was saved in a folder: offer that same folder again (the browser asks permission once more).
+  const before = app.continueFrom?.handle;
+  const sameFolder = before && supportsFolderWrite() ? button(`Bewaar in dezelfde map als de vorige keer (${before.name})`, async () => {
+    try {
+      const perm = await (before as unknown as { requestPermission(o: object): Promise<string> }).requestPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') { status.textContent = 'Mapjes mocht niet in die map schrijven. Kies de map opnieuw met de andere knop.'; return; }
+    } catch { status.textContent = 'Die map is niet meer te openen. Kies de map opnieuw met de andere knop.'; return; }
+    await saveInto(before, sameFolder!);
+  }, 'btn primary') : null;
+
+  const toFolder = button(sameFolder ? 'Kies een andere map' : 'Kies een map en bewaar hier', async () => {
+    let dir: FileSystemDirectoryHandle;
+    try { dir = await (window as never as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({ mode: 'readwrite' }); }
+    catch { status.textContent = 'Er is geen map gekozen. Er is niets opgeslagen.'; return; }
+    await saveInto(dir, toFolder);
+  }, sameFolder ? 'btn' : 'btn primary');
 
   const toZip = button('Download als zipbestanden', async () => {
     ctrl = new AbortController(); busy(true); links.replaceChildren();
@@ -42,11 +60,12 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       }
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';
       confetti(toZip);
+      void recordSaved('zip').then((s) => { if (s) status.textContent += ' Je vindt deze sortering terug onder Eerder.'; });
     } catch (e) {
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
-  buttons.push(toFolder, toZip);
+  buttons.push(...(sameFolder ? [sameFolder] : []), toFolder, toZip);
 
   const tree = new Map<string, Map<string, number>>();
   for (const e of entries) {
@@ -60,7 +79,8 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   return h('div', {},
     h('h1', {}, 'Bewaar je mapjes'),
     h('p', { class: 'muted' }, `Mapjes kopieert ${entries.length} bestanden naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.${app.removed.size ? ` ${app.removed.size === 1 ? '1 bestand dat je hebt verwijderd wordt' : `${app.removed.size} bestanden die je hebt verwijderd worden`} niet meegenomen.` : ''}`),
-    h('div', { class: 'row' }, ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
+    app.continueFrom ? h('p', { class: 'muted' }, `Dit wordt toegevoegd aan je sortering van ${when(app.continueFrom.savedAt)}. Mappen die er al zijn worden aangevuld, niets wordt overschreven.`) : null,
+    h('div', { class: 'row' }, ...(sameFolder ? [sameFolder] : []), ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,
     bar, status, links,
     h('h3', { style: 'margin-top:1.6rem' }, 'Dit wordt aangemaakt'), overview,
