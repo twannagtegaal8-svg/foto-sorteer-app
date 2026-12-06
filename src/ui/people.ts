@@ -8,7 +8,7 @@ export function nextQuestion(groups: FaceGroup[], skipped: Set<FaceGroup>): Face
 }
 
 export async function answerGroup(group: FaceGroup, relation: Relation, memory: MemoryStore): Promise<PersonRecord> {
-  const person: PersonRecord = { id: crypto.randomUUID(), embedding: group.embedding, relation };
+  const person: PersonRecord = { id: crypto.randomUUID(), embedding: group.embedding, relation, ...(group.thumb ? { thumb: group.thumb } : {}) };
   await memory.save(person);
   group.known = person;
   return person;

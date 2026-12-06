@@ -29,3 +29,15 @@ test('importJson met ongeldige JSON gooit een duidelijke fout en laat bestaand g
 test('setRelation op onbekende id gooit', async () => {
   await expect(store.setRelation('nope', 'nee')).rejects.toThrow();
 });
+
+test('thumb wordt bewaard en geëxporteerd', async () => {
+  await store.save({ id: 'a', embedding: [1], relation: 'familie', thumb: 'data:image/jpeg;base64,AAAA' });
+  const other = new MemoryStore(`t-${Math.random()}`);
+  await other.importJson(await store.exportJson());
+  expect((await other.load())[0].thumb).toBe('data:image/jpeg;base64,AAAA');
+});
+test('remove vergeet een persoon', async () => {
+  await store.save({ id: 'a', embedding: [1], relation: 'familie' });
+  await store.remove('a');
+  expect(await store.load()).toEqual([]);
+});

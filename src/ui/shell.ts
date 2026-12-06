@@ -1,0 +1,56 @@
+import { h, mount } from './dom';
+import { icon } from './icons';
+import { app, emit, onChange, STEPS } from './store';
+import { stepKiezen } from './views/kiezen';
+import { stepBezig } from './views/bezig';
+import { stepMensen } from './views/mensen';
+import { stepControleren } from './views/controleren';
+import { stepOpslaan } from './views/opslaan';
+import { peopleTab } from './views/peopleTab';
+import { infoTab } from './views/infoTab';
+
+type Route = 'sorteren' | 'mensen' | 'info';
+const route = (): Route => (location.hash === '#mensen' ? 'mensen' : location.hash === '#info' ? 'info' : 'sorteren');
+
+function stepper(): HTMLElement {
+  const now = STEPS.findIndex((s) => s.id === app.step);
+  return h('ol', { class: 'steps', 'aria-label': 'Voortgang' }, ...STEPS.map((s, i) =>
+    h('li', { class: i < now ? 'done' : i === now ? 'now' : '', ...(i === now ? { 'aria-current': 'step' } : {}) }, s.label)));
+}
+
+export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLElement {
+  return h('div', { class: `banner ${kind}`, role: kind === 'info' ? 'status' : 'alert' },
+    icon(kind === 'info' ? 'info' : 'warn'), h('p', {}, text));
+}
+
+export function startApp(root: HTMLElement) {
+  const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
+  const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
+  const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
+    h('a', { class: 'brand', href: '#sorteren' }, icon('folderBig', ''), 'Mapjes'),
+    h('span', { class: 'tagline' }, 'Foto’s en video’s vanzelf in mapjes')));
+  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat nooit. Mapjes werkt volledig in je browser.');
+  mount(root, top, h('div', { class: 'wrap' }, tabsNav, main), foot);
+
+  let token = 0;
+  async function render() {
+    const my = ++token;
+    const r = route();
+    const people = await app.memory.load().catch(() => []);
+    if (my !== token) return;
+    const tab = (id: Route, label: string, count?: number) =>
+      h('a', { class: 'tab', href: `#${id}`, ...(r === id ? { 'aria-current': 'page' } : {}) }, label,
+        count ? h('span', { class: 'count', 'aria-label': `${count} personen` }, String(count)) : null);
+    tabsNav.replaceChildren(tab('sorteren', 'Sorteren'), tab('mensen', 'Mensen', people.length), tab('info', 'Zo werkt het'));
+    if (r === 'mensen') mount(main, await peopleTab());
+    else if (r === 'info') mount(main, infoTab());
+    else {
+      const view = { kiezen: stepKiezen, bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
+      mount(main, stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : []), await view());
+    }
+    if (my === token) document.title = `${r === 'sorteren' ? 'Sorteren' : r === 'mensen' ? 'Mensen' : 'Zo werkt het'} · Mapjes`;
+  }
+  onChange(render);
+  window.addEventListener('hashchange', () => { render(); });
+  emit();
+}

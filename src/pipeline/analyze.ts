@@ -1,6 +1,6 @@
 import type { ContentLabeler } from '../ai/content';
-import type { FaceDetector } from '../ai/faceModel';
-import { decodeImage, extractFrames } from '../media/frames';
+import type { Box, FaceDetector } from '../ai/faceModel';
+import { cropFace, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
 import { readVideoMetadata } from '../metadata/video';
 import { clusterFaces, matchPerson } from '../people/faces';
@@ -8,19 +8,22 @@ import type { MemoryStore } from '../people/memory';
 import { detectTrips, estimateHome } from '../trips/trips';
 import type { MediaItem, MediaKind, PersonRecord, PlanInput, Relation, Trip } from '../types';
 
-export interface FaceGroup { embedding: number[]; itemIds: string[]; known: PersonRecord | null }
+export interface FaceGroup { embedding: number[]; itemIds: string[]; known: PersonRecord | null; thumb: string | null }
+export interface Warnings { undecodable: number; contentOff: boolean; facesOff: boolean }
 export interface AnalysisResult {
-  items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[];
+  items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[]; warnings: Warnings;
 }
 export interface Deps {
   labeler: ContentLabeler; faces: FaceDetector; memory: MemoryStore;
   decode?: (file: File) => Promise<ImageBitmap | null>;
   frames?: (file: File) => Promise<ImageBitmap[]>;
+  crop?: (image: ImageBitmap, box: number[]) => Promise<string | null>;
 }
 export interface Opts { batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void }
 
 const PHOTO_EXT = /\.(jpe?g|png|heic|heif|webp|gif|avif|tiff?)$/i;
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i;
+const MAX_THUMBS = 3000; // keeps memory small on huge libraries
 
 export function kindOf(file: File): MediaKind | null {
   if (file.type.startsWith('image/') || PHOTO_EXT.test(file.name)) return 'photo';
@@ -29,16 +32,19 @@ export function kindOf(file: File): MediaKind | null {
 }
 
 const mean = (vs: number[][]) => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.length);
+const area = (b: Box | null) => (b ? b[2] * b[3] : 0);
 
 export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise<AnalysisResult> {
   const { labeler, faces, memory } = deps;
   const decode = deps.decode ?? decodeImage;
   const frames = deps.frames ?? ((f: File) => extractFrames(f));
+  const crop = deps.crop ?? cropFace;
   const batchSize = opts.batchSize ?? 25;
   const media = files.filter((f) => kindOf(f));
   const items: MediaItem[] = [];
   const contentLabels = new Map<string, string | null>();
-  const faceHits: { embedding: number[]; itemId: string }[] = [];
+  const faceHits: { embedding: number[]; itemId: string; box: Box | null; thumb: string | null }[] = [];
+  let undecodable = 0;
 
   for (let start = 0; start < media.length; start += batchSize) {
     for (const file of media.slice(start, start + batchSize)) {
@@ -52,9 +58,13 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
       items.push(item);
 
       const bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
+      if (!bitmaps.length) undecodable++;
       contentLabels.set(item.id, bitmaps.length ? await labeler.label(bitmaps[0]) : null);
       for (const b of bitmaps) {
-        for (const e of await faces.embeddings(b)) faceHits.push({ embedding: e, itemId: item.id });
+        for (const f of await faces.faces(b)) {
+          const thumb = f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
+          faceHits.push({ embedding: f.embedding, itemId: item.id, box: f.box, thumb });
+        }
         b.close?.();
       }
     }
@@ -65,10 +75,17 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const people = await memory.load();
   const faceGroups: FaceGroup[] = clusterFaces(faceHits.map((h) => h.embedding)).map((idxs) => {
     const embedding = mean(idxs.map((i) => faceHits[i].embedding));
-    return { embedding, itemIds: [...new Set(idxs.map((i) => faceHits[i].itemId))], known: matchPerson(embedding, people) };
+    const best = idxs.reduce((a, b) => (area(faceHits[b].box) > area(faceHits[a].box) ? b : a), idxs[0]);
+    return {
+      embedding, thumb: faceHits[best].thumb,
+      itemIds: [...new Set(idxs.map((i) => faceHits[i].itemId))], known: matchPerson(embedding, people),
+    };
   });
 
-  return { items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups };
+  return {
+    items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups,
+    warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.() },
+  };
 }
 
 const RANK: Record<Relation, number> = { familie: 3, vriend: 2, nee: 1 };

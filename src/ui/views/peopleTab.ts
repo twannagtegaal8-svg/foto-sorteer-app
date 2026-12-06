@@ -1,0 +1,52 @@
+import type { PersonRecord, Relation } from '../../types';
+import { button, h } from '../dom';
+import { icon } from '../icons';
+import { app, emit, rebuildEntries } from '../store';
+
+const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['nee', 'Geen familie']];
+
+export async function peopleTab(): Promise<HTMLElement> {
+  const people = await app.memory.load();
+  const afterChange = async () => {
+    if (app.result && (app.step === 'controleren' || app.step === 'opslaan')) {
+      await rebuildEntries();
+      app.step = 'controleren';
+      app.notice = { kind: 'info', text: 'Je hebt iemand aangepast. De mapjes zijn opnieuw ingedeeld; eerdere naamwijzigingen zijn daarbij vervallen.' };
+    }
+    emit();
+  };
+
+  const memFile = h('input', { type: 'file', accept: 'application/json,.json', hidden: '', 'aria-label': 'Kies een geheugenbestand' });
+  const memMsg = h('p', { role: 'status', class: 'muted' });
+  memFile.addEventListener('change', async () => {
+    const f = memFile.files?.[0]; if (!f) return;
+    try { await app.memory.importJson(await f.text()); await afterChange(); }
+    catch (e) { memMsg.textContent = (e as Error).message; }
+  });
+  const exportMem = async () => {
+    const url = URL.createObjectURL(new Blob([await app.memory.exportJson()], { type: 'application/json' }));
+    h('a', { href: url, download: 'mapjes-geheugen.json' }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const card = (p: PersonRecord) => h('li', { class: 'pcard' },
+    p.thumb ? h('img', { class: 'face', src: p.thumb, alt: 'Gezicht van een herkende persoon' }) : h('div', { class: 'face empty' }, icon('user', 'i', 40)),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Relatie' }, ...LABELS.map(([r, l]) =>
+      h('button', { type: 'button', 'aria-pressed': String(p.relation === r), onClick: async () => { await app.memory.setRelation(p.id, r); await afterChange(); } }, l))),
+    button('Vergeet deze persoon', async () => { await app.memory.remove(p.id); await afterChange(); }, 'btn sm quiet'));
+
+  return h('div', {},
+    h('h2', {}, 'Mensen die Mapjes kent'),
+    people.length
+      ? h('div', {},
+          h('p', { class: 'muted' }, 'Dit heb je Mapjes verteld. Pas het aan als iets niet klopt. Bij de volgende foto’s gebruikt Mapjes de nieuwe keuze.'),
+          h('ul', { class: 'people' }, ...people.map(card)))
+      : h('div', { class: 'empty' }, icon('user'),
+          h('h3', {}, 'Mapjes kent nog niemand'),
+          h('p', { class: 'muted' }, 'Zodra je foto’s sorteert, vraagt Mapjes één keer per persoon of het familie is. Je antwoorden komen hier te staan.'),
+          h('a', { class: 'btn primary', href: '#sorteren' }, 'Foto’s sorteren')),
+    h('h3', {}, 'Geheugen meenemen'),
+    h('p', { class: 'muted' }, 'Wat Mapjes weet staat alleen op dit apparaat. Op een ander apparaat of in een andere browser begin je dus opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
+    h('div', { class: 'row' }, button('Geheugen bewaren als bestand', exportMem, 'btn'), button('Geheugen laden uit bestand', () => memFile.click(), 'btn')),
+    memMsg, memFile);
+}

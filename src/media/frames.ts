@@ -35,3 +35,23 @@ export async function extractFrames(file: File, count = 3): Promise<ImageBitmap[
     video.removeAttribute('src');
   }
 }
+
+/** Square face crop (with some margin) as a small JPEG data URL for the "who is this?" cards. */
+export async function cropFace(image: ImageBitmap, box: number[], size = 112): Promise<string | null> {
+  try {
+    const [x, y, w, h] = box;
+    const side = Math.max(w, h) * 1.5;
+    const sx = Math.max(0, x + w / 2 - side / 2), sy = Math.max(0, y + h / 2 - side / 2);
+    const s = Math.min(side, image.width - sx, image.height - sy);
+    const canvas = new OffscreenCanvas(size, size);
+    canvas.getContext('2d')!.drawImage(image, sx, sy, s, s, 0, 0, size, size);
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.8 });
+    return await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error);
+      r.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}

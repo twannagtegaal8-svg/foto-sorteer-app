@@ -7,7 +7,8 @@ const bad = () => new Error('Dit is geen geldig geheugenbestand.');
 function isPerson(p: unknown): p is PersonRecord {
   const r = p as PersonRecord;
   return !!r && typeof r.id === 'string' && Array.isArray(r.embedding) &&
-    r.embedding.every((n) => typeof n === 'number') && RELATIONS.includes(r.relation);
+    r.embedding.every((n) => typeof n === 'number') && RELATIONS.includes(r.relation) &&
+    (r.thumb === undefined || typeof r.thumb === 'string');
 }
 
 export class MemoryStore {

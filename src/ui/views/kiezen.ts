@@ -1,0 +1,96 @@
+import { supportsFolderWrite } from '../../output/writeFolder';
+import { analyzeAll } from '../../pipeline/analyze';
+import { button, h } from '../dom';
+import { icon } from '../icons';
+import { nextQuestion } from '../people';
+import { app, go, rebuildEntries } from '../store';
+
+async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
+  for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
+    if (handle.kind === 'file') out.push(await (handle as FileSystemFileHandle).getFile());
+    else await readDir(handle as FileSystemDirectoryHandle, out);
+  }
+}
+async function readEntry(entry: FileSystemEntry, out: File[]) {
+  if (entry.isFile) out.push(await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej)));
+  else {
+    const reader = (entry as FileSystemDirectoryEntry).createReader();
+    for (;;) {
+      const batch = await new Promise<FileSystemEntry[]>((res, rej) => reader.readEntries(res, rej));
+      if (!batch.length) break;
+      for (const e of batch) await readEntry(e, out);
+    }
+  }
+}
+
+export async function startAnalysis(files: File[]) {
+  app.ctrl = new AbortController();
+  app.skipped.clear();
+  go('bezig');
+  try {
+    app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory }, {
+      signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t),
+    });
+  } catch (e) {
+    const aborted = (e as Error).name === 'AbortError';
+    go('kiezen', aborted
+      ? { kind: 'info', text: 'Gestopt. Er is niets veranderd aan je bestanden.' }
+      : { kind: 'error', text: `Het bekijken van je bestanden is mislukt: ${(e as Error).message}. Probeer het opnieuw.` });
+    return;
+  } finally { app.ctrl = null; }
+  if (!app.result.items.length) {
+    go('kiezen', { kind: 'warn', text: 'Ik vond geen foto’s of video’s. Kies bestanden van het type jpg, png, heic, mp4 of mov.' });
+    return;
+  }
+  if (nextQuestion(app.result.faceGroups, app.skipped)) go('mensen');
+  else { await rebuildEntries(); go('controleren'); }
+}
+
+const exampleTree = () => h('ul', { class: 'ftree', 'aria-label': 'Voorbeeld van mappen' },
+  h('li', {}, icon('folder'), 'Foto’s 2025',
+    h('ul', {}, h('li', {}, icon('folder'), 'Foto’s Vakantie Spanje'), h('li', {}, icon('folder'), 'Foto’s Familie'), h('li', {}, icon('folder'), 'Foto’s Strand'))),
+  h('li', {}, icon('folder'), 'Video’s 2025',
+    h('ul', {}, h('li', {}, icon('folder'), 'Video’s Vakantie Spanje'), h('li', {}, icon('folder'), 'Video’s Overig'))));
+
+export async function stepKiezen(): Promise<HTMLElement> {
+  const input = h('input', { type: 'file', multiple: '', accept: 'image/*,video/*,.heic,.heif', hidden: '', 'aria-label': 'Kies foto’s en video’s' });
+  input.addEventListener('change', () => { if (input.files?.length) void startAnalysis([...input.files]); });
+
+  const drop = h('div', { class: 'drop' },
+    icon('folderBig', 'big'),
+    h('h2', {}, 'Sleep je foto’s en video’s hierheen'),
+    h('p', { class: 'muted' }, 'Of een hele map. Er is geen limiet op het aantal.'),
+    h('div', { class: 'row' },
+      button('Kies foto’s en video’s', () => input.click(), 'btn primary'),
+      supportsFolderWrite() ? button('Kies een hele map', async () => {
+        try {
+          const dir = await (window as never as { showDirectoryPicker(): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
+          const files: File[] = []; await readDir(dir, files);
+          if (files.length) void startAnalysis(files);
+        } catch { /* picker dismissed */ }
+      }, 'btn') : null));
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', async (e) => {
+    e.preventDefault(); drop.classList.remove('over');
+    const files: File[] = [];
+    const entries = [...(e.dataTransfer?.items ?? [])].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
+    for (const en of entries) await readEntry(en, files);
+    if (files.length) void startAnalysis(files);
+  });
+
+  const fact = (t: string, d: string) => h('div', {}, icon('check'), h('div', {}, h('dt', {}, t), h('dd', {}, d)));
+  return h('div', {},
+    h('div', { class: 'hero' },
+      h('div', {},
+        h('h1', {}, 'Gooi je foto’s en video’s erin. Mapjes maakt er nette mappen van.'),
+        h('p', { class: 'lead' }, 'Op jaar, op reis en op wie erop staat. Daarna bewaar je de mappen op je computer of harde schijf.'),
+        drop,
+        h('dl', { class: 'facts' },
+          fact('Niets wordt geüpload', 'Alles gebeurt in je eigen browser. Je originelen blijven staan waar ze staan.'),
+          fact('Onbeperkt aantal', 'Geen account, geen opslagruimte die vol raakt.'),
+          fact('Het leert van jou', 'Zeg één keer wie familie is. Mapjes onthoudt het voor de volgende keer.'))),
+      h('aside', { class: 'example' }, h('h2', {}, 'Zo ziet je resultaat eruit'), exampleTree(),
+        h('p', { class: 'muted', style: 'margin:.8rem 0 0;font-size:.92rem' }, 'Foto’s en video’s staan in aparte mappen, per jaar en per onderwerp.'))),
+    input);
+}

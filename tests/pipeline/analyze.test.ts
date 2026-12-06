@@ -7,7 +7,7 @@ import { jpegWithExif, plainJpeg } from '../helpers/fixtures';
 
 const bmp = { close() {} } as unknown as ImageBitmap;
 const labeler: ContentLabeler = { label: async () => 'Strand' };
-const noFaces: FaceDetector = { embeddings: async () => [] };
+const noFaces: FaceDetector = { faces: async () => [] };
 const mem = () => new MemoryStore(`t-${Math.random()}`);
 const file = (name: string, type = 'image/jpeg') => new File([plainJpeg()], name, { type });
 
@@ -46,7 +46,9 @@ test('bestand zonder gezicht geeft geen faceGroup; onbekende bestandstypen worde
 test('bekend gezicht geeft faceGroup met known gevuld, onbekend met null', async () => {
   const memory = mem();
   await memory.save({ id: 'mama', embedding: [1, 0, 0], relation: 'familie' });
-  const faces: FaceDetector = { embeddings: async () => [[0.99, 0.05, 0], [0, 1, 0]] };
+  const faces: FaceDetector = {
+    faces: async () => [{ embedding: [0.99, 0.05, 0], box: [0, 0, 100, 100] }, { embedding: [0, 1, 0], box: [0, 0, 100, 100] }],
+  };
   const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory, decode: async () => bmp }, {});
   expect(r.faceGroups).toHaveLength(2);
   expect(r.faceGroups.find((g) => g.known)?.known?.id).toBe('mama');
@@ -62,7 +64,7 @@ test('datum valt terug op bestandsdatum; EXIF wint', async () => {
 });
 
 test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet', async () => {
-  const faces: FaceDetector = { embeddings: async () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+  const faces: FaceDetector = { faces: async () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((embedding) => ({ embedding, box: null })) };
   const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory: mem(), decode: async () => bmp }, {});
   const [a, b] = r.faceGroups;
   const inputs = buildPlanInputs(r, [
@@ -73,4 +75,21 @@ test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet',
   expect(inputs[0].contentLabel).toBe('Strand');
   const none = buildPlanInputs(r, []);
   expect(none[0].relation).toBeNull();
+});
+
+test('faceGroup krijgt de uitsnede van het grootste gezicht als thumb', async () => {
+  const faces: FaceDetector = {
+    faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 50, 50] }, { embedding: [1, 0.01, 0], box: [0, 0, 200, 200] }],
+  };
+  const crop = async (_b: ImageBitmap, box: number[]) => 'thumb-' + box[2];
+  const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory: mem(), decode: async () => bmp, crop }, {});
+  expect(r.faceGroups[0].thumb).toBe('thumb-200');
+});
+
+test('waarschuwingen: niet-decodeerbare bestanden en uitgeschakelde herkenning', async () => {
+  const off: ContentLabeler = { label: async () => null, isDisabled: () => true };
+  const facesOff: FaceDetector = { faces: async () => [], isDisabled: () => true };
+  const decode = async (f: File) => (f.name.endsWith('heic') ? null : bmp);
+  const r = await analyzeAll([file('a.heic', 'image/heic'), file('b.jpg')], { labeler: off, faces: facesOff, memory: mem(), decode }, {});
+  expect(r.warnings).toEqual({ undecodable: 1, contentOff: true, facesOff: true });
 });

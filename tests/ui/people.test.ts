@@ -4,7 +4,7 @@ import { MemoryStore } from '../../src/people/memory';
 import type { FaceGroup } from '../../src/pipeline/analyze';
 
 const g = (n: number, known = false): FaceGroup => ({
-  embedding: [n, 0, 1], itemIds: Array.from({ length: n }, (_, i) => `i${i}`),
+  embedding: [n, 0, 1], thumb: null, itemIds: Array.from({ length: n }, (_, i) => `i${i}`),
   known: known ? { id: 'k', embedding: [n, 0, 1], relation: 'familie' } : null,
 });
 
@@ -23,4 +23,11 @@ test('Ja slaat relation familie op en markeert de groep als bekend', async () =>
   await answerGroup(group, 'familie', memory);
   expect((await memory.load())[0].relation).toBe('familie');
   expect(group.known?.relation).toBe('familie');
+});
+
+test('antwoord neemt de thumb van de groep mee', async () => {
+  const memory = new MemoryStore(`t-${Math.random()}`);
+  const group = { ...g(2), thumb: 'data:image/jpeg;base64,BBBB' };
+  const person = await answerGroup(group, 'vriend', memory);
+  expect(person.thumb).toBe('data:image/jpeg;base64,BBBB');
 });

@@ -7,7 +7,7 @@ export interface MediaItem {
 export interface Place { name: string; region: string; countryCode: string; lat: number; lon: number }
 export interface Trip { id: string; label: string; start: Date; end: Date; itemIds: string[] }
 export type Relation = 'familie' | 'vriend' | 'nee';
-export interface PersonRecord { id: string; embedding: number[]; relation: Relation }
+export interface PersonRecord { id: string; embedding: number[]; relation: Relation; thumb?: string }
 export interface PlanInput {
   item: MediaItem; tripLabel: string | null; relation: Relation | null; contentLabel: string | null;
 }

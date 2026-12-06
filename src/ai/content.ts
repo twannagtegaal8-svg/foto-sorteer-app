@@ -1,6 +1,10 @@
 import { TIMED_OUT, withTimeout } from './timeout';
 
-export interface ContentLabeler { label(image: ImageBitmap): Promise<string | null> }
+export interface ContentLabeler {
+  label(image: ImageBitmap): Promise<string | null>;
+  /** True once labelling was switched off (model failed or hung). */
+  isDisabled?(): boolean;
+}
 
 export const LABELS = [
   { nl: 'Strand', prompt: 'a beach' },
@@ -36,6 +40,7 @@ export function createClipLabeler(factory: ClassifierFactory = realFactory, clas
   let classifier: Promise<Classifier> | null = null;
   let disabled = false;
   return {
+    isDisabled: () => disabled,
     async label(image) {
       if (disabled) return null;
       try {

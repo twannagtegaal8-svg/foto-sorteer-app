@@ -1,0 +1,28 @@
+import { h } from '../dom';
+
+const faq = (q: string, a: string) => h('details', { class: 'faq' }, h('summary', {}, q), h('p', {}, a));
+
+export function infoTab(): HTMLElement {
+  return h('div', {},
+    h('h1', {}, 'Zo werkt Mapjes'),
+    h('div', { class: 'cols' },
+      h('div', {},
+        h('h2', {}, 'In vier stappen'),
+        h('ol', { class: 'how' },
+          h('li', {}, h('b', {}, 'Kies je bestanden'), 'Sleep foto’s, video’s of een hele map erin. Hoeveel het er zijn maakt niet uit.'),
+          h('li', {}, h('b', {}, 'Mapjes kijkt mee'), 'Datum, plaats en reis komen uit de bestanden zelf. Wat er op een foto staat en wie erop staat bekijkt Mapjes met een herkenningsmodel in je browser.'),
+          h('li', {}, h('b', {}, 'Jij beantwoordt een paar vragen'), 'Voor elke nieuwe persoon vraagt Mapjes één keer of het familie is.'),
+          h('li', {}, h('b', {}, 'Bewaar de mappen'), 'Op een computer schrijft Mapjes ze naar een map of harde schijf. Op een telefoon krijg je zipbestanden.'))),
+      h('div', {},
+        h('h2', {}, 'Je privacy'),
+        h('p', {}, 'Je foto’s en video’s worden nooit geüpload. Alles gebeurt op je eigen apparaat. Alleen de herkenningsmodellen worden één keer gedownload.'),
+        h('p', {}, 'Mapjes verandert of verwijdert je originele bestanden nooit. Het maakt alleen kopieën in nieuwe mappen.'),
+        h('h2', {}, 'Welke apparaten?'),
+        h('p', {}, 'Op een computer met Chrome of Edge kun je rechtstreeks naar een map bewaren. In andere browsers en op telefoons bewaar je zipbestanden.'))),
+    h('h2', { style: 'margin-top:1.6rem' }, 'Veelgestelde vragen'),
+    faq('Hoe weet Mapjes dat het een vakantie is?', 'Mapjes zoekt de plek waar je de meeste foto’s maakt en ziet dat als thuis. Foto’s van twee of meer dagen achter elkaar op meer dan 50 kilometer van huis zijn een reis. Dat werkt alleen als de foto’s een locatie hebben.'),
+    faq('Waarom staan sommige foto’s in Overig?', 'Dat zijn foto’s zonder herkenbaar onderwerp, zonder bekende personen en zonder reis. Foto’s die je via WhatsApp kreeg, hebben meestal geen locatie of opnamedatum meer.'),
+    faq('Mapjes herkent iemand niet. Wat nu?', 'Ga naar Mensen en pas de keuze aan, of laat Mapjes de persoon vergeten. Foto’s waarop iemand klein of van opzij te zien is, herkent Mapjes minder goed.'),
+    faq('Kan ik dit later opnieuw doen?', 'Ja. Mapjes onthoudt wie je kent in deze browser. Een volgende keer krijg je dus minder vragen.'),
+    faq('Kan ik Mapjes op mijn telefoon gebruiken?', 'Ja, kies je foto’s en bewaar de zipbestanden. Een hele fotobibliotheek in één keer is voor een telefoon zwaar; doe het dan in delen.'));
+}
