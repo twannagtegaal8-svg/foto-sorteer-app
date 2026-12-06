@@ -36,6 +36,24 @@ export async function extractFrames(file: File, count = 3): Promise<ImageBitmap[
   }
 }
 
+/**
+ * Sharp face crop taken from the full-size original. `analysedWidth` is the width the face box was measured at
+ * (the photo is analysed downscaled), so the box is scaled back up to the original's pixels.
+ */
+export async function cropFromOriginal(file: File, box: number[], analysedWidth: number, size = 200): Promise<string | null> {
+  try {
+    const full = await createImageBitmap(file);
+    try {
+      const k = full.width / analysedWidth;
+      return await cropFace(full, box.map((v) => v * k), size);
+    } finally {
+      full.close();
+    }
+  } catch {
+    return null;
+  }
+}
+
 /** Square face crop (with some margin) as a small JPEG data URL for the "who is this?" cards. */
 export async function cropFace(image: ImageBitmap, box: number[], size = 112): Promise<string | null> {
   try {

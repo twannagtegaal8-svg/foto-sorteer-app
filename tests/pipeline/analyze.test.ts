@@ -77,13 +77,39 @@ test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet',
   expect(none[0].relation).toBeNull();
 });
 
-test('faceGroup krijgt de uitsnede van het grootste gezicht als thumb', async () => {
+test('faceGroup krijgt een scherpe uitsnede van het grootste gezicht, geknipt uit het origineel', async () => {
   const faces: FaceDetector = {
     faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 50, 50] }, { embedding: [1, 0.01, 0], box: [0, 0, 200, 200] }],
   };
-  const crop = async (_b: ImageBitmap, box: number[]) => 'thumb-' + box[2];
-  const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory: mem(), decode: async () => bmp, crop }, {});
-  expect(r.faceGroups[0].thumb).toBe('thumb-200');
+  const sized = { width: 1000, close() {} } as unknown as ImageBitmap;
+  const cropOriginal = async (f: File, box: number[], width: number) => `orig-${f.name}-${box[2]}-${width}`;
+  const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory: mem(), decode: async () => sized, cropOriginal }, {});
+  expect(r.faceGroups[0].thumb).toBe('orig-a.jpg-200-1000');
+  expect(r.faceGroups[0].size).toBeCloseTo(0.2);
+});
+
+test('huisdierfoto met één "gezicht" is een dier: geen vraag "Is dit familie?"', async () => {
+  const pet: ContentLabeler = { label: async () => 'Huisdier' };
+  const faces: FaceDetector = { faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 100, 100] }] };
+  const r = await analyzeAll([file('hond.jpg')], { labeler: pet, faces, memory: mem(), decode: async () => bmp }, {});
+  expect(r.faceGroups).toEqual([]);
+});
+test('huisdierfoto met meerdere gezichten behoudt de gezichten (mens met dier)', async () => {
+  const pet: ContentLabeler = { label: async () => 'Huisdier' };
+  const faces: FaceDetector = {
+    faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 100, 100] }, { embedding: [0, 1, 0], box: [0, 0, 100, 100] }],
+  };
+  const r = await analyzeAll([file('mens-en-hond.jpg')], { labeler: pet, faces, memory: mem(), decode: async () => bmp }, {});
+  expect(r.faceGroups).toHaveLength(2);
+});
+
+test('video: uitsnede komt uit het frame, want er is geen origineel beeld', async () => {
+  const faces: FaceDetector = { faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 80, 80] }] };
+  const crop = async (_b: ImageBitmap, box: number[]) => 'frame-' + box[2];
+  const cropOriginal = async () => 'mag-niet-gebruikt-worden';
+  const video = new File(['x'], 'v.mp4', { type: 'video/mp4' });
+  const r = await analyzeAll([video], { labeler, faces, memory: mem(), frames: async () => [bmp], crop, cropOriginal }, {});
+  expect(r.faceGroups[0].thumb).toBe('frame-80');
 });
 
 test('waarschuwingen: niet-decodeerbare bestanden en uitgeschakelde herkenning', async () => {

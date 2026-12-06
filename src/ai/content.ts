@@ -13,9 +13,11 @@ export const LABELS = [
   { nl: 'Bergen', prompt: 'mountains' },
   { nl: 'Stad', prompt: 'a city street' },
   { nl: 'Feest', prompt: 'a party' },
+  { nl: 'Zee en kust', prompt: 'a coastal town by the sea with boats' },
+  { nl: 'Auto', prompt: 'a car' },
 ] as const;
 const OTHER = 'something else';
-const MIN_SCORE = 0.6;
+const MIN_SCORE = 0.5;
 
 type Scores = { label: string; score: number }[];
 type Classifier = (image: ImageBitmap, labels: string[]) => Promise<Scores>;

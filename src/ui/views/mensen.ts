@@ -1,6 +1,6 @@
 import { button, h } from '../dom';
 import { icon } from '../icons';
-import { answerGroup, nextQuestion } from '../people';
+import { answerGroup, answerMany, groupPeers, nextQuestion } from '../people';
 import { app, fileMap, go, rebuildEntries } from '../store';
 import type { Relation } from '../../types';
 import type { FaceGroup } from '../../pipeline/analyze';
@@ -31,6 +31,10 @@ export async function stepMensen(): Promise<HTMLElement> {
     ? h('img', { class: 'face', src: group.thumb, alt: 'Een gezicht dat vaker voorkomt' })
     : h('div', { class: 'face empty' }, icon('user', 'i', 56));
   const answer = (r: Relation) => async () => { await answerGroup(group, r, app.memory); urls.forEach(URL.revokeObjectURL); go('mensen'); };
+  const peers = groupPeers(group, result.faceGroups, app.skipped);
+  const everyone = (r: Relation) => async () => {
+    await answerMany([group, ...peers], r, app.memory); urls.forEach(URL.revokeObjectURL); go('mensen');
+  };
 
   return h('div', {},
     h('h2', {}, 'Wie is dit?'),
@@ -44,5 +48,11 @@ export async function stepMensen(): Promise<HTMLElement> {
       button('Een vriend of vriendin', answer('vriend'), 'btn'),
       button('Geen van beide', answer('nee'), 'btn'),
       button('Weet ik niet, sla over', () => { app.skipped.add(group); urls.forEach(URL.revokeObjectURL); go('mensen'); }, 'btn')),
+    peers.length
+      ? h('div', { class: 'choices' },
+        h('p', { class: 'muted', style: 'width:100%;margin:.2rem 0' }, `Groepsfoto: er staan nog ${peers.length} andere mensen op, die je nog niet kent.`),
+        button(`Iedereen op deze foto is familie (${peers.length + 1})`, everyone('familie'), 'btn'),
+        button(`Iedereen op deze foto is vriend (${peers.length + 1})`, everyone('vriend'), 'btn'))
+      : null,
     button('Genoeg vragen, ga verder', () => { void finish(); }, 'btn quiet'));
 }

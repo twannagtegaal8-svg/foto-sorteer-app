@@ -1,6 +1,6 @@
 import type { ContentLabeler } from '../ai/content';
 import type { Box, FaceDetector } from '../ai/faceModel';
-import { cropFace, decodeImage, extractFrames } from '../media/frames';
+import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
 import { readVideoMetadata } from '../metadata/video';
 import { clusterFaces, matchPerson } from '../people/faces';
@@ -8,7 +8,8 @@ import type { MemoryStore } from '../people/memory';
 import { detectTrips, estimateHome } from '../trips/trips';
 import type { MediaItem, MediaKind, PersonRecord, PlanInput, Relation, Trip } from '../types';
 
-export interface FaceGroup { embedding: number[]; itemIds: string[]; known: PersonRecord | null; thumb: string | null }
+/** `size` is the biggest face's width as a fraction of its image width (used to ask about prominent people first). */
+export interface FaceGroup { embedding: number[]; itemIds: string[]; known: PersonRecord | null; thumb: string | null; size?: number }
 export interface Warnings { undecodable: number; contentOff: boolean; facesOff: boolean }
 export interface AnalysisResult {
   items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[]; warnings: Warnings;
@@ -17,13 +18,17 @@ export interface Deps {
   labeler: ContentLabeler; faces: FaceDetector; memory: MemoryStore;
   decode?: (file: File) => Promise<ImageBitmap | null>;
   frames?: (file: File) => Promise<ImageBitmap[]>;
+  /** Face crop from a video frame. */
   crop?: (image: ImageBitmap, box: number[]) => Promise<string | null>;
+  /** Sharp face crop from a photo's full-size original; `analysedWidth` is the width the box was measured at. */
+  cropOriginal?: (file: File, box: number[], analysedWidth: number) => Promise<string | null>;
 }
 export interface Opts { batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void }
 
 const PHOTO_EXT = /\.(jpe?g|png|heic|heif|webp|gif|avif|tiff?)$/i;
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i;
 const MAX_THUMBS = 3000; // keeps memory small on huge libraries
+const MAX_SHARP_CROPS = 150; // full-size decodes are slow, so only the most frequent people get one
 
 export function kindOf(file: File): MediaKind | null {
   if (file.type.startsWith('image/') || PHOTO_EXT.test(file.name)) return 'photo';
@@ -32,18 +37,19 @@ export function kindOf(file: File): MediaKind | null {
 }
 
 const mean = (vs: number[][]) => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.length);
-const area = (b: Box | null) => (b ? b[2] * b[3] : 0);
+interface FaceHit { embedding: number[]; itemId: string; box: Box | null; rel: number; thumb: string | null; file: File | null; width: number }
 
 export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise<AnalysisResult> {
   const { labeler, faces, memory } = deps;
   const decode = deps.decode ?? decodeImage;
   const frames = deps.frames ?? ((f: File) => extractFrames(f));
   const crop = deps.crop ?? cropFace;
+  const cropOriginal = deps.cropOriginal ?? cropFromOriginal;
   const batchSize = opts.batchSize ?? 25;
   const media = files.filter((f) => kindOf(f));
   const items: MediaItem[] = [];
   const contentLabels = new Map<string, string | null>();
-  const faceHits: { embedding: number[]; itemId: string; box: Box | null; thumb: string | null }[] = [];
+  const faceHits: FaceHit[] = [];
   let undecodable = 0;
 
   for (let start = 0; start < media.length; start += batchSize) {
@@ -59,28 +65,46 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
 
       const bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
       if (!bitmaps.length) undecodable++;
-      contentLabels.set(item.id, bitmaps.length ? await labeler.label(bitmaps[0]) : null);
+      const label = bitmaps.length ? await labeler.label(bitmaps[0]) : null;
+      contentLabels.set(item.id, label);
+      const hitsBefore = faceHits.length;
       for (const b of bitmaps) {
         for (const f of await faces.faces(b)) {
-          const thumb = f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
-          faceHits.push({ embedding: f.embedding, itemId: item.id, box: f.box, thumb });
+          const width = b.width || 1;
+          // Photos get a sharp crop from the original later (best face per person only); video frames are all we have.
+          const thumb = kind === 'video' && f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
+          faceHits.push({
+            embedding: f.embedding, itemId: item.id, box: f.box, rel: f.box ? f.box[2] / width : 0, thumb,
+            file: kind === 'photo' ? file : null, width,
+          });
         }
         b.close?.();
       }
+      // The face model also fires on animals: one lone "face" in a pet photo is the pet, not a person to ask about.
+      if (label === 'Huisdier' && faceHits.length - hitsBefore === 1) faceHits.length = hitsBefore;
     }
     opts.onProgress?.(Math.min(start + batchSize, media.length), media.length);
     await new Promise((r) => setTimeout(r, 0)); // let the UI breathe
   }
 
   const people = await memory.load();
+  const bests: FaceHit[] = [];
   const faceGroups: FaceGroup[] = clusterFaces(faceHits.map((h) => h.embedding)).map((idxs) => {
     const embedding = mean(idxs.map((i) => faceHits[i].embedding));
-    const best = idxs.reduce((a, b) => (area(faceHits[b].box) > area(faceHits[a].box) ? b : a), idxs[0]);
+    const best = faceHits[idxs.reduce((a, b) => (faceHits[b].rel > faceHits[a].rel ? b : a), idxs[0])];
+    bests.push(best);
     return {
-      embedding, thumb: faceHits[best].thumb,
+      embedding, thumb: best.thumb, size: best.rel,
       itemIds: [...new Set(idxs.map((i) => faceHits[i].itemId))], known: matchPerson(embedding, people),
     };
   });
+  const frequent = faceGroups.map((g, i) => i).sort((a, b) => faceGroups[b].itemIds.length - faceGroups[a].itemIds.length).slice(0, MAX_SHARP_CROPS);
+  for (const i of frequent) {
+    const best = bests[i];
+    if (!best.file || !best.box) continue;
+    opts.signal?.throwIfAborted();
+    faceGroups[i].thumb = await cropOriginal(best.file, best.box, best.width);
+  }
 
   return {
     items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups,
