@@ -7,6 +7,8 @@ const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend
 
 export async function peopleTab(): Promise<HTMLElement> {
   const people = await app.memory.load();
+  const folders = await app.memory.loadCategories();
+  const kept = await navigator.storage?.persisted?.().catch(() => false);
   const afterChange = async () => {
     if (app.result && (app.step === 'controleren' || app.step === 'opslaan')) {
       await rebuildEntries();
@@ -29,6 +31,16 @@ export async function peopleTab(): Promise<HTMLElement> {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const nameInput = h('input', { type: 'text', placeholder: 'Nieuwe map', required: '', 'aria-label': 'Naam van een nieuwe map' });
+  const addForm = h('form', { class: 'row' }, nameInput, h('button', { class: 'btn', type: 'submit' }, 'Map toevoegen'));
+  addForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const n = nameInput.value.trim();
+    if (!n) return;
+    await app.memory.addCategory(n);
+    emit();
+  });
+
   const card = (p: PersonRecord) => h('li', { class: 'pcard' },
     p.thumb ? h('img', { class: 'face', src: p.thumb, alt: 'Gezicht van een herkende persoon' }) : h('div', { class: 'face empty' }, icon('user', 'i', 40)),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Relatie' }, ...LABELS.map(([r, l]) =>
@@ -45,6 +57,16 @@ export async function peopleTab(): Promise<HTMLElement> {
           h('h3', {}, 'Mapjes kent nog niemand'),
           h('p', { class: 'muted' }, 'Zodra je foto’s sorteert, vraagt Mapjes één keer per persoon of het familie is. Je antwoorden komen hier te staan.'),
           h('a', { class: 'btn primary', href: '#sorteren' }, 'Foto’s sorteren')),
+    h('h3', {}, 'Mappen die Mapjes heeft geleerd'),
+    h('p', { class: 'muted' }, 'Verplaats je foto’s naar een eigen map, dan onthoudt Mapjes hoe die foto’s eruitzien. Dat blijft op dit apparaat bewaard, ook als je de website sluit. Een volgende keer zet Mapjes gelijkende foto’s er zelf in.'),
+    folders.length
+      ? h('ul', { class: 'learned' }, ...folders.map((c) => h('li', {},
+          icon('folderFill'), h('span', { class: 'nm' }, c.name),
+          h('span', { class: 'muted' }, c.examples.length ? `${c.examples.length} ${c.examples.length === 1 ? 'voorbeeld' : 'voorbeelden'}` : 'nog geen voorbeelden'),
+          button('Vergeet', async () => { await app.memory.removeCategory(c.name); emit(); }, 'btn sm quiet'))))
+      : h('p', { class: 'muted' }, 'Nog niets geleerd.'),
+    addForm,
+    h('p', { class: 'muted' }, kept ? 'Je browser bewaart dit zonder het automatisch op te ruimen.' : 'Een browser kan opgeslagen gegevens opruimen als de schijf vol raakt. Bewaar het geheugen daarom ook als bestand.'),
     h('h3', {}, 'Geheugen meenemen'),
     h('p', { class: 'muted' }, 'Wat Mapjes weet staat alleen op dit apparaat. Op een ander apparaat of in een andere browser begin je dus opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
     h('div', { class: 'row' }, button('Geheugen bewaren als bestand', exportMem, 'btn'), button('Geheugen laden uit bestand', () => memFile.click(), 'btn')),

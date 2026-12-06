@@ -24,6 +24,8 @@ export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLEleme
 }
 
 export function startApp(root: HTMLElement) {
+  // Ask the browser not to clear what Mapjes has learned when the disk fills up.
+  void navigator.storage?.persist?.().catch(() => undefined);
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
   const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },

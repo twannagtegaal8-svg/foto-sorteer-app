@@ -130,3 +130,27 @@ test('waarschuwingen: niet-decodeerbare bestanden en uitgeschakelde herkenning',
   const r = await analyzeAll([file('a.heic', 'image/heic'), file('b.jpg')], { labeler: off, faces: facesOff, memory: mem(), decode }, {});
   expect(r.warnings).toEqual({ undecodable: 1, contentOff: true, facesOff: true });
 });
+
+test('geleerde mappen gaan voor op de ingebouwde onderwerpen, en vingerafdrukken worden bewaard', async () => {
+  const memory = mem();
+  await memory.addExamples('Voetbal Daan', [[1, 0]]);
+  const embs = [[0.8, 0.6], [0, 1]]; // cos 0.8 with the taught example, and 0 for the second photo
+  let n = 0;
+  const lab: ContentLabeler = { label: async () => 'Strand', describe: async () => ({ label: 'Strand', embedding: embs[n++] }) };
+  const r = await analyzeAll([file('a.jpg'), file('b.jpg')], { labeler: lab, faces: noFaces, memory, decode: async () => bmp }, {});
+  expect(r.contentLabels.get('m0')).toBe('Voetbal Daan');
+  expect(r.contentLabels.get('m1')).toBe('Strand');
+  expect(r.embeddings.get('m0')![0]).toBeCloseTo(0.8);
+  expect(r.embeddings.get('m0')![1]).toBeCloseTo(0.6);
+});
+
+test('een video krijgt het onderwerp dat in de meeste beelden terugkomt', async () => {
+  const seq = ['Strand', 'Honden', 'Honden'];
+  let n = 0;
+  const lab: ContentLabeler = { label: async () => null, describe: async () => ({ label: seq[n++], embedding: [1, 0] }) };
+  const frames = async () => [bmp, bmp, bmp];
+  const vid = new File([new Uint8Array(8)], 'v.mp4', { type: 'video/mp4' });
+  const r = await analyzeAll([vid], { labeler: lab, faces: noFaces, memory: mem(), frames }, {});
+  expect(r.contentLabels.get('m0')).toBe('Honden');
+  expect(r.embeddings.get('m0')).toEqual([1, 0]);
+});

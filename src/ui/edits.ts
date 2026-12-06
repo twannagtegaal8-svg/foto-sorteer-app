@@ -22,6 +22,15 @@ export function renameCategory(entries: PlanEntry[], oldName: string, newName: s
     bareCategory(e.dirs[1]) === oldName ? { ...e, dirs: [e.dirs[0], `${prefixOf(e.dirs[1])} ${safe}`] as [string, string] } : e));
 }
 
+/** Several moves at once: item id -> new folder name. */
+export function moveMany(entries: PlanEntry[], moves: ReadonlyMap<string, string>): PlanEntry[] {
+  if (!moves.size) return entries;
+  return dedupe(entries.map((e) => {
+    const to = moves.get(e.itemId);
+    return to === undefined ? e : { ...e, dirs: [e.dirs[0], `${prefixOf(e.dirs[1])} ${sanitizeName(to)}`] as [string, string] };
+  }));
+}
+
 export function moveEntry(entries: PlanEntry[], itemId: string, category: string): PlanEntry[] {
   const safe = sanitizeName(category);
   return dedupe(entries.map((e) =>
@@ -32,7 +41,7 @@ export function moveEntry(entries: PlanEntry[], itemId: string, category: string
 const SPECIAL_FOLDERS = ['Familie', 'Vrienden', 'Ik', 'Overig'];
 
 /** Every folder name offered when moving a photo: all that Mapjes knows, plus whatever exists in this batch (trips, own names). */
-export function categoryOptions(entries: PlanEntry[]): string[] {
-  const all = new Set([...SPECIAL_FOLDERS, ...LABELS.map((l) => l.nl), ...entries.map((e) => bareCategory(e.dirs[1]))]);
+export function categoryOptions(entries: PlanEntry[], learned: string[] = []): string[] {
+  const all = new Set([...SPECIAL_FOLDERS, ...LABELS.map((l) => l.nl), ...learned, ...entries.map((e) => bareCategory(e.dirs[1]))]);
   return [...all].sort((a, b) => a.localeCompare(b, 'nl'));
 }

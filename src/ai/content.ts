@@ -1,8 +1,11 @@
 import { LABELS, NOTHING_SPECIAL } from './labels';
 import { TIMED_OUT, withTimeout } from './timeout';
 
+export interface Described { label: string | null; /** Normalised fingerprint of the image, when the model can give one. */ embedding: number[] | null }
 export interface ContentLabeler {
   label(image: ImageBitmap): Promise<string | null>;
+  /** Like `label`, plus the image's fingerprint (used to recognise folders the person taught Mapjes). */
+  describe?(image: ImageBitmap): Promise<Described>;
   /** True once labelling was switched off (model failed or hung). */
   isDisabled?(): boolean;
 }
@@ -38,7 +41,8 @@ export function pickLabel(logits: number[]): string | null {
 }
 
 /** Loads the model for the given prompts and returns a scorer: image in, one similarity logit per prompt out. */
-export type ClassifierFactory = (prompts: string[]) => Promise<(image: ImageBitmap) => Promise<number[]>>;
+export type Scored = number[] | { logits: number[]; embedding: number[] };
+export type ClassifierFactory = (prompts: string[]) => Promise<(image: ImageBitmap) => Promise<Scored>>;
 
 const MODEL = 'Xenova/clip-vit-base-patch32';
 
@@ -70,7 +74,8 @@ export const clipFactory: ClassifierFactory = async (prompts) => {
     const pixels = await (processor as never as (i: object) => Promise<object>)(RawImage.fromCanvas(canvas));
     const out = (await (visionModel as never as (i: object) => Promise<{ image_embeds: { data: Float32Array } }>)(pixels)).image_embeds;
     const v = normalise(out.data);
-    return texts.map((t) => { let dot = 0; for (let i = 0; i < v.length; i++) dot += v[i] * t[i]; return dot * 100; });
+    const logits = texts.map((t) => { let dot = 0; for (let i = 0; i < v.length; i++) dot += v[i] * t[i]; return dot * 100; });
+    return { logits, embedding: Array.from(v) };
   };
 };
 
@@ -83,19 +88,50 @@ export function createClipLabeler(factory: ClassifierFactory = clipFactory, clas
   let disabled = false;
   return {
     isDisabled: () => disabled,
-    async label(image) {
-      if (disabled) return null;
+    async describe(image) {
+      const none: Described = { label: null, embedding: null };
+      if (disabled) return none;
       try {
         scorer ??= factory(ALL_PROMPTS);
         const score = await withTimeout(scorer, Math.max(LOAD_TIMEOUT_MS, classifyTimeoutMs));
-        if (score === TIMED_OUT) { disabled = true; return null; }
-        const logits = await withTimeout(score(image), classifyTimeoutMs);
-        if (logits === TIMED_OUT) { disabled = true; return null; }
-        return pickLabel(logits);
+        if (score === TIMED_OUT) { disabled = true; return none; }
+        const out = await withTimeout(score(image), classifyTimeoutMs);
+        if (out === TIMED_OUT) { disabled = true; return none; }
+        const logits = Array.isArray(out) ? out : out.logits;
+        return { label: pickLabel(logits), embedding: Array.isArray(out) ? null : out.embedding };
       } catch {
         disabled = true;
-        return null;
+        return none;
       }
     },
+    async label(image) { return (await this.describe!(image)).label; },
   };
+}
+
+/**
+ * How alike two photos must be (cosine of their fingerprints) before Mapjes files one with the other automatically.
+ * Measured on real photos: the same scene shot differently scores 0.7 to 0.9, unrelated photos stay below 0.55.
+ * It finds photos of the same scene or event, not every photo of a kind.
+ */
+export const LEARNED_MATCH = 0.78;
+/** Lower bar for *suggesting* look-alikes to the person, who then decides. */
+export const LEARNED_SUGGEST = 0.68;
+
+const cos = (a: number[], b: number[]) => { let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d; };
+
+/** Closest similarity between a photo and any of a folder's examples (-1 when it has none). */
+export function similarityTo(embedding: number[], examples: number[][]): number {
+  let best = -1;
+  for (const e of examples) best = Math.max(best, cos(embedding, e));
+  return best;
+}
+
+/** The learned folder a photo clearly belongs to, or null. The best match wins. */
+export function matchLearned(embedding: number[], cats: { name: string; examples: number[][] }[], threshold = LEARNED_MATCH): string | null {
+  let best: { name: string; s: number } | null = null;
+  for (const c of cats) {
+    const s = similarityTo(embedding, c.examples);
+    if (s >= threshold && (!best || s > best.s)) best = { name: c.name, s };
+  }
+  return best?.name ?? null;
 }

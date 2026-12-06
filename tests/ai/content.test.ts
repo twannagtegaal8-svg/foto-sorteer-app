@@ -1,4 +1,4 @@
-import { ALL_PROMPTS, createClipLabeler, pickLabel } from '../../src/ai/content';
+import { ALL_PROMPTS, createClipLabeler, matchLearned, pickLabel, similarityTo } from '../../src/ai/content';
 import { LABELS, NOTHING_SPECIAL, groupOf, isAnimal } from '../../src/ai/labels';
 import { decodeImage } from '../../src/media/frames';
 
@@ -83,4 +83,22 @@ test('pickLabel: Sinterklaas en Feest moeten met ruime marge winnen, anders blij
   // ...a decisive one is
   expect(pickLabel(logits({ [sint]: 30 }))).toBe('Sinterklaas');
   expect(pickLabel(logits({ [party]: 30 }))).toBe('Feest');
+});
+
+test('describe geeft label én vingerafdruk; een scorer zonder vingerafdruk geeft null', async () => {
+  const hot = logits({ 'a photo of a dog': 30 });
+  const withEmb = createClipLabeler(async () => async () => ({ logits: hot, embedding: [0.6, 0.8] }));
+  expect(await withEmb.describe!(bmp)).toEqual({ label: 'Honden', embedding: [0.6, 0.8] });
+  const plain = createClipLabeler(fake(hot));
+  expect(await plain.describe!(bmp)).toEqual({ label: 'Honden', embedding: null });
+  expect(await plain.label(bmp)).toBe('Honden');
+});
+
+test('matchLearned: de beste geleerde map boven de grens wint, anders niets', () => {
+  const cats = [{ name: 'Voetbal Daan', examples: [[1, 0]] }, { name: 'Tuin', examples: [[0, 1]] }];
+  expect(matchLearned([0.9, 0.436], cats)).toBe('Voetbal Daan'); // cos 0.9
+  expect(matchLearned([0.6, 0.8], cats)).toBe('Tuin'); // cos 0.8 with Tuin
+  expect(matchLearned([0.7071, 0.7071], cats)).toBeNull(); // 0.71: too unsure
+  expect(matchLearned([1, 0], [{ name: 'Leeg', examples: [] }])).toBeNull();
+  expect(similarityTo([1, 0], [])).toBe(-1);
 });

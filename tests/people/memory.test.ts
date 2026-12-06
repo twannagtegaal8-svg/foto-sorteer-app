@@ -47,3 +47,33 @@ test('remove vergeet een persoon', async () => {
   await store.remove('a');
   expect(await store.load()).toEqual([]);
 });
+
+test('geleerde mappen: toevoegen, voorbeelden bewaren, dubbele overslaan en vergeten', async () => {
+  await store.addCategory('Hobby');
+  expect(await store.loadCategories()).toEqual([{ name: 'Hobby', examples: [] }]);
+  await store.addExamples('Hobby', [[1, 0], [1, 0], [0, 1]]);
+  expect((await store.loadCategories())[0].examples).toEqual([[1, 0], [0, 1]]);
+  await store.removeCategory('Hobby');
+  expect(await store.loadCategories()).toEqual([]);
+});
+test('geleerde mappen houden maximaal 24 voorbeelden, de nieuwste blijven', async () => {
+  const many = Array.from({ length: 30 }, (_, i) => { const v = new Array(40).fill(0); v[i] = 1; return v; });
+  await store.addExamples('Veel', many);
+  const ex = (await store.loadCategories())[0].examples;
+  expect(ex).toHaveLength(24);
+  expect(ex.at(-1)).toEqual(many[29]);
+});
+test('geleerde mappen blijven bewaard na opnieuw openen van de database', async () => {
+  const name = `t-${Math.random()}`;
+  await new MemoryStore(name).addExamples('Voetbal', [[1, 0]]);
+  expect(await new MemoryStore(name).loadCategories()).toEqual([{ name: 'Voetbal', examples: [[1, 0]] }]);
+});
+test('geheugenbestand met mappen wordt teruggezet; een kapot mappenlijstje wordt geweigerd', async () => {
+  await store.addExamples('Voetbal', [[1, 0]]);
+  const json = await store.exportJson();
+  const other = new MemoryStore(`t-${Math.random()}`);
+  await other.importJson(json);
+  expect(await other.loadCategories()).toEqual(await store.loadCategories());
+  await expect(other.importJson(JSON.stringify({ personen: [], mappen: [{ name: 1 }] }))).rejects.toThrow(/geheugenbestand/i);
+  await other.importJson(JSON.stringify({ versie: 1, personen: [] })); // old files without folders still load
+});

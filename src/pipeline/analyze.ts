@@ -1,4 +1,4 @@
-import type { ContentLabeler } from '../ai/content';
+import { matchLearned, type ContentLabeler } from '../ai/content';
 import { isAnimal } from '../ai/labels';
 import type { Box, FaceDetector } from '../ai/faceModel';
 import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
@@ -14,6 +14,8 @@ export interface FaceGroup { embedding: number[]; itemIds: string[]; known: Pers
 export interface Warnings { undecodable: number; contentOff: boolean; facesOff: boolean }
 export interface AnalysisResult {
   items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[]; warnings: Warnings;
+  /** Image fingerprints per item, used to learn folders and to find look-alikes while reviewing. */
+  embeddings: Map<string, number[]>;
 }
 export interface Deps {
   labeler: ContentLabeler; faces: FaceDetector; memory: MemoryStore;
@@ -37,6 +39,21 @@ export function kindOf(file: File): MediaKind | null {
   return null;
 }
 
+const norm = (v: number[]) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
+
+/** Photos use their one image; videos look at every extracted frame, vote on the label and average the fingerprints. */
+async function describeItem(bitmaps: ImageBitmap[], labeler: ContentLabeler): Promise<{ label: string | null; embedding: number[] | null }> {
+  if (!bitmaps.length) return { label: null, embedding: null };
+  const seen: { label: string | null; embedding: number[] | null }[] = [];
+  for (const b of bitmaps) seen.push(labeler.describe ? await labeler.describe(b) : { label: await labeler.label(b), embedding: null });
+  const votes = new Map<string, number>();
+  for (const s of seen) if (s.label) votes.set(s.label, (votes.get(s.label) ?? 0) + 1);
+  const top = [...votes].sort((a, b) => b[1] - a[1])[0];
+  const label = top?.[0] ?? null; // most frames wins; a tie goes to the earliest frame
+  const embs = seen.map((s) => s.embedding).filter((e): e is number[] => !!e);
+  return { label, embedding: embs.length ? norm(mean(embs)) : null };
+}
+
 const mean = (vs: number[][]) => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.length);
 interface FaceHit { embedding: number[]; itemId: string; box: Box | null; rel: number; thumb: string | null; file: File | null; width: number }
 
@@ -50,6 +67,8 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const media = files.filter((f) => kindOf(f));
   const items: MediaItem[] = [];
   const contentLabels = new Map<string, string | null>();
+  const embeddings = new Map<string, number[]>();
+  const learned = (await memory.loadCategories()).filter((c) => c.examples.length);
   const faceHits: FaceHit[] = [];
   let undecodable = 0;
 
@@ -66,8 +85,10 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
 
       const bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
       if (!bitmaps.length) undecodable++;
-      const label = bitmaps.length ? await labeler.label(bitmaps[0]) : null;
-      contentLabels.set(item.id, label);
+      const { label, embedding } = await describeItem(bitmaps, labeler);
+      if (embedding) embeddings.set(item.id, embedding);
+      // Folders the person taught Mapjes win over the built-in subjects.
+      contentLabels.set(item.id, (embedding && matchLearned(embedding, learned)) || label);
       const hitsBefore = faceHits.length;
       for (const b of bitmaps) {
         for (const f of await faces.faces(b)) {
@@ -108,7 +129,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   }
 
   return {
-    items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups,
+    items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups, embeddings,
     warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.() },
   };
 }

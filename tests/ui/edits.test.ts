@@ -1,4 +1,4 @@
-import { categoryOptions, moveEntry, renameCategory } from '../../src/ui/edits';
+import { categoryOptions, moveEntry, moveMany, renameCategory } from '../../src/ui/edits';
 import type { PlanEntry } from '../../src/types';
 
 const e = (id: string, d0: string, d1: string, name = `${id}.jpg`): PlanEntry => ({ itemId: id, dirs: [d0, d1], fileName: name });
@@ -25,4 +25,13 @@ test('categoryOptions biedt alle mappen die Mapjes kent, ook als ze nog leeg zij
   for (const naam of ['Familie', 'Vrienden', 'Ik', 'Overig', 'Honden', 'Strand', 'Zonsondergang', 'Vakantie Spanje', 'Mijn eigen map']) expect(out).toContain(naam);
   expect(new Set(out).size).toBe(out.length);
   expect(out).toEqual([...out].sort((a, b) => a.localeCompare(b, 'nl')));
+});
+
+test('moveMany verplaatst meerdere bestanden in één keer en houdt namen uniek', () => {
+  const out = moveMany([e('a', "Foto's 2025", "Foto's Overig", 'x.jpg'), e('b', "Foto's 2025", "Foto's Strand", 'x.jpg'), e('c', "Video's 2025", "Video's Overig")],
+    new Map([['a', 'Hobby'], ['b', 'Hobby']]));
+  expect(out.map((x) => x.dirs[1])).toEqual(["Foto's Hobby", "Foto's Hobby", "Video's Overig"]);
+  expect(new Set(out.slice(0, 2).map((x) => x.fileName)).size).toBe(2);
+  const same = [e('a', "Foto's 2025", "Foto's Overig")];
+  expect(moveMany(same, new Map())).toBe(same);
 });

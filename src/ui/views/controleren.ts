@@ -1,10 +1,11 @@
 import type { PlanEntry } from '../../types';
 import { button, h } from '../dom';
-import { bareCategory, categoryOptions, moveEntry, renameCategory } from '../edits';
+import { bareCategory, categoryOptions, renameCategory } from '../edits';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
-import { app, discardBatch, emit, fileMap, go, onDiscard } from '../store';
+import { learnFrom, type Suggestion } from '../learning';
+import { app, discardBatch, emit, fileMap, go, moveItems, onDiscard } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 
@@ -14,8 +15,8 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null };
-onDiscard(() => { view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null };
+onDiscard(() => { view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
 
 /** Year folders in reading order: photos before videos, newest year first, unknown year last. */
 function topOrder(a: string, b: string): number {
@@ -39,7 +40,7 @@ export async function stepControleren(): Promise<HTMLElement> {
   }
   const tops = [...byTop].sort(([a], [b]) => topOrder(a, b));
   const folderCount = tops.reduce((n, [, s]) => n + s.size, 0);
-  const allCats = categoryOptions(entries);
+  const allCats = categoryOptions(entries, (await app.memory.loadCategories()).map((c) => c.name));
 
   const exists = (k: string | null) => !!k && entries.some((e) => keyOf(e) === k);
   if (!exists(view.dir)) {
@@ -54,7 +55,13 @@ export async function stepControleren(): Promise<HTMLElement> {
   for (const id of [...view.selected]) if (!list.some((e) => e.itemId === id)) view.selected.delete(id);
 
   const select = (dir: string) => { view.swap = true; view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
-  const moveTo = (id: string, category: string) => { app.entries = moveEntry(app.entries, id, category); };
+  /** The person moved photos by hand: remember it, let Mapjes learn what the folder looks like, then redraw. */
+  const moved = async (ids: string[], category: string) => {
+    moveItems(ids, category);
+    const landed = app.entries.find((x) => x.itemId === ids[0]);
+    view.bump = landed ? keyOf(landed) : null;
+    view.suggest = await learnFrom(ids, category);
+  };
 
   const sidebarBump = view.bump; view.bump = null;
   const sidebar = h('nav', { class: 'fm-side', 'aria-label': 'Mappen' }, ...tops.map(([top, subs]) =>
@@ -74,9 +81,7 @@ export async function stepControleren(): Promise<HTMLElement> {
           if (!ids.length || k === view.dir) return;
           const tiles = ids.map((id) => document.querySelector(`.tile[data-id="${id}"]`)).filter((t): t is Element => !!t);
           await flyTo(tiles, b); // the photos hop into the folder before the list redraws
-          for (const id of ids) moveTo(id, bareCategory(sub));
-          const landed = app.entries.find((x) => x.itemId === ids[0]);
-          view.bump = landed ? keyOf(landed) : null;
+          await moved(ids, bareCategory(sub));
           view.selected.clear(); emit();
         });
         return h('li', {}, b);
@@ -87,15 +92,20 @@ export async function stepControleren(): Promise<HTMLElement> {
   const nameInput = h('input', { type: 'text', value: curBare, required: '', 'aria-label': 'Nieuwe naam van de map' });
   rename.append(nameInput, h('button', { class: 'btn sm primary', type: 'submit' }, 'Opslaan'),
     button('Annuleren', () => { view.renaming = false; emit(); }, 'btn sm'));
-  rename.addEventListener('submit', (e) => {
+  rename.addEventListener('submit', async (e) => {
     e.preventDefault();
     const n = nameInput.value.trim();
     view.renaming = false;
     if (n && n !== curBare) {
       const anchor = list[0].itemId;
+      const inFolder = app.entries.filter((x) => bareCategory(x.dirs[1]) === curBare).map((x) => x.itemId);
       app.entries = renameCategory(app.entries, curBare, n);
-      const moved = app.entries.find((x) => x.itemId === anchor);
-      if (moved) view.dir = keyOf(moved);
+      for (const id of inFolder) app.moves.set(id, n);
+      const landed = app.entries.find((x) => x.itemId === anchor);
+      if (landed) view.dir = keyOf(landed);
+      // Renaming "Overig" says nothing about what the photos look like, so only other folders teach Mapjes.
+      if (curBare !== 'Overig') view.suggest = await learnFrom(inFolder, n);
+      else await app.memory.addCategory(n);
     }
     emit();
   });
@@ -118,11 +128,11 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('b', {}, count(view.selected.size, 'bestand geselecteerd', 'bestanden geselecteerd')),
     moveInput, h('datalist', { id: 'cats' }, ...allCats.map((c) => h('option', { value: c }))),
     h('button', { class: 'btn sm primary', type: 'submit' }, 'Verplaats'));
-  moveBar.addEventListener('submit', (e) => {
+  moveBar.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = moveInput.value.trim();
     if (!name) return;
-    for (const id of view.selected) moveTo(id, name);
+    await moved([...view.selected], name);
     view.selected.clear();
     emit();
   });
@@ -160,7 +170,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       })),
       folders: () => categoryOptions(app.entries),
       folderName: () => curSub,
-      move: (id, cat) => { moveTo(id, cat); emit(); },
+      move: async (id, cat) => { await moved([id], cat); emit(); },
     }));
     const tick = h('input', { class: 'tick', type: 'checkbox', 'aria-label': `Selecteer ${e.fileName}`, ...(on ? { checked: '' } : {}) });
     tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
@@ -177,6 +187,18 @@ export async function stepControleren(): Promise<HTMLElement> {
     grid.append(li);
     if (!cached) io.observe(li);
   });
+  const sug = view.suggest;
+  const liveIds = new Set(entries.map((e) => e.itemId));
+  const sugIds = sug ? sug.ids.filter((id) => liveIds.has(id) && !app.moves.has(id)) : [];
+  const dismissSuggest = () => { view.suggest = null; emit(); };
+  const suggestBar = sug ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
+    h('p', {}, h('b', {}, `Mapjes onthoudt hoe ‘${sug.category}’ eruitziet`), ' en bewaart dat voor de volgende keer.',
+      sugIds.length ? ` Er ${sugIds.length === 1 ? 'is nog 1 foto' : `zijn nog ${sugIds.length} foto’s`} die erop lijken.` : ''),
+    ...(sugIds.length ? [
+      button(sugIds.length === 1 ? 'Verplaats die ook' : 'Verplaats ze ook', async () => {
+        await moved(sugIds, sug.category); view.suggest = null; emit();
+      }, 'btn sm primary'),
+      button('Laat maar', dismissSuggest, 'btn sm')] : [button('Oké', dismissSuggest, 'btn sm')])) : null;
   const more = list.length > view.shown
     ? button(`Toon meer (nog ${list.length - view.shown})`, () => { view.shown += PAGE; emit(); }, 'btn')
     : null;
@@ -199,5 +221,5 @@ export async function stepControleren(): Promise<HTMLElement> {
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     ...warnings,
     h('div', { class: 'fm' }, sidebar,
-      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, grid, more ? h('div', { class: 'row' }, more) : null)));
+      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

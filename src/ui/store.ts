@@ -1,4 +1,5 @@
-import { createClipLabeler } from '../ai/content';
+import { createClipLabeler, matchLearned } from '../ai/content';
+import { moveMany } from './edits';
 import { createFaceDetector } from '../ai/faceModel';
 import { MemoryStore } from '../people/memory';
 import { buildPlanInputs, type AnalysisResult, type FaceGroup } from '../pipeline/analyze';
@@ -20,6 +21,8 @@ export const app = {
   step: 'kiezen' as Step,
   result: null as AnalysisResult | null,
   entries: [] as PlanEntry[],
+  /** Folders the person chose by hand (item id -> folder name). They survive a rebuild of the folders. */
+  moves: new Map<string, string>(),
   skipped: new Set<FaceGroup>(),
   notice: null as Notice | null,
   ctrl: null as AbortController | null,
@@ -35,14 +38,28 @@ export const fileMap = () => new Map((app.result?.items ?? []).map((i) => [i.id,
 /** Recompute folders from the analysis and the current people answers (drops manual renames/moves). */
 export async function rebuildEntries() {
   if (!app.result) return;
-  app.entries = buildPlan(buildPlanInputs(app.result, await app.memory.load()));
+  const { result } = app;
+  // Folders learned since the analysis (also in earlier batches' memory) apply to the fingerprints we already have.
+  const learned = (await app.memory.loadCategories()).filter((c) => c.examples.length);
+  for (const [id, e] of result.embeddings) {
+    const hit = matchLearned(e, learned);
+    if (hit) result.contentLabels.set(id, hit);
+  }
+  app.entries = moveMany(buildPlan(buildPlanInputs(result, await app.memory.load())), app.moves);
+}
+
+/** Put photos in a folder by hand, and remember that choice. */
+export function moveItems(ids: string[], category: string) {
+  const moves = new Map(ids.map((id) => [id, category] as const));
+  for (const [id, c] of moves) app.moves.set(id, c);
+  app.entries = moveMany(app.entries, moves);
 }
 
 const discardHooks = new Set<() => void>();
 /** Views with their own remembered state (selection, open folder) register here so they forget it with the results. */
 export const onDiscard = (fn: () => void) => { discardHooks.add(fn); };
 /** Forget everything about the current batch of files: previews, selections, open folder. */
-export function discardBatch() { clearThumbs(); discardHooks.forEach((fn) => fn()); }
+export function discardBatch() { app.moves.clear(); clearThumbs(); discardHooks.forEach((fn) => fn()); }
 
 export function resetAll() {
   discardBatch();
