@@ -1,36 +1,53 @@
+import { TIMED_OUT, withTimeout } from './timeout';
+
 export interface FaceDetector { embeddings(image: ImageBitmap): Promise<number[][]> }
 
 const MIN_FACE_PX = 48;
 const MIN_FACE_SCORE = 0.6;
+const MODEL_URL = 'https://vladmandic.github.io/human-models/models/'; // weights only; photos never leave the device
+const LOAD_TIMEOUT_MS = 120_000; // first run downloads the models
+const DETECT_TIMEOUT_MS = 30_000;
 
-/** Lazy-loaded in-browser face detection + embedding (Human). Model weights are downloaded once; images never leave the device. */
-export function createFaceDetector(): FaceDetector {
-  let human: Promise<import('@vladmandic/human').Human> | null = null;
-  const load = async () => {
-    const { Human } = await import('@vladmandic/human');
-    const h = new Human({
-      backend: 'webgl',
-      face: {
-        enabled: true,
-        detector: { rotation: false, maxDetected: 10 },
-        mesh: { enabled: true }, iris: { enabled: false }, emotion: { enabled: false },
-        description: { enabled: true },
-      },
-      body: { enabled: false }, hand: { enabled: false }, object: { enabled: false }, gesture: { enabled: false },
-    });
-    await h.load();
-    return h;
-  };
+type HumanLike = Pick<import('@vladmandic/human').Human, 'detect'>;
+
+async function loadHuman(): Promise<HumanLike> {
+  const { Human } = await import('@vladmandic/human');
+  const h = new Human({
+    backend: 'webgl',
+    modelBasePath: MODEL_URL,
+    face: {
+      enabled: true,
+      detector: { rotation: false, maxDetected: 10 },
+      mesh: { enabled: true }, iris: { enabled: false }, emotion: { enabled: false },
+      description: { enabled: true },
+    },
+    body: { enabled: false }, hand: { enabled: false }, object: { enabled: false }, gesture: { enabled: false },
+  });
+  await h.load();
+  return h;
+}
+
+/**
+ * Lazy in-browser face detection + embedding. If the models fail to load or hang, face recognition is switched
+ * off for the rest of the run so sorting still finishes (faces just are not recognised).
+ */
+export function createFaceDetector(factory: () => Promise<HumanLike> = loadHuman, detectTimeoutMs = DETECT_TIMEOUT_MS): FaceDetector {
+  let human: Promise<HumanLike> | null = null;
+  let disabled = false;
   return {
     async embeddings(image) {
+      if (disabled) return [];
       try {
-        human ??= load();
-        const res = await (await human).detect(image);
+        human ??= factory();
+        const h = await withTimeout(human, Math.max(LOAD_TIMEOUT_MS, detectTimeoutMs));
+        if (h === TIMED_OUT) { disabled = true; return []; }
+        const res = await withTimeout(h.detect(image), detectTimeoutMs);
+        if (res === TIMED_OUT) { disabled = true; return []; }
         return res.face
           .filter((f) => f.embedding && f.score >= MIN_FACE_SCORE && Math.min(f.size[0], f.size[1]) >= MIN_FACE_PX)
           .map((f) => f.embedding as number[]);
       } catch {
-        human = null;
+        disabled = true;
         return [];
       }
     },

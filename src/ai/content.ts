@@ -1,3 +1,5 @@
+import { TIMED_OUT, withTimeout } from './timeout';
+
 export interface ContentLabeler { label(image: ImageBitmap): Promise<string | null> }
 
 export const LABELS = [
@@ -26,18 +28,27 @@ const realFactory: ClassifierFactory = async () => {
   };
 };
 
-export function createClipLabeler(factory: ClassifierFactory = realFactory): ContentLabeler {
+const LOAD_TIMEOUT_MS = 120_000; // first run downloads the model
+const CLASSIFY_TIMEOUT_MS = 30_000;
+
+/** If the model hangs or fails, labelling is switched off for the rest of the run (files land in Overig). */
+export function createClipLabeler(factory: ClassifierFactory = realFactory, classifyTimeoutMs = CLASSIFY_TIMEOUT_MS): ContentLabeler {
   let classifier: Promise<Classifier> | null = null;
+  let disabled = false;
   return {
     async label(image) {
+      if (disabled) return null;
       try {
         classifier ??= factory();
-        const scores = await (await classifier)(image, [...LABELS.map((l) => l.prompt), OTHER]);
+        const c = await withTimeout(classifier, Math.max(LOAD_TIMEOUT_MS, classifyTimeoutMs));
+        if (c === TIMED_OUT) { disabled = true; return null; }
+        const scores = await withTimeout(c(image, [...LABELS.map((l) => l.prompt), OTHER]), classifyTimeoutMs);
+        if (scores === TIMED_OUT) { disabled = true; return null; }
         const top = [...scores].sort((a, b) => b.score - a.score)[0];
         if (!top || top.score < MIN_SCORE) return null;
         return LABELS.find((l) => l.prompt === top.label)?.nl ?? null;
       } catch {
-        classifier = null; // allow a retry on the next image
+        disabled = true;
         return null;
       }
     },
