@@ -1,6 +1,7 @@
 import { supportsFolderWrite, writeToFolder, WriteInterruptedError } from '../../output/writeFolder';
 import { writeZips } from '../../output/writeZip';
 import { button, h } from '../dom';
+import { icon } from '../icons';
 import { app, fileMap, go, resetAll } from '../store';
 
 export async function stepOpslaan(): Promise<HTMLElement> {
@@ -44,11 +45,21 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
   buttons.push(toFolder, toZip);
 
+  const tree = new Map<string, Map<string, number>>();
+  for (const e of entries) {
+    const subs = tree.get(e.dirs[0]) ?? tree.set(e.dirs[0], new Map()).get(e.dirs[0])!;
+    subs.set(e.dirs[1], (subs.get(e.dirs[1]) ?? 0) + 1);
+  }
+  const overview = h('ul', { class: 'ftree', 'aria-label': 'Mappen die worden aangemaakt' }, ...[...tree].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([top, subs]) =>
+    h('li', {}, icon('folder'), top, h('ul', {}, ...[...subs].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([sub, n]) =>
+      h('li', {}, icon('folderFill'), sub, h('span', { class: 'muted' }, ` (${n})`)))))));
+
   return h('div', {},
-    h('h2', {}, 'Bewaar je mapjes'),
+    h('h1', {}, 'Bewaar je mapjes'),
     h('p', { class: 'muted' }, `Mapjes kopieert ${entries.length} bestanden naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.`),
     h('div', { class: 'row' }, ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,
     bar, status, links,
+    h('h3', { style: 'margin-top:1.6rem' }, 'Dit wordt aangemaakt'), overview,
     h('div', { class: 'row' }, button('Terug naar controleren', () => go('controleren'), 'btn'), button('Nieuwe foto’s sorteren', resetAll, 'btn quiet')));
 }

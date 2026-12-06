@@ -1,24 +1,61 @@
-import { createClipLabeler, LABELS } from '../../src/ai/content';
+import { ALL_PROMPTS, createClipLabeler, pickLabel } from '../../src/ai/content';
+import { LABELS, NOTHING_SPECIAL, groupOf, isAnimal } from '../../src/ai/labels';
 import { decodeImage } from '../../src/media/frames';
 
 const bmp = {} as ImageBitmap;
-const fake = (out: { label: string; score: number }[]) => async () => async () => out;
+/** A scorer whose raw logits are `base` everywhere except the listed prompts. */
+const logits = (hot: Record<string, number>, base = 0) => ALL_PROMPTS.map((p) => hot[p] ?? base);
+const fake = (out: number[]) => async () => async () => out;
 
-test('label geeft null onder de zekerheidsdrempel', async () => {
-  const l = createClipLabeler(fake([{ label: LABELS[0].prompt, score: 0.3 }, { label: LABELS[1].prompt, score: 0.2 }]));
-  expect(await l.label(bmp)).toBeNull();
+test('er zijn veel labels, elk met een groep en minstens één beschrijving', () => {
+  expect(LABELS.length).toBeGreaterThanOrEqual(100);
+  for (const l of LABELS) { expect(l.group).toBeTruthy(); expect(l.prompts.length).toBeGreaterThan(0); }
+  expect(new Set(LABELS.map((l) => l.nl)).size).toBe(LABELS.length);
+  expect(ALL_PROMPTS.length).toBe(LABELS.reduce((n, l) => n + l.prompts.length, 0) + NOTHING_SPECIAL.length);
 });
-test('label geeft het Nederlandse label bij voldoende zekerheid', async () => {
-  const l = createClipLabeler(fake([{ label: LABELS[0].prompt, score: 0.9 }]));
-  expect(await l.label(bmp)).toBe(LABELS[0].nl);
+
+test('groupOf en isAnimal', () => {
+  expect(groupOf('Honden')).toBe('Dieren');
+  expect(groupOf('bestaat niet')).toBeUndefined();
+  expect(isAnimal('Honden')).toBe(true);
+  expect(isAnimal('Strand')).toBe(false);
+  expect(isAnimal(null)).toBe(false);
 });
-test('"iets anders" als winnaar geeft null', async () => {
-  const l = createClipLabeler(fake([{ label: 'something else', score: 0.95 }]));
-  expect(await l.label(bmp)).toBeNull();
+
+test('pickLabel kiest het label met de duidelijkste winnaar', () => {
+  expect(pickLabel(logits({ 'a photo of a dog': 30 }))).toBe('Honden');
 });
-test('model dat faalt geeft null en gooit niet', async () => {
+test('pickLabel: een label met meer beschrijvingen telt met zijn beste beschrijving', () => {
+  expect(pickLabel(logits({ 'a photo of a beach': 5, 'a photo of people on a sandy beach': 31 }))).toBe('Strand');
+});
+test('pickLabel geeft null als niets duidelijk wint (alles even waarschijnlijk)', () => {
+  expect(pickLabel(logits({}))).toBeNull();
+});
+test('pickLabel geeft null als twee onderwerpen even sterk zijn', () => {
+  expect(pickLabel(logits({ 'a photo of a dog': 30, 'a photo of a cat': 30 }))).toBeNull();
+});
+test('pickLabel geeft null als een "niets bijzonders"-beschrijving wint', () => {
+  expect(pickLabel(logits({ [NOTHING_SPECIAL[0]]: 30 }))).toBeNull();
+});
+test('pickLabel past bij het aantal logits', () => {
+  expect(() => pickLabel([1, 2, 3])).toThrow();
+});
+
+test('label geeft het Nederlandse label via de scorer', async () => {
+  const l = createClipLabeler(fake(logits({ 'a photo of a car': 30 })));
+  expect(await l.label(bmp)).toBe('Auto’s');
+});
+test('de scorer krijgt alle beschrijvingen één keer, ook bij meerdere foto’s', async () => {
+  let loads = 0, seen: string[] = [];
+  const l = createClipLabeler(async (prompts) => { loads++; seen = prompts; return async () => logits({}); });
+  await l.label(bmp); await l.label(bmp);
+  expect(loads).toBe(1);
+  expect(seen).toEqual(ALL_PROMPTS);
+});
+test('model dat faalt geeft null, gooit niet en wordt uitgeschakeld', async () => {
   const l = createClipLabeler(async () => async () => { throw new Error('boem'); });
   expect(await l.label(bmp)).toBeNull();
+  expect(l.isDisabled?.()).toBe(true);
 });
 test('decodeImage geeft null voor een bestand dat niet decodeert', async () => {
   const create = async () => { throw new Error('kan niet'); };

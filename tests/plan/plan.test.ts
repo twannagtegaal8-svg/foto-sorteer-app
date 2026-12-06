@@ -58,3 +58,29 @@ test('lange bestandsnaam behoudt zijn extensie', () => {
   expect(e.fileName.endsWith('.jpg')).toBe(true);
   expect(e.fileName.length).toBeLessThanOrEqual(90);
 });
+
+const many = (label: string, count: number, extra: Parameters<typeof input>[0] = {}) =>
+  Array.from({ length: count }, () => input({ contentLabel: label, ...extra }));
+
+test('losse onderwerpen in een grote bibliotheek vallen terug op hun brede groep', () => {
+  const es = buildPlan([...many('Honden', 6), ...many('Strand', 6), input({ contentLabel: 'Katten' })]);
+  const dirs = new Set(es.map((e) => e.dirs[1]));
+  expect(dirs).toEqual(new Set(["Foto's Honden", "Foto's Strand", "Foto's Dieren"]));
+});
+test('in een kleine bibliotheek houdt elk onderwerp zijn eigen map', () => {
+  const es = buildPlan([...many('Honden', 3), input({ contentLabel: 'Katten' })]);
+  expect(new Set(es.map((e) => e.dirs[1]))).toEqual(new Set(["Foto's Honden", "Foto's Katten"]));
+});
+test('het aantal wordt per jaar en per soort bestand geteld', () => {
+  const es = buildPlan([
+    ...many('Honden', 12), input({ contentLabel: 'Katten' }),
+    ...many('Honden', 12, { date: '2025-05-01T10:00:00' }), ...many('Katten', 2, { date: '2025-05-02T10:00:00' }),
+  ]);
+  const cat2026 = es.find((e) => e.dirs[0] === "Foto's 2026" && !e.dirs[1].includes('Honden'))!;
+  expect(cat2026.dirs[1]).toBe("Foto's Dieren");
+  expect(es.filter((e) => e.dirs[0] === "Foto's 2025").map((e) => e.dirs[1])).toContain("Foto's Katten");
+});
+test('reizen, familie en vrienden tellen niet mee en vallen niet terug', () => {
+  const es = buildPlan([...many('Honden', 13), input({ relation: 'familie', contentLabel: 'Katten' }), input({ tripLabel: 'Vakantie Spanje', contentLabel: 'Katten' })]);
+  expect(es.slice(13).map((e) => e.dirs[1])).toEqual(["Foto's Familie", "Foto's Vakantie Spanje"]);
+});

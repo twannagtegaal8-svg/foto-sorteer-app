@@ -4,7 +4,7 @@ const faq = (q: string, a: string) => h('details', { class: 'faq' }, h('summary'
 
 export function infoTab(): HTMLElement {
   return h('div', {},
-    h('h1', {}, 'Zo werkt Mapjes'),
+    h('h1', {}, 'Uitleg'),
     h('div', { class: 'cols' },
       h('div', {},
         h('h2', {}, 'In vier stappen'),
@@ -22,7 +22,8 @@ export function infoTab(): HTMLElement {
     h('h2', { style: 'margin-top:1.6rem' }, 'Veelgestelde vragen'),
     faq('Hoe weet Mapjes dat het een vakantie is?', 'Mapjes zoekt de plek waar je de meeste foto’s maakt en ziet dat als thuis. Foto’s van twee of meer dagen achter elkaar op meer dan 50 kilometer van huis zijn een reis. Dat werkt alleen als de foto’s een locatie hebben.'),
     faq('Waarom staan sommige foto’s in Overig?', 'Dat zijn foto’s zonder herkenbaar onderwerp, zonder bekende personen en zonder reis. Foto’s die je via WhatsApp kreeg, hebben meestal geen locatie of opnamedatum meer.'),
-    faq('Mapjes herkent iemand niet. Wat nu?', 'Ga naar Mensen en pas de keuze aan, of laat Mapjes de persoon vergeten. Foto’s waarop iemand klein of van opzij te zien is, herkent Mapjes minder goed.'),
+    faq('Waarom is er geen map voor een onderwerp met maar één foto?', 'Een map met één of twee foto’s is zonde van een map. Mapjes voegt zulke kleine mappen samen met verwante onderwerpen, bijvoorbeeld Honden bij Dieren. Wil je het anders, verplaats de foto in het controleren-scherm naar een map met een eigen naam.'),
+    faq('Mapjes herkent iemand niet. Wat nu?', 'Ga naar Mensen en pas de keuze aan, of laat Mapjes de persoon vergeten. Gezichten vergelijken is lastig: familieleden en baby’s kunnen door elkaar lopen, en foto’s waarop iemand klein of van opzij te zien is herkent Mapjes minder goed. Je kunt altijd een foto in het controleren-scherm naar een andere map zetten.'),
     faq('Kan ik dit later opnieuw doen?', 'Ja. Mapjes onthoudt wie je kent in deze browser. Een volgende keer krijg je dus minder vragen.'),
     faq('Kan ik Mapjes op mijn telefoon gebruiken?', 'Ja, kies je foto’s en bewaar de zipbestanden. Een hele fotobibliotheek in één keer is voor een telefoon zwaar; doe het dan in delen.'));
 }

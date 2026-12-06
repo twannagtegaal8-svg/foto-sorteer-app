@@ -27,10 +27,9 @@ export function startApp(root: HTMLElement) {
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
   const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
-    h('a', { class: 'brand', href: '#sorteren' }, icon('folderBig', ''), 'Mapjes'),
-    h('span', { class: 'tagline' }, 'Foto’s en video’s vanzelf in mapjes')));
-  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat nooit. Mapjes werkt volledig in je browser.');
-  mount(root, top, h('div', { class: 'wrap' }, tabsNav, main), foot);
+    h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjes'), tabsNav));
+  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjes werkt volledig in je browser.');
+  mount(root, top, h('div', { class: 'wrap' }, main), foot);
 
   let token = 0;
   async function render() {
@@ -41,14 +40,14 @@ export function startApp(root: HTMLElement) {
     const tab = (id: Route, label: string, count?: number) =>
       h('a', { class: 'tab', href: `#${id}`, ...(r === id ? { 'aria-current': 'page' } : {}) }, label,
         count ? h('span', { class: 'count', 'aria-label': `${count} personen` }, String(count)) : null);
-    tabsNav.replaceChildren(tab('sorteren', 'Sorteren'), tab('mensen', 'Mensen', people.length), tab('info', 'Zo werkt het'));
+    tabsNav.replaceChildren(tab('sorteren', 'Sorteren'), tab('mensen', 'Mensen', people.length), tab('info', 'Uitleg'));
     if (r === 'mensen') mount(main, await peopleTab());
     else if (r === 'info') mount(main, infoTab());
     else {
       const view = { kiezen: stepKiezen, bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
       mount(main, stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : []), await view());
     }
-    if (my === token) document.title = `${r === 'sorteren' ? 'Sorteren' : r === 'mensen' ? 'Mensen' : 'Zo werkt het'} · Mapjes`;
+    if (my === token) document.title = `${r === 'sorteren' ? 'Sorteren' : r === 'mensen' ? 'Mensen' : 'Uitleg'} · Mapjes`;
   }
   onChange(render);
   window.addEventListener('hashchange', () => { render(); });

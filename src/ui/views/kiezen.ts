@@ -3,7 +3,7 @@ import { analyzeAll } from '../../pipeline/analyze';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
-import { app, go, rebuildEntries } from '../store';
+import { app, discardBatch, go, rebuildEntries } from '../store';
 
 async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
   for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
@@ -24,6 +24,7 @@ async function readEntry(entry: FileSystemEntry, out: File[]) {
 }
 
 export async function startAnalysis(files: File[]) {
+  discardBatch();
   app.ctrl = new AbortController();
   app.skipped.clear();
   go('bezig');
@@ -48,21 +49,21 @@ export async function startAnalysis(files: File[]) {
 
 const exampleTree = () => h('ul', { class: 'ftree', 'aria-label': 'Voorbeeld van mappen' },
   h('li', {}, icon('folder'), 'Foto’s 2025',
-    h('ul', {}, h('li', {}, icon('folder'), 'Foto’s Vakantie Spanje'), h('li', {}, icon('folder'), 'Foto’s Familie'), h('li', {}, icon('folder'), 'Foto’s Strand'))),
+    h('ul', {}, h('li', {}, icon('folderFill'), 'Foto’s Vakantie Spanje'), h('li', {}, icon('folderFill'), 'Foto’s Familie'), h('li', {}, icon('folderFill'), 'Foto’s Honden'))),
   h('li', {}, icon('folder'), 'Video’s 2025',
-    h('ul', {}, h('li', {}, icon('folder'), 'Video’s Vakantie Spanje'), h('li', {}, icon('folder'), 'Video’s Overig'))));
+    h('ul', {}, h('li', {}, icon('folderFill'), 'Video’s Vakantie Spanje'), h('li', {}, icon('folderFill'), 'Video’s Verjaardag'))));
 
 export async function stepKiezen(): Promise<HTMLElement> {
   const input = h('input', { type: 'file', multiple: '', accept: 'image/*,video/*,.heic,.heif', hidden: '', 'aria-label': 'Kies foto’s en video’s' });
   input.addEventListener('change', () => { if (input.files?.length) void startAnalysis([...input.files]); });
 
   const drop = h('div', { class: 'drop' },
-    icon('folderBig', 'big'),
+    icon('upload', 'i big', 40),
     h('h2', {}, 'Sleep je foto’s en video’s hierheen'),
-    h('p', { class: 'muted' }, 'Of een hele map. Er is geen limiet op het aantal.'),
-    h('div', { class: 'row' },
-      button('Kies foto’s en video’s', () => input.click(), 'btn primary'),
-      supportsFolderWrite() ? button('Kies een hele map', async () => {
+    h('p', { class: 'muted' }, 'Of kies een hele map. Er is geen limiet op het aantal.'),
+    h('div', { class: 'row center' },
+      button('Bestanden kiezen', () => input.click(), 'btn primary'),
+      supportsFolderWrite() ? button('Map kiezen', async () => {
         try {
           const dir = await (window as never as { showDirectoryPicker(): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
           const files: File[] = []; await readDir(dir, files);
@@ -79,18 +80,17 @@ export async function stepKiezen(): Promise<HTMLElement> {
     if (files.length) void startAnalysis(files);
   });
 
-  const fact = (t: string, d: string) => h('div', {}, icon('check'), h('div', {}, h('dt', {}, t), h('dd', {}, d)));
   return h('div', {},
-    h('div', { class: 'hero' },
-      h('div', {},
-        h('h1', {}, 'Gooi je foto’s en video’s erin. Mapjes maakt er nette mappen van.'),
-        h('p', { class: 'lead' }, 'Op jaar, op reis en op wie erop staat. Daarna bewaar je de mappen op je computer of harde schijf.'),
-        drop,
-        h('dl', { class: 'facts' },
-          fact('Niets wordt geüpload', 'Alles gebeurt in je eigen browser. Je originelen blijven staan waar ze staan.'),
-          fact('Onbeperkt aantal', 'Geen account, geen opslagruimte die vol raakt.'),
-          fact('Het leert van jou', 'Zeg één keer wie familie is. Mapjes onthoudt het voor de volgende keer.'))),
-      h('aside', { class: 'example' }, h('h2', {}, 'Zo ziet je resultaat eruit'), exampleTree(),
-        h('p', { class: 'muted', style: 'margin:.8rem 0 0;font-size:.92rem' }, 'Foto’s en video’s staan in aparte mappen, per jaar en per onderwerp.'))),
+    h('h1', {}, 'Foto’s en video’s sorteren'),
+    h('p', { class: 'lead' }, 'Mapjes zet je bestanden in mappen: per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
+    drop,
+    h('div', { class: 'two' },
+      h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), exampleTree()),
+      h('div', {}, h('h3', {}, 'Goed om te weten'),
+        h('ul', { class: 'plain' },
+          h('li', {}, 'Niets wordt geüpload. Alles gebeurt in je eigen browser.'),
+          h('li', {}, 'Je originele bestanden blijven staan waar ze staan.'),
+          h('li', {}, 'Je kunt de mappen eerst bekijken en aanpassen.'),
+          h('li', {}, 'Mapjes onthoudt wie familie is, zodat je het maar één keer hoeft te zeggen.')))),
     input);
 }

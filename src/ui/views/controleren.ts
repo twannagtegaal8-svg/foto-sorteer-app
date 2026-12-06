@@ -1,17 +1,28 @@
 import type { PlanEntry } from '../../types';
 import { button, h } from '../dom';
-import { icon } from '../icons';
 import { bareCategory, moveEntry, renameCategory } from '../edits';
+import { icon } from '../icons';
+import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
-import { app, emit, fileMap, go } from '../store';
+import { app, discardBatch, emit, fileMap, go, onDiscard } from '../store';
+import { loadThumb, thumbNow } from '../thumbs';
 
-let urls: string[] = [];
-const openCats = new Set<string>(); // keeps folders open across re-renders
-const revokeAll = () => { urls.forEach(URL.revokeObjectURL); urls = []; };
+const PAGE = 120;
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
+
+/** What the folder view remembers between renders. */
+const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false };
+onDiscard(() => { view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+
+/** Year folders in reading order: photos before videos, newest year first, unknown year last. */
+function topOrder(a: string, b: string): number {
+  const [ka, ya] = [a.startsWith('Foto') ? 0 : 1, parseInt(a.replace(/\D+/g, ''), 10)];
+  const [kb, yb] = [b.startsWith('Foto') ? 0 : 1, parseInt(b.replace(/\D+/g, ''), 10)];
+  return ka - kb || (Number.isNaN(ya) ? 1 : 0) - (Number.isNaN(yb) ? 1 : 0) || yb - ya;
+}
 
 export async function stepControleren(): Promise<HTMLElement> {
-  revokeAll();
   const entries = app.entries;
   const files = fileMap();
   const kind = new Map(app.result!.items.map((i) => [i.id, i.kind]));
@@ -21,63 +32,146 @@ export async function stepControleren(): Promise<HTMLElement> {
 
   const byTop = new Map<string, Map<string, PlanEntry[]>>();
   for (const e of entries) {
-    const cats = byTop.get(e.dirs[0]) ?? byTop.set(e.dirs[0], new Map()).get(e.dirs[0])!;
-    (cats.get(e.dirs[1]) ?? cats.set(e.dirs[1], []).get(e.dirs[1])!).push(e);
+    const subs = byTop.get(e.dirs[0]) ?? byTop.set(e.dirs[0], new Map()).get(e.dirs[0])!;
+    (subs.get(e.dirs[1]) ?? subs.set(e.dirs[1], []).get(e.dirs[1])!).push(e);
   }
+  const tops = [...byTop].sort(([a], [b]) => topOrder(a, b));
+  const folderCount = tops.reduce((n, [, s]) => n + s.size, 0);
   const allCats = [...new Set(entries.map((e) => bareCategory(e.dirs[1])))].sort((a, b) => a.localeCompare(b, 'nl'));
-  const folderCount = [...byTop.values()].reduce((n, c) => n + c.size, 0) + byTop.size;
 
-  const redo = (fn: () => PlanEntry[]) => { app.entries = fn(); emit(); };
+  const exists = (k: string | null) => !!k && entries.some((e) => keyOf(e) === k);
+  if (!exists(view.dir)) {
+    const [top, subs] = tops[0] ?? ['', new Map()];
+    const first = [...subs.keys()].sort((a, b) => a.localeCompare(b, 'nl'))[0];
+    view.dir = first ? `${top}/${first}` : null;
+    view.selected.clear(); view.shown = PAGE; view.renaming = false;
+  }
+  const list = entries.filter((e) => keyOf(e) === view.dir);
+  const [curTop, curSub] = list.length ? list[0].dirs : ['', ''];
+  const curBare = curSub ? bareCategory(curSub) : '';
+  for (const id of [...view.selected]) if (!list.some((e) => e.itemId === id)) view.selected.delete(id);
 
-  const subfolder = (dir: string, list: PlanEntry[]) => {
-    const body = h('div', { class: 'inner' });
-    const d = h('details', { class: 'folder sub' }, h('summary', {}, icon('folder'), dir, h('span', { class: 'n' }, String(list.length))), body);
-    let built = false;
-    const bare = bareCategory(dir);
-    const build = () => {
-      if (built) return;
-      built = true;
-      const form = h('form', { class: 'rename' });
-      const input = h('input', { type: 'text', value: bare, 'aria-label': 'Nieuwe naam van de map', required: '' });
-      form.append(input, h('button', { class: 'btn sm primary', type: 'submit' }, 'Naam opslaan'));
-      form.addEventListener('submit', (e) => { e.preventDefault(); const n = input.value.trim(); if (n && n !== bare) { openCats.delete(bare); openCats.add(n); redo(() => renameCategory(app.entries, bare, n)); } });
-      const thumbs = h('div', { class: 'thumbs' });
-      for (const e of list.slice(0, 8)) {
-        const f = files.get(e.itemId);
-        if (f && kind.get(e.itemId) === 'photo') { const u = URL.createObjectURL(f); urls.push(u); thumbs.append(h('img', { src: u, alt: '', loading: 'lazy' })); }
-      }
-      const ul = h('ul', { class: 'files' }, ...list.slice(0, 100).map((e) => {
-        const sel = h('select', { 'aria-label': `Verplaats ${e.fileName} naar een andere map` }, ...allCats.map((c) => h('option', { value: c, ...(c === bare ? { selected: '' } : {}) }, c)));
-        sel.addEventListener('change', () => redo(() => moveEntry(app.entries, e.itemId, sel.value)));
-        return h('li', {}, icon(kind.get(e.itemId) === 'video' ? 'video' : 'image'), h('span', { class: 'nm' }, e.fileName), h('span', { class: 'sel' }, sel));
-      }));
-      body.append(h('p', { class: 'muted', style: 'margin:.2rem 0' }, 'Andere naam nodig? Pas hem hier aan. De map krijgt overal dezelfde naam.'), form, thumbs, ul,
-        ...(list.length > 100 ? [h('p', { class: 'muted' }, `En nog ${list.length - 100} bestanden.`)] : []));
-    };
-    d.addEventListener('toggle', () => { if (d.open) { openCats.add(bare); build(); } else openCats.delete(bare); });
-    if (openCats.has(bare)) { d.open = true; build(); }
-    return d;
-  };
+  const select = (dir: string) => { view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
+  const moveTo = (id: string, category: string) => { app.entries = moveEntry(app.entries, id, category); };
 
-  const tree = [...byTop].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([top, cats]) => h('details', { class: 'folder', open: '' },
-    h('summary', {}, icon('folder'), top, h('span', { class: 'n' }, String([...cats.values()].reduce((n, l) => n + l.length, 0)))),
-    ...[...cats].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([dir, list]) => subfolder(dir, list))));
+  const sidebar = h('nav', { class: 'fm-side', 'aria-label': 'Mappen' }, ...tops.map(([top, subs]) =>
+    h('div', { class: 'side-top' },
+      h('div', { class: 'side-head' }, icon('folder'), h('span', {}, top), h('span', { class: 'n' }, String([...subs.values()].reduce((n, l) => n + l.length, 0)))),
+      h('ul', {}, ...[...subs].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([sub, l]) => {
+        const k = `${top}/${sub}`;
+        const b = h('button', { type: 'button', class: 'side-item', ...(k === view.dir ? { 'aria-current': 'true' } : {}) },
+          icon('folderFill'), h('span', { class: 'nm' }, sub), h('span', { class: 'n' }, String(l.length)));
+        b.addEventListener('click', () => select(k));
+        return h('li', {}, b);
+      })))));
+
+  // ---- folder header: path, rename, select all
+  const rename = h('form', { class: 'rename', hidden: view.renaming ? undefined : '' });
+  const nameInput = h('input', { type: 'text', value: curBare, required: '', 'aria-label': 'Nieuwe naam van de map' });
+  rename.append(nameInput, h('button', { class: 'btn sm primary', type: 'submit' }, 'Opslaan'),
+    button('Annuleren', () => { view.renaming = false; emit(); }, 'btn sm'));
+  rename.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const n = nameInput.value.trim();
+    view.renaming = false;
+    if (n && n !== curBare) {
+      const anchor = list[0].itemId;
+      app.entries = renameCategory(app.entries, curBare, n);
+      const moved = app.entries.find((x) => x.itemId === anchor);
+      if (moved) view.dir = keyOf(moved);
+    }
+    emit();
+  });
+
+  const allSelected = list.length > 0 && list.every((e) => view.selected.has(e.itemId));
+  const head = h('div', { class: 'fm-head' },
+    h('div', { class: 'path' },
+      h('h2', {}, h('span', { class: 'muted' }, `${curTop} / `), curSub),
+      h('p', { class: 'muted' }, `${count(list.length, 'bestand', 'bestanden')}. Zo komt deze map op je computer te staan.`)),
+    h('div', { class: 'head-actions' },
+      button('Naam wijzigen', () => { view.renaming = true; emit(); }, 'btn sm'),
+      button(allSelected ? 'Selectie wissen' : 'Alles selecteren', () => {
+        if (allSelected) view.selected.clear(); else list.forEach((e) => view.selected.add(e.itemId));
+        emit();
+      }, 'btn sm')));
+
+  // ---- move bar (only while something is selected)
+  const moveInput = h('input', { type: 'text', list: 'cats', placeholder: 'Naam van een map', required: '', 'aria-label': 'Verplaats naar map' });
+  const moveBar = h('form', { class: 'movebar', hidden: view.selected.size ? undefined : '' },
+    h('b', {}, count(view.selected.size, 'bestand geselecteerd', 'bestanden geselecteerd')),
+    moveInput, h('datalist', { id: 'cats' }, ...allCats.map((c) => h('option', { value: c }))),
+    h('button', { class: 'btn sm primary', type: 'submit' }, 'Verplaats'));
+  moveBar.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = moveInput.value.trim();
+    if (!name) return;
+    for (const id of view.selected) moveTo(id, name);
+    view.selected.clear();
+    emit();
+  });
+
+  // ---- photo grid
+  const io = new IntersectionObserver((hits) => {
+    for (const hit of hits) {
+      if (!hit.isIntersecting) continue;
+      io.unobserve(hit.target);
+      const el = hit.target as HTMLElement;
+      const id = el.dataset.id!, f = files.get(id);
+      if (!f) continue;
+      void loadThumb(id, f, kind.get(id) === 'video' ? 'video' : 'photo').then((url) => {
+        const img = el.querySelector('img');
+        if (url && img) { img.src = url; el.classList.add('has-img'); }
+      });
+    }
+  }, { rootMargin: '300px' });
+
+  const grid = h('ul', { class: 'grid' });
+  list.slice(0, view.shown).forEach((e, i) => {
+    const isVideo = kind.get(e.itemId) === 'video';
+    const ext = (e.fileName.split('.').pop() ?? '').slice(0, 5).toUpperCase();
+    const on = view.selected.has(e.itemId);
+    const cached = thumbNow(e.itemId);
+    const open = h('button', { class: 'tile-open', type: 'button', 'aria-label': `${e.fileName} bekijken` },
+      h('img', { alt: '', draggable: 'false', ...(cached ? { src: cached } : {}) }),
+      h('span', { class: 'ph' }, isVideo ? icon('video', 'i', 22) : icon('image', 'i', 22), h('small', {}, ext)),
+      isVideo ? h('span', { class: 'badge' }, icon('video', 'i', 14)) : null);
+    open.addEventListener('click', () => openLightbox({
+      startAt: i,
+      list: () => app.entries.filter((x) => keyOf(x) === view.dir).map((x) => ({
+        itemId: x.itemId, fileName: x.fileName, kind: kind.get(x.itemId) === 'video' ? 'video' as const : 'photo' as const, file: files.get(x.itemId)!,
+      })),
+      folders: () => [...new Set(app.entries.map((x) => bareCategory(x.dirs[1])))].sort((a, b) => a.localeCompare(b, 'nl')),
+      folderName: () => curSub,
+      move: (id, cat) => { moveTo(id, cat); emit(); },
+    }));
+    const tick = h('input', { class: 'tick', type: 'checkbox', 'aria-label': `Selecteer ${e.fileName}`, ...(on ? { checked: '' } : {}) });
+    tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
+    const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}`, 'data-id': e.itemId },
+      open, tick, h('span', { class: 'cap' }, e.fileName));
+    grid.append(li);
+    if (!cached) io.observe(li);
+  });
+  const more = list.length > view.shown
+    ? button(`Toon meer (nog ${list.length - view.shown})`, () => { view.shown += PAGE; emit(); }, 'btn')
+    : null;
 
   const warnings: HTMLElement[] = [];
-  if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van wat er op foto’s staat (strand, eten…) kwam niet op gang. Die bestanden staan nu in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
+  if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang. Die bestanden staan nu in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
   if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang, dus familie en vrienden zijn niet apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
-  if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats.`));
+  if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats, maar hebben hier geen voorbeeld.`));
 
-  return h('div', {},
-    h('h2', {}, 'Zo worden je mapjes'),
-    h('p', { class: 'muted' }, 'Controleer de indeling. Je kunt een map hernoemen of een bestand naar een andere map zetten. Er verandert nog niets op je schijf.'),
+  return h('div', { class: 'review' },
+    h('div', { class: 'review-top' },
+      h('div', {},
+        h('h1', {}, 'Controleer de mappen'),
+        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Klik op een foto om hem groot te zien of naar een andere map te zetten. Er verandert nog niets op je schijf.`)),
+      h('div', { class: 'row tight' },
+        button('Opnieuw beginnen', () => {
+          if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;
+          discardBatch(); app.result = null; go('kiezen');
+        }, 'btn'),
+        button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     ...warnings,
-    h('p', { class: 'summary' },
-      h('span', {}, h('b', {}, String(photos)), photos === 1 ? 'foto' : 'foto’s'),
-      h('span', {}, h('b', {}, String(videos)), videos === 1 ? 'video' : 'video’s'),
-      h('span', {}, h('b', {}, String(folderCount)), folderCount === 1 ? 'map' : 'mappen')),
-    ...tree,
-    h('div', { class: 'row' },
-      button('Verder naar opslaan', () => go('opslaan'), 'btn primary'),
-      button('Opnieuw beginnen', () => { revokeAll(); openCats.clear(); app.result = null; go('kiezen'); }, 'btn')));
+    h('div', { class: 'fm' }, sidebar,
+      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

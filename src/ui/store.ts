@@ -4,6 +4,7 @@ import { MemoryStore } from '../people/memory';
 import { buildPlanInputs, type AnalysisResult, type FaceGroup } from '../pipeline/analyze';
 import { buildPlan } from '../plan/plan';
 import type { PlanEntry } from '../types';
+import { clearThumbs } from './thumbs';
 
 export type Step = 'kiezen' | 'bezig' | 'mensen' | 'controleren' | 'opslaan';
 export const STEPS: { id: Step; label: string }[] = [
@@ -37,7 +38,14 @@ export async function rebuildEntries() {
   app.entries = buildPlan(buildPlanInputs(app.result, await app.memory.load()));
 }
 
+const discardHooks = new Set<() => void>();
+/** Views with their own remembered state (selection, open folder) register here so they forget it with the results. */
+export const onDiscard = (fn: () => void) => { discardHooks.add(fn); };
+/** Forget everything about the current batch of files: previews, selections, open folder. */
+export function discardBatch() { clearThumbs(); discardHooks.forEach((fn) => fn()); }
+
 export function resetAll() {
+  discardBatch();
   app.result = null; app.entries = []; app.skipped.clear(); app.notice = null; app.step = 'kiezen';
   emit();
 }

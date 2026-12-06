@@ -5,6 +5,8 @@ import type { ContentLabeler } from '../../src/ai/content';
 import type { FaceDetector } from '../../src/ai/faceModel';
 import { jpegWithExif, plainJpeg } from '../helpers/fixtures';
 
+/** Real face descriptors have a length of about 12; scale the small test vectors to match. */
+const E = (v: number[]) => v.map((x) => x * 12);
 const bmp = { close() {} } as unknown as ImageBitmap;
 const labeler: ContentLabeler = { label: async () => 'Strand' };
 const noFaces: FaceDetector = { faces: async () => [] };
@@ -45,9 +47,9 @@ test('bestand zonder gezicht geeft geen faceGroup; onbekende bestandstypen worde
 
 test('bekend gezicht geeft faceGroup met known gevuld, onbekend met null', async () => {
   const memory = mem();
-  await memory.save({ id: 'mama', embedding: [1, 0, 0], relation: 'familie' });
+  await memory.save({ id: 'mama', embedding: E([1, 0, 0]), relation: 'familie' });
   const faces: FaceDetector = {
-    faces: async () => [{ embedding: [0.99, 0.05, 0], box: [0, 0, 100, 100] }, { embedding: [0, 1, 0], box: [0, 0, 100, 100] }],
+    faces: async () => [{ embedding: E([0.99, 0.05, 0]), box: [0, 0, 100, 100] }, { embedding: E([0, 1, 0]), box: [0, 0, 100, 100] }],
   };
   const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory, decode: async () => bmp }, {});
   expect(r.faceGroups).toHaveLength(2);
@@ -64,7 +66,7 @@ test('datum valt terug op bestandsdatum; EXIF wint', async () => {
 });
 
 test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet', async () => {
-  const faces: FaceDetector = { faces: async () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((embedding) => ({ embedding, box: null })) };
+  const faces: FaceDetector = { faces: async () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((embedding) => ({ embedding: E(embedding), box: null })) };
   const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory: mem(), decode: async () => bmp }, {});
   const [a, b] = r.faceGroups;
   const inputs = buildPlanInputs(r, [
@@ -79,7 +81,7 @@ test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet',
 
 test('faceGroup krijgt een scherpe uitsnede van het grootste gezicht, geknipt uit het origineel', async () => {
   const faces: FaceDetector = {
-    faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 50, 50] }, { embedding: [1, 0.01, 0], box: [0, 0, 200, 200] }],
+    faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 50, 50] }, { embedding: E([1, 0.01, 0]), box: [0, 0, 200, 200] }],
   };
   const sized = { width: 1000, close() {} } as unknown as ImageBitmap;
   const cropOriginal = async (f: File, box: number[], width: number) => `orig-${f.name}-${box[2]}-${width}`;
@@ -89,22 +91,22 @@ test('faceGroup krijgt een scherpe uitsnede van het grootste gezicht, geknipt ui
 });
 
 test('huisdierfoto met één "gezicht" is een dier: geen vraag "Is dit familie?"', async () => {
-  const pet: ContentLabeler = { label: async () => 'Huisdier' };
-  const faces: FaceDetector = { faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 100, 100] }] };
+  const pet: ContentLabeler = { label: async () => 'Honden' };
+  const faces: FaceDetector = { faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 100, 100] }] };
   const r = await analyzeAll([file('hond.jpg')], { labeler: pet, faces, memory: mem(), decode: async () => bmp }, {});
   expect(r.faceGroups).toEqual([]);
 });
 test('huisdierfoto met meerdere gezichten behoudt de gezichten (mens met dier)', async () => {
-  const pet: ContentLabeler = { label: async () => 'Huisdier' };
+  const pet: ContentLabeler = { label: async () => 'Honden' };
   const faces: FaceDetector = {
-    faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 100, 100] }, { embedding: [0, 1, 0], box: [0, 0, 100, 100] }],
+    faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 100, 100] }, { embedding: E([0, 1, 0]), box: [0, 0, 100, 100] }],
   };
   const r = await analyzeAll([file('mens-en-hond.jpg')], { labeler: pet, faces, memory: mem(), decode: async () => bmp }, {});
   expect(r.faceGroups).toHaveLength(2);
 });
 
 test('video: uitsnede komt uit het frame, want er is geen origineel beeld', async () => {
-  const faces: FaceDetector = { faces: async () => [{ embedding: [1, 0, 0], box: [0, 0, 80, 80] }] };
+  const faces: FaceDetector = { faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 80, 80] }] };
   const crop = async (_b: ImageBitmap, box: number[]) => 'frame-' + box[2];
   const cropOriginal = async () => 'mag-niet-gebruikt-worden';
   const video = new File(['x'], 'v.mp4', { type: 'video/mp4' });

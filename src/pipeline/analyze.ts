@@ -1,4 +1,5 @@
 import type { ContentLabeler } from '../ai/content';
+import { isAnimal } from '../ai/labels';
 import type { Box, FaceDetector } from '../ai/faceModel';
 import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
@@ -81,7 +82,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
         b.close?.();
       }
       // The face model also fires on animals: one lone "face" in a pet photo is the pet, not a person to ask about.
-      if (label === 'Huisdier' && faceHits.length - hitsBefore === 1) faceHits.length = hitsBefore;
+      if (isAnimal(label) && faceHits.length - hitsBefore === 1) faceHits.length = hitsBefore;
     }
     opts.onProgress?.(Math.min(start + batchSize, media.length), media.length);
     await new Promise((r) => setTimeout(r, 0)); // let the UI breathe

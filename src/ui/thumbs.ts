@@ -1,0 +1,60 @@
+import { extractFrames } from '../media/frames';
+
+/** Small preview images for the folder view. Made on demand, a few at a time, and kept until the next batch of files. */
+const THUMB_WIDTH = 360;
+const cache = new Map<string, Promise<string | null>>();
+const urls: string[] = [];
+let running = 0;
+const queue: (() => void)[] = [];
+const MAX_PARALLEL = 3;
+
+async function slot<T>(work: () => Promise<T>): Promise<T> {
+  if (running >= MAX_PARALLEL) await new Promise<void>((res) => queue.push(res));
+  running++;
+  try { return await work(); } finally { running--; queue.shift()?.(); }
+}
+
+async function toUrl(source: ImageBitmap): Promise<string | null> {
+  const scale = Math.min(1, THUMB_WIDTH / Math.max(source.width, 1));
+  const canvas = new OffscreenCanvas(Math.max(1, Math.round(source.width * scale)), Math.max(1, Math.round(source.height * scale)));
+  canvas.getContext('2d')!.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.72 });
+  const url = URL.createObjectURL(blob);
+  urls.push(url);
+  return url;
+}
+
+async function make(file: File, kind: 'photo' | 'video'): Promise<string | null> {
+  try {
+    if (kind === 'video') {
+      const [frame] = await extractFrames(file, 1);
+      if (!frame) return null;
+      try { return await toUrl(frame); } finally { frame.close(); }
+    }
+    const bitmap = await createImageBitmap(file, { resizeWidth: THUMB_WIDTH, resizeQuality: 'low' });
+    try { return await toUrl(bitmap); } finally { bitmap.close(); }
+  } catch {
+    return null; // e.g. HEIC in a browser that cannot decode it: the folder view shows a placeholder
+  }
+}
+
+/** A preview URL for the item, or null when the browser cannot show the file. */
+export function thumbFor(id: string, file: File, kind: 'photo' | 'video'): Promise<string | null> {
+  let p = cache.get(id);
+  if (!p) { p = slot(() => make(file, kind)); cache.set(id, p); }
+  return p;
+}
+
+/** Previews that are ready right now (so re-rendering a folder does not flash). */
+const ready = new Map<string, string | null>();
+export function thumbNow(id: string): string | null | undefined { return ready.get(id); }
+export async function loadThumb(id: string, file: File, kind: 'photo' | 'video'): Promise<string | null> {
+  const url = await thumbFor(id, file, kind);
+  ready.set(id, url);
+  return url;
+}
+
+export function clearThumbs() {
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  urls.length = 0; cache.clear(); ready.clear();
+}
