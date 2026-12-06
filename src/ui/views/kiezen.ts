@@ -85,7 +85,7 @@ export async function stepKiezen(): Promise<HTMLElement> {
     h('p', { class: 'lead' }, 'Mapjes zet je bestanden in mappen: per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
     drop,
     h('div', { class: 'two' },
-      h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), exampleTree()),
+      h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), h('p', { class: 'muted' }, 'Dit is een voorbeeld hoe je mappen eruit komen te zien.'), exampleTree()),
       h('div', {}, h('h3', {}, 'Goed om te weten'),
         h('ul', { class: 'plain' },
           h('li', {}, 'Niets wordt geüpload. Alles gebeurt in je eigen browser.'),
