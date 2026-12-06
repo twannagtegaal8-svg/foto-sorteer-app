@@ -46,39 +46,25 @@ export function pickLabel(logits: number[]): string | null {
 export type Scored = number[] | { logits: number[]; embedding: number[] };
 export type ClassifierFactory = (prompts: string[]) => Promise<(image: ImageBitmap) => Promise<Scored>>;
 
-const MODEL = 'Xenova/clip-vit-base-patch32';
-
 /**
- * Lazy-loaded in-browser CLIP. The descriptions are turned into vectors once, so each photo only costs one pass
- * through the image model, however many labels there are. Injectable so tests never download a model.
+ * Lazy-loaded in-browser CLIP. It runs in its own worker thread, so the page keeps animating and responding while photos
+ * are being looked at. Injectable so tests never download a model.
  */
 export const clipFactory: ClassifierFactory = async (prompts) => {
-  const { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } =
-    await import('@huggingface/transformers');
-  const opts = { dtype: 'q8' } as never;
-  const [tokenizer, processor, textModel, visionModel] = await Promise.all([
-    AutoTokenizer.from_pretrained(MODEL), AutoProcessor.from_pretrained(MODEL),
-    CLIPTextModelWithProjection.from_pretrained(MODEL, opts), CLIPVisionModelWithProjection.from_pretrained(MODEL, opts),
-  ]);
-
-  const normalise = (v: Float32Array) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
-  const texts: Float32Array[] = [];
-  for (let i = 0; i < prompts.length; i += 32) {
-    const inputs = (tokenizer as never as (t: string[], o: object) => object)(prompts.slice(i, i + 32), { padding: true, truncation: true });
-    const out = (await (textModel as never as (i: object) => Promise<{ text_embeds: { data: Float32Array; dims: number[] } }>)(inputs)).text_embeds;
-    const dim = out.dims[1];
-    for (let r = 0; r < out.dims[0]; r++) texts.push(normalise(out.data.slice(r * dim, (r + 1) * dim)));
-  }
-
-  return async (image) => {
-    const canvas = new OffscreenCanvas(image.width, image.height);
-    canvas.getContext('2d')!.drawImage(image, 0, 0);
-    const pixels = await (processor as never as (i: object) => Promise<object>)(RawImage.fromCanvas(canvas));
-    const out = (await (visionModel as never as (i: object) => Promise<{ image_embeds: { data: Float32Array } }>)(pixels)).image_embeds;
-    const v = normalise(out.data);
-    const logits = texts.map((t) => { let dot = 0; for (let i = 0; i < v.length; i++) dot += v[i] * t[i]; return dot * 100; });
-    return { logits, embedding: Array.from(v) };
+  if (typeof Worker === 'undefined') return (await import('./clipModel')).buildClipScorer(prompts);
+  const worker = new Worker(new URL('./clipWorker.ts', import.meta.url), { type: 'module' });
+  type Reply = { id: number; ok: boolean; out?: Scored; error?: string };
+  const pending = new Map<number, { res: (v: Scored | undefined) => void; rej: (e: Error) => void }>();
+  let n = 0;
+  const failAll = (e: Error) => { for (const p of pending.values()) p.rej(e); pending.clear(); };
+  worker.onmessage = (e: MessageEvent<Reply>) => {
+    const p = pending.get(e.data.id); pending.delete(e.data.id);
+    if (e.data.ok) p?.res(e.data.out); else p?.rej(new Error(e.data.error));
   };
+  worker.onerror = (e) => failAll(new Error(e.message || 'worker'));
+  const call = (msg: object) => new Promise<Scored | undefined>((res, rej) => { pending.set(++n, { res, rej }); worker.postMessage({ ...msg, id: n }); });
+  await call({ type: 'init', prompts });
+  return async (image) => (await call({ type: 'score', image }))!;
 };
 
 const LOAD_TIMEOUT_MS = 180_000; // first run downloads the model
