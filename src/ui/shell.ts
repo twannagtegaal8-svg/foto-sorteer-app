@@ -32,11 +32,15 @@ export function startApp(root: HTMLElement) {
   mount(root, top, h('div', { class: 'wrap' }, main), foot);
 
   let token = 0;
+  let lastScreen = '';
   async function render() {
     const my = ++token;
     const r = route();
     const people = await app.memory.load().catch(() => []);
     if (my !== token) return;
+    const screen = r === 'sorteren' ? `sorteren:${app.step}` : r;
+    const fresh = screen !== lastScreen;
+    lastScreen = screen;
     const tab = (id: Route, label: string, count?: number) =>
       h('a', { class: 'tab', href: `#${id}`, ...(r === id ? { 'aria-current': 'page' } : {}) }, label,
         count ? h('span', { class: 'count', 'aria-label': `${count} personen` }, String(count)) : null);
@@ -51,6 +55,7 @@ export function startApp(root: HTMLElement) {
         mount(main, ...lead, await view());
       }
     }
+    if (fresh) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
     if (my === token) document.title = `${r === 'sorteren' ? 'Sorteren' : r === 'mensen' ? 'Mensen' : 'Uitleg'} · Mapjes`;
   }
   onChange(render);

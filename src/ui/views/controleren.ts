@@ -13,7 +13,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false };
+const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false };
 onDiscard(() => { view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
 
 /** Year folders in reading order: photos before videos, newest year first, unknown year last. */
@@ -52,7 +52,7 @@ export async function stepControleren(): Promise<HTMLElement> {
   const curBare = curSub ? bareCategory(curSub) : '';
   for (const id of [...view.selected]) if (!list.some((e) => e.itemId === id)) view.selected.delete(id);
 
-  const select = (dir: string) => { view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
+  const select = (dir: string) => { view.swap = true; view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
   const moveTo = (id: string, category: string) => { app.entries = moveEntry(app.entries, id, category); };
 
   const sidebar = h('nav', { class: 'fm-side', 'aria-label': 'Mappen' }, ...tops.map(([top, subs]) =>
@@ -136,7 +136,8 @@ export async function stepControleren(): Promise<HTMLElement> {
     }
   }, { rootMargin: '300px' });
 
-  const grid = h('ul', { class: 'grid' });
+  const grid = h('ul', { class: view.swap ? 'grid swap' : 'grid' });
+  view.swap = false;
   list.slice(0, view.shown).forEach((e, i) => {
     const isVideo = kind.get(e.itemId) === 'video';
     const ext = (e.fileName.split('.').pop() ?? '').slice(0, 5).toUpperCase();
@@ -157,7 +158,7 @@ export async function stepControleren(): Promise<HTMLElement> {
     }));
     const tick = h('input', { class: 'tick', type: 'checkbox', 'aria-label': `Selecteer ${e.fileName}`, ...(on ? { checked: '' } : {}) });
     tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
-    const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}`, 'data-id': e.itemId },
+    const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}`, 'data-id': e.itemId, style: `--i:${Math.min(i, 24)}` },
       open, tick, h('span', { class: 'cap' }, e.fileName));
     li.draggable = true;
     li.addEventListener('dragstart', (ev) => {

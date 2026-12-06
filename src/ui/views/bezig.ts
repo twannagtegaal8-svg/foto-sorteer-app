@@ -15,7 +15,10 @@ export async function stepBezig(): Promise<HTMLElement> {
     const left = d > 0 && d < t ? Math.max(1, Math.round((secs / d) * (t - d))) : 0;
     sub.textContent = left ? `Nog ongeveer ${left > 90 ? Math.round(left / 60) + ' minuten' : left + ' seconden'}. Je kunt dit tabblad open laten staan.` : 'Bijna klaar…';
   };
+  const loader = h('div', { class: 'loader', 'aria-hidden': 'true' },
+    h('i', { class: 'drip d1' }), h('i', { class: 'drip d2' }), h('i', { class: 'drip d3' }), h('b', { class: 'lf' }));
   return h('div', {},
+    loader,
     h('h2', {}, 'Mapjes bekijkt je bestanden'),
     count, bar, sub,
     h('div', { class: 'row' }, button('Stoppen', () => app.ctrl?.abort(), 'btn')));
