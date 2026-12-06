@@ -1,0 +1,47 @@
+import { Zip, ZipPassThrough } from 'fflate';
+import type { PlanEntry } from '../types';
+
+export const MAX_PART_BYTES = 500 * 1024 * 1024; // keeps phones from running out of memory
+
+/** One zip per top-level folder (split into "deel N" past the size limit). Media is stored, not recompressed. */
+export async function* writeZips(
+  entries: PlanEntry[], files: Map<string, File>,
+  onProgress?: (done: number, total: number) => void, maxPartBytes = MAX_PART_BYTES,
+): AsyncGenerator<{ name: string; blob: Blob }> {
+  const byTop = new Map<string, PlanEntry[]>();
+  for (const e of entries) (byTop.get(e.dirs[0]) ?? byTop.set(e.dirs[0], []).get(e.dirs[0])!).push(e);
+  let done = 0;
+
+  for (const [top, group] of byTop) {
+    let part = 1, chunks: Uint8Array[] = [], size = 0, zip = newZip();
+    function newZip() {
+      chunks = []; size = 0;
+      return new Zip((err, chunk) => { if (err) throw err; chunks.push(chunk); size += chunk.length; });
+    }
+    const finish = () => {
+      zip.end();
+      const name = part === 1 ? `${top}.zip` : `${top} deel ${part}.zip`;
+      part++;
+      return { name, blob: new Blob(chunks as BlobPart[], { type: 'application/zip' }) };
+    };
+    let count = 0;
+    for (const e of group) {
+      const src = files.get(e.itemId);
+      if (!src) throw new Error(`Bronbestand ontbreekt: ${e.fileName}`);
+      if (count > 0 && size + src.size > maxPartBytes) { yield finish(); zip = newZip(); count = 0; }
+      const f = new ZipPassThrough(`${e.dirs[0]}/${e.dirs[1]}/${e.fileName}`);
+      f.mtime = src.lastModified;
+      zip.add(f);
+      const reader = src.stream().getReader();
+      for (;;) {
+        const { done: end, value } = await reader.read();
+        if (end) { f.push(new Uint8Array(0), true); break; }
+        f.push(value);
+      }
+      count++;
+      done++;
+      onProgress?.(done, entries.length);
+    }
+    yield finish();
+  }
+}
