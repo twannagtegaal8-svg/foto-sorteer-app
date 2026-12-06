@@ -82,14 +82,16 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     if (files.length) void startAnalysis(files);
   });
 
-  return h('div', {},
-    h('section', { class: 'hero' }, ...lead,
+  const hero = h('section', { class: 'hero' },
+      h('div', { class: 'floaters', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {}), h('i', {}), h('i', {}), h('i', {})),
+      ...lead,
       h('div', { class: 'hero-grid' },
         h('div', { class: 'hero-text' },
           h('h1', {}, 'Zet al je foto’s en video’s in mapjes.'),
           h('p', { class: 'lead' }, 'Mapjes sorteert per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
           h('p', { class: 'pill' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.')),
-        drop)),
+        drop));
+  const page = h('div', {}, hero,
     h('div', { class: 'two' },
       h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), h('p', { class: 'muted' }, 'Dit is een voorbeeld hoe je mappen eruit komen te zien.'), exampleTree()),
       h('div', {}, h('h3', {}, 'Goed om te weten'),
@@ -98,4 +100,13 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
           h('li', {}, 'Je kunt de mappen eerst bekijken en aanpassen.'),
           h('li', {}, 'Mapjes onthoudt wie familie is, zodat je het maar één keer hoeft te zeggen.')))),
     input);
+
+  // The photos in the folder lean slightly towards the pointer.
+  hero.addEventListener('pointermove', (e) => {
+    const r = hero.getBoundingClientRect();
+    drop.style.setProperty('--mx', String(((e.clientX - r.left) / r.width - 0.5) * 2));
+    drop.style.setProperty('--my', String(((e.clientY - r.top) / r.height - 0.5) * 2));
+  });
+  hero.addEventListener('pointerleave', () => { drop.style.setProperty('--mx', '0'); drop.style.setProperty('--my', '0'); });
+  return page;
 }

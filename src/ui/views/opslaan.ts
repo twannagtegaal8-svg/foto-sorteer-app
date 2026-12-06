@@ -1,6 +1,7 @@
 import { supportsFolderWrite, writeToFolder, WriteInterruptedError } from '../../output/writeFolder';
 import { writeZips } from '../../output/writeZip';
 import { button, h } from '../dom';
+import { confetti } from '../confetti';
 import { icon } from '../icons';
 import { app, fileMap, go, resetAll } from '../store';
 
@@ -25,6 +26,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
     try {
       await writeToFolder(dir, entries, files, { signal: ctrl.signal, onProgress: progress });
       status.textContent = `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
+      confetti(toFolder);
     } catch (e) {
       status.textContent = e instanceof WriteInterruptedError ? `Gestopt. ${e.message}` : `Bewaren is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
@@ -39,6 +41,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
         links.append(h('p', {}, h('a', { class: 'dl', href: url, download: z.name }, `Download ${z.name}`)));
       }
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';
+      confetti(toZip);
     } catch (e) {
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }

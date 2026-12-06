@@ -5,6 +5,7 @@ import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
 import { app, discardBatch, emit, fileMap, go, onDiscard } from '../store';
+import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 
 const PAGE = 120;
@@ -13,7 +14,7 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false };
+const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null };
 onDiscard(() => { view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
 
 /** Year folders in reading order: photos before videos, newest year first, unknown year last. */
@@ -55,22 +56,27 @@ export async function stepControleren(): Promise<HTMLElement> {
   const select = (dir: string) => { view.swap = true; view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
   const moveTo = (id: string, category: string) => { app.entries = moveEntry(app.entries, id, category); };
 
+  const sidebarBump = view.bump; view.bump = null;
   const sidebar = h('nav', { class: 'fm-side', 'aria-label': 'Mappen' }, ...tops.map(([top, subs]) =>
     h('div', { class: 'side-top' },
       h('div', { class: 'side-head' }, icon('folder'), h('span', {}, top), h('span', { class: 'n' }, String([...subs.values()].reduce((n, l) => n + l.length, 0)))),
       h('ul', {}, ...[...subs].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([sub, l]) => {
         const k = `${top}/${sub}`;
-        const b = h('button', { type: 'button', class: 'side-item', ...(k === view.dir ? { 'aria-current': 'true' } : {}) },
+        const b = h('button', { type: 'button', class: `side-item${k === sidebarBump ? ' bump' : ''}`, ...(k === view.dir ? { 'aria-current': 'true' } : {}) },
           icon('folderFill'), h('span', { class: 'nm' }, sub), h('span', { class: 'n' }, String(l.length)));
         b.addEventListener('click', () => select(k));
         // Drop photos on a folder to move them there.
         b.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes(DRAG)) { e.preventDefault(); b.classList.add('drop-on'); } });
         b.addEventListener('dragleave', () => b.classList.remove('drop-on'));
-        b.addEventListener('drop', (e) => {
+        b.addEventListener('drop', async (e) => {
           e.preventDefault(); b.classList.remove('drop-on');
           const ids: string[] = JSON.parse(e.dataTransfer?.getData(DRAG) || '[]');
           if (!ids.length || k === view.dir) return;
+          const tiles = ids.map((id) => document.querySelector(`.tile[data-id="${id}"]`)).filter((t): t is Element => !!t);
+          await flyTo(tiles, b); // the photos hop into the folder before the list redraws
           for (const id of ids) moveTo(id, bareCategory(sub));
+          const landed = app.entries.find((x) => x.itemId === ids[0]);
+          view.bump = landed ? keyOf(landed) : null;
           view.selected.clear(); emit();
         });
         return h('li', {}, b);
