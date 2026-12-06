@@ -8,6 +8,8 @@ export interface LightboxOptions {
   folders: () => string[];
   folderName: () => string;
   move: (itemId: string, category: string) => void;
+  /** Take the file out of the sorting. */
+  remove?: (itemId: string) => void;
   startAt: number;
 }
 
@@ -62,6 +64,15 @@ export function openLightbox(o: LightboxOptions) {
     status.textContent = `Verplaatst naar ${name}.`;
   };
 
+  const del = h('button', { class: 'btn danger', type: 'button', title: 'Haal deze foto uit de sortering. Je origineel blijft staan.' }, 'Verwijderen');
+  del.addEventListener('click', () => {
+    const item = o.list()[index];
+    if (!item || !o.remove) return;
+    o.remove(item.itemId);
+    show();
+    status.textContent = 'Verwijderd uit de sortering.';
+  });
+  del.hidden = !o.remove;
   const form = h('form', { class: 'lb-move' }, input, options, h('button', { class: 'btn primary', type: 'submit' }, 'Verplaats'));
   form.addEventListener('submit', doMove);
   const closeBtn = h('button', { class: 'lb-close', type: 'button', 'aria-label': 'Sluiten' }, icon('close', 'i', 22));
@@ -74,7 +85,7 @@ export function openLightbox(o: LightboxOptions) {
   dlg.append(
     h('div', { class: 'lb-bar' }, h('div', {}, title, where), closeBtn),
     h('div', { class: 'lb-main' }, prev, stage, next),
-    h('div', { class: 'lb-foot' }, h('label', {}, 'Verplaats naar'), form, status));
+    h('div', { class: 'lb-foot' }, h('label', {}, 'Verplaats naar'), form, del, status));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   document.addEventListener('keydown', onKey);

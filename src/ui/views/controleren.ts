@@ -5,7 +5,7 @@ import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
 import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
-import { app, discardBatch, emit, fileMap, go, moveItems, onDiscard } from '../store';
+import { app, discardBatch, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 
@@ -15,8 +15,8 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>() };
-onDiscard(() => { view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null };
+onDiscard(() => { view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
 
 /** Year folders in reading order: photos before videos, newest year first, unknown year last. */
 function topOrder(a: string, b: string): number {
@@ -65,6 +65,25 @@ export async function stepControleren(): Promise<HTMLElement> {
     view.bump = landed ? keyOf(landed) : null;
     view.suggest = await learnFrom(ids, category);
   };
+
+  /** Take files out of the sorting; the person can undo it right below. */
+  const takeOut = (ids: string[]) => {
+    const gone = removeItems(ids);
+    view.undo = gone.length ? gone : null;
+    view.selected.clear();
+    emit();
+  };
+  const left = liveScreenshots();
+  const shotBar = app.screenshotChoice !== 'keep' && left.length ? h('div', { class: 'suggest shots', role: 'status' }, icon('info'),
+    h('p', {}, h('b', {}, left.length === 1 ? 'Dit is 1 screenshot. Wil je hem verwijderen?' : `Dit zijn ${left.length} screenshots. Wil je ze verwijderen?`),
+      ' Ze staan in ‘Schermafbeeldingen’. Verwijderen betekent dat ze niet in de nieuwe mappen komen. Je originelen blijven staan.'),
+    button(left.length === 1 ? 'Verwijder hem' : 'Verwijder ze', () => takeOut(left), 'btn sm danger'),
+    button(left.length === 1 ? 'Bewaar hem' : 'Bewaar ze', () => { app.screenshotChoice = 'keep'; emit(); }, 'btn sm')) : null;
+  const undoBar = view.undo ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
+    h('p', {}, h('b', {}, view.undo.length === 1 ? '1 bestand uit de sortering gehaald.' : `${view.undo.length} bestanden uit de sortering gehaald.`),
+      ' Ze komen niet in de nieuwe mappen. Je originelen blijven staan.'),
+    button('Ongedaan maken', async () => { const ids = view.undo!; view.undo = null; await restoreItems(ids); emit(); }, 'btn sm primary'),
+    button('Oké', () => { view.undo = null; emit(); }, 'btn sm')) : null;
 
   const sidebarBump = view.bump; view.bump = null;
   const sidebar = h('nav', { class: 'fm-side', 'aria-label': 'Mappen' }, ...tops.map(([top, subs]) =>
@@ -130,7 +149,8 @@ export async function stepControleren(): Promise<HTMLElement> {
   const moveBar = h('form', { class: 'movebar', hidden: view.selected.size ? undefined : '' },
     h('b', {}, count(view.selected.size, 'bestand geselecteerd', 'bestanden geselecteerd')),
     moveInput, h('datalist', { id: 'cats' }, ...allCats.map((c) => h('option', { value: c }))),
-    h('button', { class: 'btn sm primary', type: 'submit' }, 'Verplaats'));
+    h('button', { class: 'btn sm primary', type: 'submit' }, 'Verplaats'),
+    button('Verwijderen', () => takeOut([...view.selected]), 'btn sm danger'));
   moveBar.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = moveInput.value.trim();
@@ -174,6 +194,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       folders: () => categoryOptions(app.entries),
       folderName: () => curSub,
       move: async (id, cat) => { await moved([id], cat); emit(); },
+      remove: (id) => { view.undo = [...(view.undo ?? []), ...removeItems([id])]; emit(); },
     }));
     const tick = h('input', { class: 'tick', type: 'checkbox', 'aria-label': `Selecteer ${e.fileName}`, ...(on ? { checked: '' } : {}) });
     tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
@@ -236,6 +257,7 @@ export async function stepControleren(): Promise<HTMLElement> {
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     ...warnings,
+    shotBar,
     h('div', { class: 'fm' }, sidebar,
-      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
+      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, undoBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

@@ -25,6 +25,11 @@ export const app = {
   entries: [] as PlanEntry[],
   /** Folders the person chose by hand (item id -> folder name). They survive a rebuild of the folders. */
   moves: new Map<string, string>(),
+  /** Files the person removed from the sorting: they are not copied to the new folders. Originals are never touched. */
+  removed: new Set<string>(),
+  /** What the person answered when Mapjes offered to remove the screenshots. */
+  screenshotChoice: null as 'remove' | 'keep' | null,
+  onScreenshots: null as ((count: number) => void) | null,
   skipped: new Set<FaceGroup>(),
   notice: null as Notice | null,
   ctrl: null as AbortController | null,
@@ -47,8 +52,23 @@ export async function rebuildEntries() {
     const hit = matchLearned(e, learned);
     if (hit) result.contentLabels.set(id, hit);
   }
-  app.entries = moveMany(buildPlan(buildPlanInputs(result, await app.memory.load())), app.moves);
+  const inputs = buildPlanInputs(result, await app.memory.load()).filter((i) => !app.removed.has(i.item.id));
+  app.entries = moveMany(buildPlan(inputs), app.moves);
 }
+
+/** Take files out of the sorting (they are not copied later). Returns what was removed so it can be undone. */
+export function removeItems(ids: string[]): string[] {
+  const gone = ids.filter((id) => !app.removed.has(id));
+  for (const id of gone) { app.removed.add(id); app.moves.delete(id); }
+  app.entries = app.entries.filter((e) => !app.removed.has(e.itemId));
+  return gone;
+}
+export async function restoreItems(ids: string[]) {
+  for (const id of ids) app.removed.delete(id);
+  await rebuildEntries();
+}
+/** Screenshots that are still part of the sorting. */
+export const liveScreenshots = () => [...(app.result?.screenshots ?? [])].filter((id) => !app.removed.has(id));
 
 /** Put photos in a folder by hand, and remember that choice. */
 export function moveItems(ids: string[], category: string) {
@@ -61,7 +81,7 @@ const discardHooks = new Set<() => void>();
 /** Views with their own remembered state (selection, open folder) register here so they forget it with the results. */
 export const onDiscard = (fn: () => void) => { discardHooks.add(fn); };
 /** Forget everything about the current batch of files: previews, selections, open folder. */
-export function discardBatch() { app.moves.clear(); clearThumbs(); discardHooks.forEach((fn) => fn()); }
+export function discardBatch() { app.moves.clear(); app.removed.clear(); app.screenshotChoice = null; app.onScreenshots = null; clearThumbs(); discardHooks.forEach((fn) => fn()); }
 
 export function resetAll() {
   discardBatch();

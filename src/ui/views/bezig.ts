@@ -1,5 +1,6 @@
 import { button, h } from '../dom';
 import { kindOf } from '../../pipeline/analyze';
+import { icon } from '../icons';
 import { app } from '../store';
 import { tinyPreview } from '../thumbs';
 
@@ -44,9 +45,30 @@ export async function stepBezig(): Promise<HTMLElement> {
   const drips = [h('i', { class: 'drip d1' }), h('i', { class: 'drip d2' }), h('i', { class: 'drip d3' })];
   const loader = h('div', { class: 'loader', 'aria-hidden': 'true' }, ...drips, h('b', { class: 'lf' }));
   fallingPhotos(drips);
+
+  // Mapjes comes with suggestions while it looks: screenshots rarely belong in a photo collection.
+  const shotText = h('p', {});
+  const shotYes = button('Ja, verwijder ze', () => choose('remove'), 'btn sm danger');
+  const shotNo = button('Nee, laat ze staan', () => choose('keep'), 'btn sm');
+  const shotCard = h('div', { class: 'suggest', role: 'status', hidden: '' }, icon('info'), shotText, shotYes, shotNo);
+  let found = 0;
+  const paint = () => {
+    const many = found === 1 ? 'screenshot' : 'screenshots';
+    if (app.screenshotChoice === 'remove') {
+      shotText.replaceChildren(h('b', {}, 'Goed.'), ` De ${many} worden verwijderd zodra Mapjes klaar is. Je originelen blijven staan.`);
+    } else if (app.screenshotChoice === 'keep') {
+      shotText.replaceChildren(h('b', {}, 'Oké.'), ` De ${many} blijven staan.`);
+    } else {
+      shotText.replaceChildren(h('b', {}, found === 1 ? 'Mapjes zag al 1 screenshot.' : `Mapjes zag al ${found} screenshots.`), ' Wil je ze verwijderen? Ze komen dan niet in de nieuwe mappen.');
+    }
+    shotYes.hidden = shotNo.hidden = !!app.screenshotChoice;
+    shotCard.hidden = found === 0;
+  };
+  function choose(c: 'remove' | 'keep') { app.screenshotChoice = c; paint(); }
+  app.onScreenshots = (n) => { found = n; paint(); };
   return h('div', {},
     loader,
     h('h2', {}, 'Mapjes bekijkt je bestanden'),
-    count, bar, sub,
+    count, bar, sub, shotCard,
     h('div', { class: 'row' }, button('Stoppen', () => app.ctrl?.abort(), 'btn')));
 }

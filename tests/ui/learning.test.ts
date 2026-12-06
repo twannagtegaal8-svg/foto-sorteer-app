@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { MemoryStore } from '../../src/people/memory';
 import { learnFrom, isLearnable } from '../../src/ui/learning';
-import { app, moveItems, rebuildEntries } from '../../src/ui/store';
+import { app, liveScreenshots, moveItems, rebuildEntries, removeItems, restoreItems } from '../../src/ui/store';
 import type { AnalysisResult } from '../../src/pipeline/analyze';
 import type { MediaItem } from '../../src/types';
 
@@ -13,7 +13,7 @@ function setup(embeds: Record<string, number[]>, labels: Record<string, string |
   const ids = Object.keys(embeds);
   const result: AnalysisResult = {
     items: ids.map(item), trips: [], contentLabels: new Map(Object.entries(labels)), faceGroups: [],
-    warnings: { undecodable: 0, contentOff: false, facesOff: false }, embeddings: new Map(Object.entries(embeds)),
+    warnings: { undecodable: 0, contentOff: false, facesOff: false }, embeddings: new Map(Object.entries(embeds)), screenshots: new Set(),
   };
   app.memory = new MemoryStore(`t-${Math.random()}`);
   app.result = result; app.moves.clear();
@@ -56,4 +56,22 @@ test('na opnieuw indelen blijven handmatige verplaatsingen en geleerde mappen be
   expect(dir('c')).toBe("Foto's Mijn map");
   expect(dir('a')).toBe("Foto's Hobby");
   expect(dir('b')).toBe("Foto's Hobby");
+});
+
+test('verwijderen haalt bestanden uit de sortering en ongedaan maken zet ze terug', async () => {
+  const r = setup({ a: at(0), b: at(10), c: at(20) }, { a: 'Honden', b: 'Honden', c: 'Honden' });
+  r.screenshots.add('b');
+  app.removed.clear();
+  await rebuildEntries();
+  expect(app.entries).toHaveLength(3);
+  expect(liveScreenshots()).toEqual(['b']);
+  expect(removeItems(['b', 'c'])).toEqual(['b', 'c']);
+  expect(app.entries.map((e) => e.itemId)).toEqual(['a']);
+  expect(liveScreenshots()).toEqual([]);
+  expect(removeItems(['b'])).toEqual([]); // already gone
+  await rebuildEntries();
+  expect(app.entries).toHaveLength(1); // a rebuild keeps them out
+  await restoreItems(['b', 'c']);
+  expect(app.entries).toHaveLength(3);
+  app.removed.clear();
 });

@@ -4,6 +4,7 @@ import { propagateLabels } from '../ai/similar';
 import type { Box, FaceDetector } from '../ai/faceModel';
 import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
+import { isScreenshot, SCREENSHOT_LABEL } from './screenshots';
 import { readVideoMetadata } from '../metadata/video';
 import { clusterFaces, matchPerson, weightedMean } from '../people/faces';
 import type { MemoryStore } from '../people/memory';
@@ -17,6 +18,8 @@ export interface AnalysisResult {
   items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[]; warnings: Warnings;
   /** Image fingerprints per item, used to learn folders and to find look-alikes while reviewing. */
   embeddings: Map<string, number[]>;
+  /** Screenshots and screen recordings: no questions about the people on them, and Mapjes offers to remove them. */
+  screenshots: Set<string>;
 }
 export interface Deps {
   labeler: ContentLabeler; faces: FaceDetector; memory: MemoryStore;
@@ -27,7 +30,11 @@ export interface Deps {
   /** Sharp face crop from a photo's full-size original; `analysedWidth` is the width the box was measured at. */
   cropOriginal?: (file: File, box: number[], analysedWidth: number) => Promise<string | null>;
 }
-export interface Opts { batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void }
+export interface Opts {
+  batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void;
+  /** Called with the running total each time another screenshot turns up. */
+  onScreenshots?: (count: number) => void;
+}
 
 const PHOTO_EXT = /\.(jpe?g|png|heic|heif|webp|gif|avif|tiff?)$/i;
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i;
@@ -69,6 +76,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const items: MediaItem[] = [];
   const contentLabels = new Map<string, string | null>();
   const embeddings = new Map<string, number[]>();
+  const screenshots = new Set<string>();
   const learned = (await memory.loadCategories()).filter((c) => c.examples.length);
   const faceHits: FaceHit[] = [];
   let undecodable = 0;
@@ -85,15 +93,25 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
       };
       items.push(item);
 
+      // A file name that says "screenshot" settles it at once: no need to decode it, look at it or search it for faces.
+      if (isScreenshot({ name: file.name, label: null })) {
+        screenshots.add(item.id); opts.onScreenshots?.(screenshots.size);
+        contentLabels.set(item.id, SCREENSHOT_LABEL);
+        continue;
+      }
+
       const bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
       if (!bitmaps.length) undecodable++;
       const { label, embedding } = await describeItem(bitmaps, labeler);
       if (embedding) embeddings.set(item.id, embedding);
       // Folders the person taught Mapjes win over the built-in subjects.
-      contentLabels.set(item.id, (embedding && matchLearned(embedding, learned)) || label);
+      const shot = isScreenshot({ name: file.name, label, camera: meta.camera });
+      if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
+      contentLabels.set(item.id, shot ? SCREENSHOT_LABEL : (embedding && matchLearned(embedding, learned)) || label);
       const hitsBefore = faceHits.length;
       for (const b of bitmaps) {
-        for (const f of await faces.faces(b)) {
+        // Nobody asks who is on a screenshot, so it is not even searched for faces.
+        for (const f of shot ? [] : await faces.faces(b)) {
           const width = b.width || 1;
           // Photos get a sharp crop from the original later (best face per person only); video frames are all we have.
           const thumb = kind === 'video' && f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
@@ -134,7 +152,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   }
 
   return {
-    items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups, embeddings,
+    items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups, embeddings, screenshots,
     warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.() },
   };
 }

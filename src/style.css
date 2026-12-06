@@ -324,3 +324,7 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
   .wrap:has(.hero) .two { padding-inline: 1rem; }
   .hero { padding-inline: 1rem; }
 }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover { background: #8f1d17; border-color: #8f1d17; }
+.review > .suggest { margin: 0 0 1rem; }
+.lb-foot .btn.danger { margin-left: .8rem; }

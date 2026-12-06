@@ -3,7 +3,7 @@ import { analyzeAll } from '../../pipeline/analyze';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
-import { app, discardBatch, go, rebuildEntries } from '../store';
+import { app, discardBatch, go, rebuildEntries, removeItems } from '../store';
 
 async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
   for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
@@ -31,7 +31,7 @@ export async function startAnalysis(files: File[]) {
   go('bezig');
   try {
     app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory }, {
-      signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t),
+      signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
     });
   } catch (e) {
     const aborted = (e as Error).name === 'AbortError';
@@ -44,6 +44,7 @@ export async function startAnalysis(files: File[]) {
     go('kiezen', { kind: 'warn', text: 'Ik vond geen foto’s of video’s. Kies bestanden van het type jpg, png, heic, mp4 of mov.' });
     return;
   }
+  if (app.screenshotChoice === 'remove') removeItems([...app.result.screenshots]); // the person said yes while the photos were being looked at
   if (nextQuestion(app.result.faceGroups, app.skipped)) go('mensen');
   else { await rebuildEntries(); go('controleren'); }
 }

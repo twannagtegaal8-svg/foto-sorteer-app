@@ -163,3 +163,16 @@ test('een foto zonder onderwerp krijgt het onderwerp van een bijna identieke fot
   expect(r.contentLabels.get('m1')).toBe('Honden');
   expect(r.contentLabels.get('m2')).toBeNull();
 });
+
+test('screenshots krijgen geen gezichtsvragen, komen in Schermafbeeldingen en worden geteld', async () => {
+  const faces: FaceDetector = { faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 100, 100] }] };
+  const seen: number[] = [];
+  const r = await analyzeAll([file('Screenshot_1.png', 'image/png'), file('foto.jpg')],
+    { labeler, faces, memory: mem(), decode: async () => bmp }, { onScreenshots: (n) => seen.push(n) });
+  expect([...r.screenshots]).toEqual(['m0']);
+  expect(r.contentLabels.get('m0')).toBe('Schermafbeeldingen');
+  expect(r.contentLabels.get('m1')).toBe('Strand');
+  expect(r.faceGroups).toHaveLength(1);
+  expect(r.faceGroups[0].itemIds).toEqual(['m1']);
+  expect(seen).toEqual([1]);
+});
