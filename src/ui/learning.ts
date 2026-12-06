@@ -1,4 +1,5 @@
 import { LEARNED_SUGGEST, similarityTo } from '../ai/content';
+import { discoverGroups } from '../ai/similar';
 import { bareCategory } from './edits';
 import { app } from './store';
 
@@ -33,4 +34,11 @@ export async function learnFrom(ids: string[], category: string): Promise<Sugges
     if (s >= LEARNED_SUGGEST) found.push({ id: e.itemId, s });
   }
   return { category, ids: found.sort((a, b) => b.s - a.s).slice(0, 300).map((f) => f.id) };
+}
+
+/** Photos in Overig that look alike and might deserve a folder of their own (largest group first). */
+export function findDiscoveries(): string[][] {
+  if (!app.result) return [];
+  const ids = app.entries.filter((e) => bareCategory(e.dirs[1]) === 'Overig' && !app.moves.has(e.itemId)).map((e) => e.itemId);
+  return discoverGroups(ids, app.result.embeddings);
 }

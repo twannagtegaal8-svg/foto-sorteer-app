@@ -4,7 +4,7 @@ import { bareCategory, categoryOptions, renameCategory } from '../edits';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
-import { learnFrom, type Suggestion } from '../learning';
+import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
 import { app, discardBatch, emit, fileMap, go, moveItems, onDiscard } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
@@ -15,8 +15,8 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null };
-onDiscard(() => { view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>() };
+onDiscard(() => { view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
 
 /** Year folders in reading order: photos before videos, newest year first, unknown year last. */
 function topOrder(a: string, b: string): number {
@@ -53,6 +53,9 @@ export async function stepControleren(): Promise<HTMLElement> {
   const [curTop, curSub] = list.length ? list[0].dirs : ['', ''];
   const curBare = curSub ? bareCategory(curSub) : '';
   for (const id of [...view.selected]) if (!list.some((e) => e.itemId === id)) view.selected.delete(id);
+  // Inside Overig, Mapjes looks for photos that resemble each other and offers them a folder of their own.
+  const discovered = curBare === 'Overig' ? findDiscoveries().find((g) => !view.passed.has(g[0])) ?? null : null;
+  const discoveredIds = new Set(discovered ?? []);
 
   const select = (dir: string) => { view.swap = true; view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
   /** The person moved photos by hand: remember it, let Mapjes learn what the folder looks like, then redraw. */
@@ -174,7 +177,7 @@ export async function stepControleren(): Promise<HTMLElement> {
     }));
     const tick = h('input', { class: 'tick', type: 'checkbox', 'aria-label': `Selecteer ${e.fileName}`, ...(on ? { checked: '' } : {}) });
     tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
-    const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}`, 'data-id': e.itemId, style: `--i:${Math.min(i, 24)}` },
+    const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}${discoveredIds.has(e.itemId) ? ' hint' : ''}`, 'data-id': e.itemId, style: `--i:${Math.min(i, 24)}` },
       open, tick, h('span', { class: 'cap' }, e.fileName));
     li.draggable = true;
     li.addEventListener('dragstart', (ev) => {
@@ -199,6 +202,19 @@ export async function stepControleren(): Promise<HTMLElement> {
         await moved(sugIds, sug.category); view.suggest = null; emit();
       }, 'btn sm primary'),
       button('Laat maar', dismissSuggest, 'btn sm')] : [button('Oké', dismissSuggest, 'btn sm')])) : null;
+  const nameNew = h('input', { type: 'text', list: 'cats', placeholder: 'Naam van de map', required: '', 'aria-label': 'Naam van de nieuwe map' });
+  const discoverBar = discovered ? h('form', { class: 'suggest discover', role: 'status' }, icon('info'),
+    h('p', {}, h('b', {}, `Mapjes ziet ${discovered.length} foto’s in Overig die op elkaar lijken`), ' (gestippeld omlijnd). Geef ze een naam en ze krijgen samen een eigen map.'),
+    nameNew,
+    h('button', { class: 'btn sm primary', type: 'submit' }, 'Map maken'),
+    button('Laat maar', () => { view.passed.add(discovered[0]); emit(); }, 'btn sm')) : null;
+  discoverBar?.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const name = nameNew.value.trim();
+    if (!name) return;
+    await moved(discovered!, name);
+    emit();
+  });
   const more = list.length > view.shown
     ? button(`Toon meer (nog ${list.length - view.shown})`, () => { view.shown += PAGE; emit(); }, 'btn')
     : null;
@@ -221,5 +237,5 @@ export async function stepControleren(): Promise<HTMLElement> {
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     ...warnings,
     h('div', { class: 'fm' }, sidebar,
-      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
+      h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

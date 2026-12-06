@@ -154,3 +154,12 @@ test('een video krijgt het onderwerp dat in de meeste beelden terugkomt', async 
   expect(r.contentLabels.get('m0')).toBe('Honden');
   expect(r.embeddings.get('m0')).toEqual([1, 0]);
 });
+
+test('een foto zonder onderwerp krijgt het onderwerp van een bijna identieke foto uit dezelfde reeks', async () => {
+  const seq = [{ label: 'Honden', embedding: [1, 0] }, { label: null, embedding: [0.99, 0.141] }, { label: null, embedding: [0, 1] }];
+  let n = 0;
+  const lab: ContentLabeler = { label: async () => null, describe: async () => seq[n++] };
+  const r = await analyzeAll([file('a.jpg'), file('b.jpg'), file('c.jpg')], { labeler: lab, faces: noFaces, memory: mem(), decode: async () => bmp }, {});
+  expect(r.contentLabels.get('m1')).toBe('Honden');
+  expect(r.contentLabels.get('m2')).toBeNull();
+});

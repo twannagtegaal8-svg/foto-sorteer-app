@@ -1,5 +1,6 @@
 import { matchLearned, type ContentLabeler } from '../ai/content';
 import { isAnimal } from '../ai/labels';
+import { propagateLabels } from '../ai/similar';
 import type { Box, FaceDetector } from '../ai/faceModel';
 import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
@@ -109,6 +110,8 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
     opts.onProgress?.(Math.min(start + batchSize, media.length), media.length);
     await new Promise((r) => setTimeout(r, 0)); // let the UI breathe
   }
+
+  propagateLabels(contentLabels, embeddings); // shots of one scene end up together
 
   const people = await memory.load();
   const bests: FaceHit[] = [];
