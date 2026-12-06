@@ -44,8 +44,12 @@ export function startApp(root: HTMLElement) {
     if (r === 'mensen') mount(main, await peopleTab());
     else if (r === 'info') mount(main, infoTab());
     else {
-      const view = { kiezen: stepKiezen, bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
-      mount(main, stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : []), await view());
+      const lead = [stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
+      if (app.step === 'kiezen') mount(main, await stepKiezen(lead)); // the start page shows these inside its dark top band
+      else {
+        const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
+        mount(main, ...lead, await view());
+      }
     }
     if (my === token) document.title = `${r === 'sorteren' ? 'Sorteren' : r === 'mensen' ? 'Mensen' : 'Uitleg'} · Mapjes`;
   }

@@ -53,23 +53,25 @@ const exampleTree = () => h('ul', { class: 'ftree', 'aria-label': 'Voorbeeld van
   h('li', {}, icon('folder'), 'Video’s 2025',
     h('ul', {}, h('li', {}, icon('folderFill'), 'Video’s Vakantie Spanje'), h('li', {}, icon('folderFill'), 'Video’s Verjaardag'))));
 
-export async function stepKiezen(): Promise<HTMLElement> {
+export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement> {
   const input = h('input', { type: 'file', multiple: '', accept: 'image/*,video/*,.heic,.heif', hidden: '', 'aria-label': 'Kies foto’s en video’s' });
   input.addEventListener('change', () => { if (input.files?.length) void startAnalysis([...input.files]); });
 
   const drop = h('div', { class: 'drop' },
+    h('div', { class: 'peek', 'aria-hidden': 'true' }, h('i', { class: 'shot s1' }), h('i', { class: 'shot s2' }), h('i', { class: 'shot s3' })),
+    h('div', { class: 'front' },
     icon('upload', 'i big', 40),
     h('h2', {}, 'Sleep je foto’s en video’s hierheen'),
-    h('p', { class: 'muted' }, 'Of kies een hele map. Er is geen limiet op het aantal.'),
+    h('p', {}, 'Of kies een hele map. Er is geen limiet op het aantal.'),
     h('div', { class: 'row center' },
-      button('Bestanden kiezen', () => input.click(), 'btn primary'),
+      button('Bestanden kiezen', () => input.click(), 'btn primary lg'),
       supportsFolderWrite() ? button('Map kiezen', async () => {
         try {
           const dir = await (window as never as { showDirectoryPicker(): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
           const files: File[] = []; await readDir(dir, files);
           if (files.length) void startAnalysis(files);
         } catch { /* picker dismissed */ }
-      }, 'btn') : null));
+      }, 'btn lg') : null)));
   drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', async (e) => {
@@ -81,14 +83,17 @@ export async function stepKiezen(): Promise<HTMLElement> {
   });
 
   return h('div', {},
-    h('h1', {}, 'Foto’s en video’s sorteren'),
-    h('p', { class: 'lead' }, 'Mapjes zet je bestanden in mappen: per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
-    drop,
+    h('section', { class: 'hero' }, ...lead,
+      h('div', { class: 'hero-grid' },
+        h('div', { class: 'hero-text' },
+          h('h1', {}, 'Zet al je foto’s en video’s in mapjes.'),
+          h('p', { class: 'lead' }, 'Mapjes sorteert per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
+          h('p', { class: 'pill' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.')),
+        drop)),
     h('div', { class: 'two' },
       h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), h('p', { class: 'muted' }, 'Dit is een voorbeeld hoe je mappen eruit komen te zien.'), exampleTree()),
       h('div', {}, h('h3', {}, 'Goed om te weten'),
         h('ul', { class: 'plain' },
-          h('li', {}, 'Niets wordt geüpload. Alles gebeurt in je eigen browser.'),
           h('li', {}, 'Je originele bestanden blijven staan waar ze staan.'),
           h('li', {}, 'Je kunt de mappen eerst bekijken en aanpassen.'),
           h('li', {}, 'Mapjes onthoudt wie familie is, zodat je het maar één keer hoeft te zeggen.')))),
