@@ -54,6 +54,18 @@ export async function loadThumb(id: string, file: File, kind: 'photo' | 'video')
   return url;
 }
 
+/** A tiny one-off preview for the loading animation. The caller revokes the URL; null when the browser cannot decode the file. */
+export async function tinyPreview(file: File, width = 120): Promise<string | null> {
+  try {
+    const bitmap = await createImageBitmap(file, { resizeWidth: width, resizeQuality: 'low' });
+    try {
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+      return URL.createObjectURL(await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.7 }));
+    } finally { bitmap.close(); }
+  } catch { return null; }
+}
+
 export function clearThumbs() {
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls.length = 0; cache.clear(); ready.clear();

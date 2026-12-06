@@ -27,6 +27,7 @@ export async function startAnalysis(files: File[]) {
   discardBatch();
   app.ctrl = new AbortController();
   app.skipped.clear();
+  app.files = files;
   go('bezig');
   try {
     app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory }, {
@@ -38,7 +39,7 @@ export async function startAnalysis(files: File[]) {
       ? { kind: 'info', text: 'Gestopt. Er is niets veranderd aan je bestanden.' }
       : { kind: 'error', text: `Het bekijken van je bestanden is mislukt: ${(e as Error).message}. Probeer het opnieuw.` });
     return;
-  } finally { app.ctrl = null; }
+  } finally { app.ctrl = null; app.files = []; }
   if (!app.result.items.length) {
     go('kiezen', { kind: 'warn', text: 'Ik vond geen foto’s of video’s. Kies bestanden van het type jpg, png, heic, mp4 of mov.' });
     return;

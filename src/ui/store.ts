@@ -20,6 +20,8 @@ export const app = {
   faces: createFaceDetector(),
   step: 'kiezen' as Step,
   result: null as AnalysisResult | null,
+  /** The files being looked at right now; the loading screen shows some of them falling into the folder. */
+  files: [] as File[],
   entries: [] as PlanEntry[],
   /** Folders the person chose by hand (item id -> folder name). They survive a rebuild of the folders. */
   moves: new Map<string, string>(),

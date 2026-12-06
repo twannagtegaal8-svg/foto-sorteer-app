@@ -75,6 +75,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   for (let start = 0; start < media.length; start += batchSize) {
     for (const file of media.slice(start, start + batchSize)) {
       opts.signal?.throwIfAborted();
+      if (items.length > start) opts.onProgress?.(items.length, media.length); // per file, so the progress bar moves smoothly
       const kind = kindOf(file)!;
       const meta = kind === 'photo' ? await readPhotoMetadata(file) : await readVideoMetadata(file);
       const fileDate = file.lastModified > 0 ? new Date(file.lastModified) : null;
