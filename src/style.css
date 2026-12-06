@@ -171,6 +171,12 @@ footer { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 2rem; color: var(
 .links p { margin: .4rem 0; }
 a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--accent); border-radius: var(--radius); color: #fff; text-decoration: none; font-weight: 550; }
 
+/* Navigation text is not meant to be selected or to hold a text cursor (e.g. in Chrome's caret browsing). */
+.steps, .fm-side, .tile, header nav, .side-head { user-select: none; -webkit-user-select: none; }
+.side-item.drop-on { background: var(--accent-soft); outline: 2px dashed var(--accent); outline-offset: -2px; }
+.tile { cursor: grab; }
+.tile.dragging { opacity: .45; }
+
 @media (max-width: 860px) {
   .two { grid-template-columns: 1fr; gap: 1.4rem; }
   .fm { grid-template-columns: 1fr; }

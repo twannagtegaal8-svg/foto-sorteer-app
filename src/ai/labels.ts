@@ -3,12 +3,15 @@
  * falls back to when it only has a few photos in a year, `prompts` are English descriptions for the vision model.
  * Labels without `nl` are "nothing in particular" catch-alls: they soak up photos that fit no real subject.
  */
-export interface Label { nl: string; group: string; prompts: string[] }
+export interface Label { nl: string; group: string; prompts: string[]; minProb?: number }
 
 const L = (group: string, ...items: [string, ...string[]][]): Label[] =>
   items.map(([nl, ...prompts]) => ({ nl, group, prompts }));
 
-export const LABELS: Label[] = [
+/** Subjects that are easy to see by mistake (a red shirt is not Sinterklaas) must win by a wider margin. */
+const STRICT: Record<string, number> = { 'Sinterklaas': 0.6, 'Feest': 0.45, 'Kerst': 0.4, 'Carnaval en verkleed': 0.4, 'Cadeaus': 0.4 };
+
+export const LABELS: Label[] = ([
   ...L('Dieren',
     ['Honden', 'a photo of a dog'],
     ['Katten', 'a photo of a cat'],
@@ -64,7 +67,7 @@ export const LABELS: Label[] = [
     ['Trekkers en vrachtwagens', 'a photo of a tractor', 'a photo of a truck'],
   ),
   ...L('Sport',
-    ['Voetbal', 'a photo of a football match on a pitch', 'a photo of kids playing football'],
+    ['Voetbal', 'a photo of a football match on a pitch', 'a photo of kids playing football', 'a portrait of a football player in a team jersey'],
     ['Wintersport', 'a photo of skiing on a snowy slope', 'a photo of a snowboarder'],
     ['Hardlopen', 'a photo of people running a race', 'a photo of a runner'],
     ['Tennis en hockey', 'a photo of a tennis match', 'a photo of a hockey game'],
@@ -75,6 +78,7 @@ export const LABELS: Label[] = [
     ['Schaatsen', 'a photo of ice skating on a frozen lake'],
     ['Zwemmen en surfen', 'a photo of a person swimming', 'a photo of a surfer on a wave'],
     ['Sportwedstrijd', 'a photo of a sports stadium with a crowd'],
+    ['Dansen', 'a photo of people dancing in a dance studio', 'a photo of a dance class'],
   ),
   ...L('Feest en evenementen',
     ['Feest', 'a photo of a party with people celebrating', 'a photo of people dancing at a party'],
@@ -88,7 +92,7 @@ export const LABELS: Label[] = [
     ['Gala en bal', 'a photo of people in suits and formal dresses at a gala', 'a photo of a prom night'],
     ['Cadeaus', 'a photo of wrapped presents', 'a photo of a gift being unwrapped'],
     ['Diploma-uitreiking', 'a photo of a graduation ceremony'],
-    ['Sinterklaas', 'a photo of Sinterklaas with a bishop hat'],
+    ['Sinterklaas', 'a photo of Sinterklaas, an old man with a long white beard in a red bishop robe and mitre'],
   ),
   ...L('Steden en gebouwen',
     ['Stad', 'a photo of a city street with buildings', 'a photo of a city skyline'],
@@ -141,7 +145,7 @@ export const LABELS: Label[] = [
     ['Kleding en mode', 'a photo of a clothing outfit', 'a photo of shoes'],
     ['Spullen', 'a close-up photo of an object on a table', 'a product photo of an item'],
   ),
-];
+]).map((l) => (STRICT[l.nl] ? { ...l, minProb: STRICT[l.nl] } : l));
 
 /** Catch-all descriptions: when one of these wins, the photo gets no subject folder. */
 export const NOTHING_SPECIAL = [

@@ -3,7 +3,7 @@ import { button, h } from '../dom';
 import { icon } from '../icons';
 import { app, emit, rebuildEntries } from '../store';
 
-const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['nee', 'Geen familie']];
+const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
 
 export async function peopleTab(): Promise<HTMLElement> {
   const people = await app.memory.load();

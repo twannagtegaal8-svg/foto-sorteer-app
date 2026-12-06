@@ -113,7 +113,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   };
 }
 
-const RANK: Record<Relation, number> = { familie: 3, vriend: 2, nee: 1 };
+const RANK: Record<Relation, number> = { familie: 4, vriend: 3, ik: 2, nee: 1 };
 
 /** Combine analysis with the (possibly just answered) people into planner input. Unanswered groups are ignored. */
 export function buildPlanInputs(result: AnalysisResult, people: PersonRecord[]): PlanInput[] {

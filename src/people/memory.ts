@@ -1,7 +1,7 @@
 import { createStore, del, entries, set, get, type UseStore } from 'idb-keyval';
 import type { PersonRecord, Relation } from '../types';
 
-const RELATIONS: Relation[] = ['familie', 'vriend', 'nee'];
+const RELATIONS: Relation[] = ['familie', 'vriend', 'ik', 'nee'];
 const bad = () => new Error('Dit is geen geldig geheugenbestand.');
 
 function isPerson(p: unknown): p is PersonRecord {

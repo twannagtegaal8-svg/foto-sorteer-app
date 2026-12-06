@@ -72,3 +72,15 @@ test('hangend model geeft null na de tijdslimiet en wordt daarna overgeslagen', 
   expect(await l.label(bmp)).toBeNull();
   expect(calls).toBe(1);
 });
+
+test('pickLabel: Sinterklaas en Feest moeten met ruime marge winnen, anders blijft het label leeg', () => {
+  const sint = 'a photo of Sinterklaas, an old man with a long white beard in a red bishop robe and mitre';
+  const party = 'a photo of a party with people celebrating';
+  // a modest win (about a third of the probability) is not enough for these two...
+  expect(pickLabel(logits({ 'a photo of a dog': 7.3 }, 3))).toBe('Honden'); // same margin is fine for an ordinary label
+  expect(pickLabel(logits({ [sint]: 7.3 }, 3))).toBeNull();
+  expect(pickLabel(logits({ [party]: 7.3 }, 3))).toBeNull();
+  // ...a decisive one is
+  expect(pickLabel(logits({ [sint]: 30 }))).toBe('Sinterklaas');
+  expect(pickLabel(logits({ [party]: 30 }))).toBe('Feest');
+});

@@ -24,6 +24,10 @@ test('reis wint van familie, familie van vrienden, vrienden van inhoud', () => {
   expect(buildPlan([input({ relation: 'vriend', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Vrienden");
   expect(buildPlan([input({ relation: 'nee', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Strand");
 });
+test('foto van jezelf komt in de map Ik, tenzij er een reis of familie bij staat', () => {
+  expect(buildPlan([input({ relation: 'ik', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Ik");
+  expect(buildPlan([input({ tripLabel: 'Vakantie Spanje', relation: 'ik' })])[0].dirs[1]).toBe("Foto's Vakantie Spanje");
+});
 test('zonder datum en zonder categorie', () => {
   const [e] = buildPlan([input({ date: null })]);
   expect(e.dirs).toEqual(["Foto's Onbekend jaar", "Foto's Overig"]);

@@ -79,6 +79,15 @@ test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet',
   expect(none[0].relation).toBeNull();
 });
 
+test('buildPlanInputs: ik wint van nee, maar verliest van vriend', async () => {
+  const faces: FaceDetector = { faces: async () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((embedding) => ({ embedding: E(embedding), box: null })) };
+  const r = await analyzeAll([file('a.jpg')], { labeler, faces, memory: mem(), decode: async () => bmp }, {});
+  const [a, b, c] = r.faceGroups;
+  const me = { id: 'x', embedding: a.embedding, relation: 'ik' as const };
+  expect(buildPlanInputs(r, [me, { id: 'y', embedding: b.embedding, relation: 'nee' }])[0].relation).toBe('ik');
+  expect(buildPlanInputs(r, [me, { id: 'z', embedding: c.embedding, relation: 'vriend' }])[0].relation).toBe('vriend');
+});
+
 test('faceGroup krijgt een scherpe uitsnede van het grootste gezicht, geknipt uit het origineel', async () => {
   const faces: FaceDetector = {
     faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 50, 50] }, { embedding: E([1, 0.01, 0]), box: [0, 0, 200, 200] }],

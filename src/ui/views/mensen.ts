@@ -41,11 +41,12 @@ export async function stepMensen(): Promise<HTMLElement> {
     h('p', { class: 'muted' }, `Persoon ${answered + 1} van ${total}. Mapjes legt de foto’s van familie en vrienden bij elkaar.`),
     h('div', { class: 'who' }, face,
       h('div', {},
-        h('p', {}, h('b', {}, `Dit gezicht komt voor in ${group.itemIds.length} ${group.itemIds.length === 1 ? 'bestand' : 'bestanden'}.`), ' Is dit familie?'),
+        h('p', {}, h('b', {}, `Dit gezicht komt voor in ${group.itemIds.length} ${group.itemIds.length === 1 ? 'bestand' : 'bestanden'}.`), ' Is dit familie, een vriend, of ben jij dit?'),
         samples.length ? h('div', { class: 'strip', 'aria-label': 'Voorbeelden' }, ...samples) : null)),
     h('div', { class: 'choices' },
       button('Ja, familie', answer('familie'), 'btn primary'),
       button('Een vriend of vriendin', answer('vriend'), 'btn'),
+      button('Dit ben ik', answer('ik'), 'btn'),
       button('Geen van beide', answer('nee'), 'btn'),
       button('Weet ik niet, sla over', () => { app.skipped.add(group); urls.forEach(URL.revokeObjectURL); go('mensen'); }, 'btn')),
     peers.length

@@ -13,6 +13,12 @@ test('setRelation overschrijft het eerdere antwoord', async () => {
   await store.setRelation('a', 'vriend');
   expect((await store.load())[0].relation).toBe('vriend');
 });
+test('het antwoord Dit ben ik wordt bewaard en geïmporteerd', async () => {
+  await store.save({ id: 'a', embedding: [1], relation: 'ik' });
+  const other = new MemoryStore(`t-${Math.random()}`);
+  await other.importJson(await store.exportJson());
+  expect((await other.load())[0].relation).toBe('ik');
+});
 test('export gevolgd door import in leeg geheugen geeft dezelfde personen', async () => {
   await store.save({ id: 'a', embedding: [1], relation: 'nee' });
   const json = await store.exportJson();

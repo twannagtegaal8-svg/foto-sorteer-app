@@ -14,6 +14,7 @@ function category(i: PlanInput, fallBack: boolean): string {
   if (i.tripLabel) return i.tripLabel;
   if (i.relation === 'familie') return 'Familie';
   if (i.relation === 'vriend') return 'Vrienden';
+  if (i.relation === 'ik') return 'Ik';
   if (!i.contentLabel) return 'Overig';
   return (fallBack && groupOf(i.contentLabel)) || i.contentLabel;
 }

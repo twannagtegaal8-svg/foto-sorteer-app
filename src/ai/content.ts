@@ -33,7 +33,8 @@ export function rankLabels(logits: number[]): { label: string | null; prob: numb
 export function pickLabel(logits: number[]): string | null {
   const [first, second] = rankLabels(logits);
   if (!first.label || first.prob < MIN_PROB || first.prob < second.prob * MIN_LEAD) return null;
-  return first.label;
+  const need = LABELS.find((l) => l.nl === first.label)?.minProb ?? 0;
+  return first.prob >= need ? first.label : null;
 }
 
 /** Loads the model for the given prompts and returns a scorer: image in, one similarity logit per prompt out. */

@@ -8,6 +8,7 @@ import { app, discardBatch, emit, fileMap, go, onDiscard } from '../store';
 import { loadThumb, thumbNow } from '../thumbs';
 
 const PAGE = 120;
+const DRAG = 'application/x-mapjes-ids';
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
@@ -62,6 +63,16 @@ export async function stepControleren(): Promise<HTMLElement> {
         const b = h('button', { type: 'button', class: 'side-item', ...(k === view.dir ? { 'aria-current': 'true' } : {}) },
           icon('folderFill'), h('span', { class: 'nm' }, sub), h('span', { class: 'n' }, String(l.length)));
         b.addEventListener('click', () => select(k));
+        // Drop photos on a folder to move them there.
+        b.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes(DRAG)) { e.preventDefault(); b.classList.add('drop-on'); } });
+        b.addEventListener('dragleave', () => b.classList.remove('drop-on'));
+        b.addEventListener('drop', (e) => {
+          e.preventDefault(); b.classList.remove('drop-on');
+          const ids: string[] = JSON.parse(e.dataTransfer?.getData(DRAG) || '[]');
+          if (!ids.length || k === view.dir) return;
+          for (const id of ids) moveTo(id, bareCategory(sub));
+          view.selected.clear(); emit();
+        });
         return h('li', {}, b);
       })))));
 
@@ -148,6 +159,14 @@ export async function stepControleren(): Promise<HTMLElement> {
     tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
     const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}`, 'data-id': e.itemId },
       open, tick, h('span', { class: 'cap' }, e.fileName));
+    li.draggable = true;
+    li.addEventListener('dragstart', (ev) => {
+      const ids = view.selected.has(e.itemId) ? [...view.selected] : [e.itemId];
+      ev.dataTransfer?.setData(DRAG, JSON.stringify(ids));
+      if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
+      li.classList.add('dragging');
+    });
+    li.addEventListener('dragend', () => li.classList.remove('dragging'));
     grid.append(li);
     if (!cached) io.observe(li);
   });
@@ -164,7 +183,7 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('div', { class: 'review-top' },
       h('div', {},
         h('h1', {}, 'Controleer de mappen'),
-        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Klik op een foto om hem groot te zien of naar een andere map te zetten. Er verandert nog niets op je schijf.`)),
+        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Je kunt ook meerdere foto’s selecteren en verplaatsen. Er verandert nog niets op je schijf.`)),
       h('div', { class: 'row tight' },
         button('Opnieuw beginnen', () => {
           if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;
