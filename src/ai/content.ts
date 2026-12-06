@@ -53,10 +53,8 @@ const MODEL = 'Xenova/clip-vit-base-patch32';
  * through the image model, however many labels there are. Injectable so tests never download a model.
  */
 export const clipFactory: ClassifierFactory = async (prompts) => {
-  const { env, AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } =
+  const { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } =
     await import('@huggingface/transformers');
-  // Run the model's heavy maths in onnxruntime's own worker, so the page keeps animating and responding.
-  (env.backends.onnx as { wasm?: { proxy?: boolean } }).wasm!.proxy = true;
   const opts = { dtype: 'q8' } as never;
   const [tokenizer, processor, textModel, visionModel] = await Promise.all([
     AutoTokenizer.from_pretrained(MODEL), AutoProcessor.from_pretrained(MODEL),
