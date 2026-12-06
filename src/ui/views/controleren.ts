@@ -1,6 +1,6 @@
 import type { PlanEntry } from '../../types';
 import { button, h } from '../dom';
-import { bareCategory, moveEntry, renameCategory } from '../edits';
+import { bareCategory, categoryOptions, moveEntry, renameCategory } from '../edits';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
@@ -39,7 +39,7 @@ export async function stepControleren(): Promise<HTMLElement> {
   }
   const tops = [...byTop].sort(([a], [b]) => topOrder(a, b));
   const folderCount = tops.reduce((n, [, s]) => n + s.size, 0);
-  const allCats = [...new Set(entries.map((e) => bareCategory(e.dirs[1])))].sort((a, b) => a.localeCompare(b, 'nl'));
+  const allCats = categoryOptions(entries);
 
   const exists = (k: string | null) => !!k && entries.some((e) => keyOf(e) === k);
   if (!exists(view.dir)) {
@@ -158,7 +158,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       list: () => app.entries.filter((x) => keyOf(x) === view.dir).map((x) => ({
         itemId: x.itemId, fileName: x.fileName, kind: kind.get(x.itemId) === 'video' ? 'video' as const : 'photo' as const, file: files.get(x.itemId)!,
       })),
-      folders: () => [...new Set(app.entries.map((x) => bareCategory(x.dirs[1])))].sort((a, b) => a.localeCompare(b, 'nl')),
+      folders: () => categoryOptions(app.entries),
       folderName: () => curSub,
       move: (id, cat) => { moveTo(id, cat); emit(); },
     }));

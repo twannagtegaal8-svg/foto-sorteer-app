@@ -1,3 +1,4 @@
+import { LABELS } from '../ai/labels';
 import type { PlanEntry } from '../types';
 import { sanitizeName, uniqueName } from '../plan/names';
 
@@ -25,4 +26,13 @@ export function moveEntry(entries: PlanEntry[], itemId: string, category: string
   const safe = sanitizeName(category);
   return dedupe(entries.map((e) =>
     e.itemId === itemId ? { ...e, dirs: [e.dirs[0], `${prefixOf(e.dirs[1])} ${safe}`] as [string, string] } : e));
+}
+
+/** Folders Mapjes makes besides the subject labels. */
+const SPECIAL_FOLDERS = ['Familie', 'Vrienden', 'Ik', 'Overig'];
+
+/** Every folder name offered when moving a photo: all that Mapjes knows, plus whatever exists in this batch (trips, own names). */
+export function categoryOptions(entries: PlanEntry[]): string[] {
+  const all = new Set([...SPECIAL_FOLDERS, ...LABELS.map((l) => l.nl), ...entries.map((e) => bareCategory(e.dirs[1]))]);
+  return [...all].sort((a, b) => a.localeCompare(b, 'nl'));
 }

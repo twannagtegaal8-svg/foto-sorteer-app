@@ -1,4 +1,4 @@
-import { moveEntry, renameCategory } from '../../src/ui/edits';
+import { categoryOptions, moveEntry, renameCategory } from '../../src/ui/edits';
 import type { PlanEntry } from '../../src/types';
 
 const e = (id: string, d0: string, d1: string, name = `${id}.jpg`): PlanEntry => ({ itemId: id, dirs: [d0, d1], fileName: name });
@@ -18,4 +18,11 @@ test('rename naar bestaande categorie voegt samen en houdt bestandsnamen uniek',
 test('moveEntry verplaatst één bestand naar een andere categorie in dezelfde jaarmap', () => {
   const out = moveEntry([e('a', "Video's 2025", "Video's A")], 'a', 'Familie');
   expect(out[0].dirs).toEqual(["Video's 2025", "Video's Familie"]);
+});
+
+test('categoryOptions biedt alle mappen die Mapjes kent, ook als ze nog leeg zijn, plus eigen namen en reizen', () => {
+  const out = categoryOptions([e('a', "Foto's 2025", "Foto's Vakantie Spanje"), e('b', "Foto's 2025", "Foto's Mijn eigen map")]);
+  for (const naam of ['Familie', 'Vrienden', 'Ik', 'Overig', 'Honden', 'Strand', 'Zonsondergang', 'Vakantie Spanje', 'Mijn eigen map']) expect(out).toContain(naam);
+  expect(new Set(out).size).toBe(out.length);
+  expect(out).toEqual([...out].sort((a, b) => a.localeCompare(b, 'nl')));
 });
