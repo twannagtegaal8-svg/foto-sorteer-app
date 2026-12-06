@@ -316,7 +316,10 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
   .lb-main { grid-template-columns: 1fr; position: relative; }
   .lb-nav { position: absolute; z-index: 2; background: rgb(0 0 0 / .45); top: 50%; transform: translateY(-50%); }
   .lb-nav.prev { left: .4rem; } .lb-nav.next { right: .4rem; }
-  .top-in { gap: .5rem; padding: 0 .6rem; }
+  .top-in { gap: 0 .5rem; padding: .35rem .6rem 0; height: auto; flex-wrap: wrap; }
+  .tabs { width: 100%; height: 42px; overflow-x: auto; }
+  .resume p + .btn { margin-left: 0; }
+  .wrap:has(.hero) .resume { width: calc(100% - 2rem); }
   .brand { font-size: 1.2rem; gap: .35rem; }
   .brand svg { width: 22px; height: 22px; }
   .tab { padding: 0 .55rem; font-size: .92rem; gap: .3rem; }
@@ -336,4 +339,7 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 .hthumbs { display: inline-flex; gap: .25rem; margin-left: .6rem; }
 .hthumbs img { width: 28px; height: 28px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); }
 .hero .banner .btn { margin-left: auto; flex: none; }
-.page > .resume, .resume { margin: 1.2rem 0 0; }
+/* On the start page the content is not inside the padded column, so the card lines up with the two columns below it by itself. */
+.resume { margin: 0 0 2rem; }
+.wrap:has(.hero) .resume { width: calc(100% - 2.5rem); max-width: calc(1240px - 2.5rem); margin: 0 auto 2.2rem; padding: .9rem 1.1rem; }
+.resume p + .btn { margin-left: auto; }
