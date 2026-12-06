@@ -18,7 +18,7 @@ export interface AnalysisResult {
   items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[]; warnings: Warnings;
   /** Image fingerprints per item, used to learn folders and to find look-alikes while reviewing. */
   embeddings: Map<string, number[]>;
-  /** Screenshots and screen recordings: no questions about the people on them, and Mapjes offers to remove them. */
+  /** Screenshots and screen recordings: no questions about the people on them, and Mapjesmaker offers to remove them. */
   screenshots: Set<string>;
 }
 export interface Deps {
@@ -104,7 +104,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
       if (!bitmaps.length) undecodable++;
       const { label, embedding } = await describeItem(bitmaps, labeler);
       if (embedding) embeddings.set(item.id, embedding);
-      // Folders the person taught Mapjes win over the built-in subjects.
+      // Folders the person taught Mapjesmaker win over the built-in subjects.
       const shot = isScreenshot({ name: file.name, label, camera: meta.camera });
       if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
       contentLabels.set(item.id, shot ? SCREENSHOT_LABEL : (embedding && matchLearned(embedding, learned)) || label);

@@ -27,7 +27,7 @@ export async function peopleTab(): Promise<HTMLElement> {
   });
   const exportMem = async () => {
     const url = URL.createObjectURL(new Blob([await app.memory.exportJson()], { type: 'application/json' }));
-    h('a', { href: url, download: 'mapjes-geheugen.json' }).click();
+    h('a', { href: url, download: 'mapjesmaker-geheugen.json' }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -48,17 +48,17 @@ export async function peopleTab(): Promise<HTMLElement> {
     button('Vergeet deze persoon', async () => { await app.memory.remove(p.id); await afterChange(); }, 'btn sm quiet'));
 
   return h('div', {},
-    h('h2', {}, 'Mensen die Mapjes kent'),
+    h('h2', {}, 'Mensen die Mapjesmaker kent'),
     people.length
       ? h('div', {},
-          h('p', { class: 'muted' }, 'Dit heb je Mapjes verteld. Pas het aan als iets niet klopt. Bij de volgende foto’s gebruikt Mapjes de nieuwe keuze.'),
+          h('p', { class: 'muted' }, 'Dit heb je Mapjesmaker verteld. Pas het aan als iets niet klopt. Bij de volgende foto’s gebruikt Mapjesmaker de nieuwe keuze.'),
           h('ul', { class: 'people' }, ...people.map(card)))
       : h('div', { class: 'empty' }, icon('user'),
-          h('h3', {}, 'Mapjes kent nog niemand'),
-          h('p', { class: 'muted' }, 'Zodra je foto’s sorteert, vraagt Mapjes één keer per persoon of het familie is. Je antwoorden komen hier te staan.'),
+          h('h3', {}, 'Mapjesmaker kent nog niemand'),
+          h('p', { class: 'muted' }, 'Zodra je foto’s sorteert, vraagt Mapjesmaker één keer per persoon of het familie is. Je antwoorden komen hier te staan.'),
           h('a', { class: 'btn primary', href: '#sorteren' }, 'Foto’s sorteren')),
-    h('h3', {}, 'Mappen die Mapjes heeft geleerd'),
-    h('p', { class: 'muted' }, 'Verplaats je foto’s naar een eigen map, dan onthoudt Mapjes hoe die foto’s eruitzien. Dat blijft op dit apparaat bewaard, ook als je de website sluit. Een volgende keer zet Mapjes gelijkende foto’s er zelf in.'),
+    h('h3', {}, 'Mappen die Mapjesmaker heeft geleerd'),
+    h('p', { class: 'muted' }, 'Verplaats je foto’s naar een eigen map, dan onthoudt Mapjesmaker hoe die foto’s eruitzien. Dat blijft op dit apparaat bewaard, ook als je de website sluit. Een volgende keer zet Mapjesmaker gelijkende foto’s er zelf in.'),
     folders.length
       ? h('ul', { class: 'learned' }, ...folders.map((c) => h('li', {},
           icon('folderFill'), h('span', { class: 'nm' }, c.name),
@@ -68,7 +68,7 @@ export async function peopleTab(): Promise<HTMLElement> {
     addForm,
     h('p', { class: 'muted' }, kept ? 'Je browser bewaart dit zonder het automatisch op te ruimen.' : 'Een browser kan opgeslagen gegevens opruimen als de schijf vol raakt. Bewaar het geheugen daarom ook als bestand.'),
     h('h3', {}, 'Geheugen meenemen'),
-    h('p', { class: 'muted' }, 'Wat Mapjes weet staat alleen op dit apparaat. Op een ander apparaat of in een andere browser begin je dus opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
+    h('p', { class: 'muted' }, 'Wat Mapjesmaker weet staat alleen op dit apparaat. Op een ander apparaat of in een andere browser begin je dus opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
     h('div', { class: 'row' }, button('Geheugen bewaren als bestand', exportMem, 'btn'), button('Geheugen laden uit bestand', () => memFile.click(), 'btn')),
     memMsg, memFile);
 }

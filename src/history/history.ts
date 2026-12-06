@@ -11,7 +11,7 @@ export interface HistoryFolder {
   thumbs: string[];
 }
 
-/** One earlier sorting: what Mapjes made, not the files themselves (those are in the folder the person saved to). */
+/** One earlier sorting: what Mapjesmaker made, not the files themselves (those are in the folder the person saved to). */
 export interface Sorting {
   id: string;
   savedAt: number;

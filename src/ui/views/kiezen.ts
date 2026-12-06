@@ -104,7 +104,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
       h('div', { class: 'hero-grid' },
         h('div', { class: 'hero-text' },
           h('h1', {}, 'Zet al je foto’s en video’s in mapjes.'),
-          h('p', { class: 'lead' }, 'Mapjes sorteert per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
+          h('p', { class: 'lead' }, 'Mapjesmaker sorteert per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
           h('p', { class: 'pill' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.')),
         drop));
   // Sorted before? Offer to add the new photos to the latest sorting.
@@ -120,7 +120,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
         h('ul', { class: 'plain' },
           h('li', {}, 'Je originele bestanden blijven staan waar ze staan.'),
           h('li', {}, 'Je kunt de mappen eerst bekijken en aanpassen.'),
-          h('li', {}, 'Mapjes onthoudt wie familie is, zodat je het maar één keer hoeft te zeggen.')))),
+          h('li', {}, 'Mapjesmaker onthoudt wie familie is, zodat je het maar één keer hoeft te zeggen.')))),
     input);
 
   // The photos in the folder lean slightly towards the pointer.

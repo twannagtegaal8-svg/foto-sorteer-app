@@ -7,7 +7,7 @@ export interface MediaItem {
 export interface Place { name: string; region: string; countryCode: string; lat: number; lon: number }
 export interface Trip { id: string; label: string; start: Date; end: Date; itemIds: string[] }
 export type Relation = 'familie' | 'vriend' | 'ik' | 'nee';
-/** A folder Mapjes learned from the person: its name plus image fingerprints (CLIP embeddings) of photos that belong in it. */
+/** A folder Mapjesmaker learned from the person: its name plus image fingerprints (CLIP embeddings) of photos that belong in it. */
 export interface LearnedCategory { name: string; examples: number[][] }
 /** `extra` holds more looks of the same person (older photos, other angles), so recognition keeps working as they change. */
 export interface PersonRecord { id: string; embedding: number[]; relation: Relation; thumb?: string; extra?: number[][] }

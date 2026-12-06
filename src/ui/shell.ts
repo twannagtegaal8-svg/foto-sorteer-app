@@ -27,7 +27,7 @@ export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLEleme
 }
 
 export function startApp(root: HTMLElement) {
-  // Ask the browser not to clear what Mapjes has learned when the disk fills up.
+  // Ask the browser not to clear what Mapjesmaker has learned when the disk fills up.
   void navigator.storage?.persist?.().catch(() => undefined);
   // Closing the tab with a sorting nobody saved yet loses it: ask first.
   window.addEventListener('beforeunload', (ev) => {
@@ -36,8 +36,8 @@ export function startApp(root: HTMLElement) {
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
   const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
-    h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjes'), tabsNav));
-  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjes werkt volledig in je browser.');
+    h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjesmaker'), tabsNav));
+  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.');
   mount(root, top, h('div', { class: 'wrap' }, main), foot);
 
   let token = 0;
@@ -67,7 +67,7 @@ export function startApp(root: HTMLElement) {
       }
     }
     if (fresh) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
-    if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg' }[r]} · Mapjes`;
+    if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg' }[r]} · Mapjesmaker`;
   }
   onChange(render);
   window.addEventListener('hashchange', () => { render(); });

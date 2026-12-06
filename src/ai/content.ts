@@ -4,7 +4,7 @@ import { TIMED_OUT, withTimeout } from './timeout';
 export interface Described { label: string | null; /** Normalised fingerprint of the image, when the model can give one. */ embedding: number[] | null }
 export interface ContentLabeler {
   label(image: ImageBitmap): Promise<string | null>;
-  /** Like `label`, plus the image's fingerprint (used to recognise folders the person taught Mapjes). */
+  /** Like `label`, plus the image's fingerprint (used to recognise folders the person taught Mapjesmaker). */
   describe?(image: ImageBitmap): Promise<Described>;
   /** True once labelling was switched off (model failed or hung). */
   isDisabled?(): boolean;
@@ -98,7 +98,7 @@ export function createClipLabeler(factory: ClassifierFactory = clipFactory, clas
 }
 
 /**
- * How alike two photos must be (cosine of their fingerprints) before Mapjes files one with the other automatically.
+ * How alike two photos must be (cosine of their fingerprints) before Mapjesmaker files one with the other automatically.
  * Measured on real photos: the same scene shot differently scores 0.7 to 0.9, unrelated photos stay below 0.55.
  * It finds photos of the same scene or event, not every photo of a kind.
  */

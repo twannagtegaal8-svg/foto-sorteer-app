@@ -32,7 +32,7 @@ export async function stepBezig(): Promise<HTMLElement> {
   const fill = h('i', {});
   const bar = h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0', 'aria-label': 'Voortgang' }, fill);
   const count = h('p', { class: 'big-n', role: 'status' }, 'Voorbereiden…');
-  const sub = h('p', { class: 'muted' }, 'De eerste keer downloadt Mapjes de herkenningsmodellen (ongeveer 100 MB). Dat gebeurt één keer; daarna zijn ze opgeslagen in je browser.');
+  const sub = h('p', { class: 'muted' }, 'De eerste keer downloadt Mapjesmaker de herkenningsmodellen (ongeveer 100 MB). Dat gebeurt één keer; daarna zijn ze opgeslagen in je browser.');
   const started = Date.now();
   app.onProgress = (d, t) => {
     const pct = t ? Math.round((d / t) * 100) : 0;
@@ -46,7 +46,7 @@ export async function stepBezig(): Promise<HTMLElement> {
   const loader = h('div', { class: 'loader', 'aria-hidden': 'true' }, ...drips, h('b', { class: 'lf' }));
   fallingPhotos(drips);
 
-  // Mapjes comes with suggestions while it looks: screenshots rarely belong in a photo collection.
+  // Mapjesmaker comes with suggestions while it looks: screenshots rarely belong in a photo collection.
   const shotText = h('p', {});
   const shotYes = button('Ja, verwijder ze', () => choose('remove'), 'btn sm danger');
   const shotNo = button('Nee, laat ze staan', () => choose('keep'), 'btn sm');
@@ -55,11 +55,11 @@ export async function stepBezig(): Promise<HTMLElement> {
   const paint = () => {
     const many = found === 1 ? 'screenshot' : 'screenshots';
     if (app.screenshotChoice === 'remove') {
-      shotText.replaceChildren(h('b', {}, 'Goed.'), ` De ${many} worden verwijderd zodra Mapjes klaar is. Je originelen blijven staan.`);
+      shotText.replaceChildren(h('b', {}, 'Goed.'), ` De ${many} worden verwijderd zodra Mapjesmaker klaar is. Je originelen blijven staan.`);
     } else if (app.screenshotChoice === 'keep') {
       shotText.replaceChildren(h('b', {}, 'Oké.'), ` De ${many} blijven staan.`);
     } else {
-      shotText.replaceChildren(h('b', {}, found === 1 ? 'Mapjes zag al 1 screenshot.' : `Mapjes zag al ${found} screenshots.`), ' Wil je ze verwijderen? Ze komen dan niet in de nieuwe mappen.');
+      shotText.replaceChildren(h('b', {}, found === 1 ? 'Mapjesmaker zag al 1 screenshot.' : `Mapjesmaker zag al ${found} screenshots.`), ' Wil je ze verwijderen? Ze komen dan niet in de nieuwe mappen.');
     }
     shotYes.hidden = shotNo.hidden = !!app.screenshotChoice;
     shotCard.hidden = found === 0;
@@ -68,7 +68,7 @@ export async function stepBezig(): Promise<HTMLElement> {
   app.onScreenshots = (n) => { found = n; paint(); };
   return h('div', {},
     loader,
-    h('h2', {}, 'Mapjes bekijkt je bestanden'),
+    h('h2', {}, 'Mapjesmaker bekijkt je bestanden'),
     count, bar, sub, shotCard,
     h('div', { class: 'row' }, button('Stoppen', () => app.ctrl?.abort(), 'btn')));
 }

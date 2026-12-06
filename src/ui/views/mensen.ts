@@ -38,7 +38,7 @@ export async function stepMensen(): Promise<HTMLElement> {
 
   return h('div', {},
     h('h2', {}, 'Wie is dit?'),
-    h('p', { class: 'muted' }, `Persoon ${answered + 1} van ${total}. Mapjes legt de foto’s van familie en vrienden bij elkaar.`),
+    h('p', { class: 'muted' }, `Persoon ${answered + 1} van ${total}. Mapjesmaker legt de foto’s van familie en vrienden bij elkaar.`),
     h('div', { class: 'who' }, face,
       h('div', {},
         h('p', {}, h('b', {}, `Dit gezicht komt voor in ${group.itemIds.length} ${group.itemIds.length === 1 ? 'bestand' : 'bestanden'}.`), ' Is dit familie, een vriend, of ben jij dit?'),

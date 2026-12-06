@@ -45,7 +45,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const sameFolder = before && supportsFolderWrite() ? button(`Bewaar in dezelfde map als de vorige keer (${before.name})`, async () => {
     try {
       const perm = await (before as unknown as { requestPermission(o: object): Promise<string> }).requestPermission({ mode: 'readwrite' });
-      if (perm !== 'granted') { status.textContent = 'Mapjes mocht niet in die map schrijven. Kies de map opnieuw met de andere knop.'; return; }
+      if (perm !== 'granted') { status.textContent = 'Mapjesmaker mocht niet in die map schrijven. Kies de map opnieuw met de andere knop.'; return; }
     } catch { status.textContent = 'Die map is niet meer te openen. Kies de map opnieuw met de andere knop.'; return; }
     await saveInto(before, sameFolder!);
   }, 'btn primary') : null;
@@ -85,7 +85,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
 
   return h('div', {},
     h('h1', {}, 'Bewaar je mapjes'),
-    h('p', { class: 'muted' }, `Mapjes kopieert ${entries.length} bestanden naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.${app.removed.size ? ` ${app.removed.size === 1 ? '1 bestand dat je hebt verwijderd wordt' : `${app.removed.size} bestanden die je hebt verwijderd worden`} niet meegenomen.` : ''}`),
+    h('p', { class: 'muted' }, `Mapjesmaker kopieert ${entries.length} bestanden naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.${app.removed.size ? ` ${app.removed.size === 1 ? '1 bestand dat je hebt verwijderd wordt' : `${app.removed.size} bestanden die je hebt verwijderd worden`} niet meegenomen.` : ''}`),
     app.continueFrom ? h('p', { class: 'muted' }, `Dit wordt toegevoegd aan je sortering van ${when(app.continueFrom.savedAt)}. Mappen die er al zijn worden aangevuld, niets wordt overschreven.`) : null,
     h('div', { class: 'row' }, ...(sameFolder ? [sameFolder] : []), ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,

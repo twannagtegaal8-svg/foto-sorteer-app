@@ -67,12 +67,12 @@ export async function stepControleren(): Promise<HTMLElement> {
   const [curTop, curSub] = list.length ? list[0].dirs : ['', ''];
   const curBare = curSub ? bareCategory(curSub) : '';
   for (const id of [...view.selected]) if (!list.some((e) => e.itemId === id)) view.selected.delete(id);
-  // Inside Overig, Mapjes looks for photos that resemble each other and offers them a folder of their own.
+  // Inside Overig, Mapjesmaker looks for photos that resemble each other and offers them a folder of their own.
   const discovered = curBare === 'Overig' ? findDiscoveries().find((g) => !view.passed.has(g[0])) ?? null : null;
   const discoveredIds = new Set(discovered ?? []);
 
   const select = (dir: string) => { view.swap = true; view.dir = dir; view.selected.clear(); view.shown = PAGE; view.renaming = false; emit(); };
-  /** The person moved photos by hand: remember it, let Mapjes learn what the folder looks like, then redraw. */
+  /** The person moved photos by hand: remember it, let Mapjesmaker learn what the folder looks like, then redraw. */
   const moved = async (ids: string[], category: string) => {
     moveItems(ids, category);
     const landed = app.entries.find((x) => x.itemId === ids[0]);
@@ -139,7 +139,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       for (const id of inFolder) app.moves.set(id, n);
       const landed = app.entries.find((x) => x.itemId === anchor);
       if (landed) view.dir = keyOf(landed);
-      // Renaming "Overig" says nothing about what the photos look like, so only other folders teach Mapjes.
+      // Renaming "Overig" says nothing about what the photos look like, so only other folders teach Mapjesmaker.
       if (curBare !== 'Overig') view.suggest = await learnFrom(inFolder, n);
       else await app.memory.addCategory(n);
     }
@@ -235,7 +235,7 @@ export async function stepControleren(): Promise<HTMLElement> {
   const sugIds = sug ? sug.ids.filter((id) => liveIds.has(id) && !app.moves.has(id)) : [];
   const dismissSuggest = () => { view.suggest = null; emit(); };
   const suggestBar = sug ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
-    h('p', {}, h('b', {}, `Mapjes onthoudt hoe ‘${sug.category}’ eruitziet`), ' en bewaart dat voor de volgende keer.',
+    h('p', {}, h('b', {}, `Mapjesmaker onthoudt hoe ‘${sug.category}’ eruitziet`), ' en bewaart dat voor de volgende keer.',
       sugIds.length ? ` Er ${sugIds.length === 1 ? 'is nog 1 foto' : `zijn nog ${sugIds.length} foto’s`} die erop lijken.` : ''),
     ...(sugIds.length ? [
       button(sugIds.length === 1 ? 'Verplaats die ook' : 'Verplaats ze ook', async () => {
@@ -244,7 +244,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       button('Laat maar', dismissSuggest, 'btn sm')] : [button('Oké', dismissSuggest, 'btn sm')])) : null;
   const nameNew = h('input', { type: 'text', list: 'cats', placeholder: 'Naam van de map', required: '', 'aria-label': 'Naam van de nieuwe map' });
   const discoverBar = discovered ? h('form', { class: 'suggest discover', role: 'status' }, icon('info'),
-    h('p', {}, h('b', {}, `Mapjes ziet ${discovered.length} foto’s in Overig die op elkaar lijken`), ' (gestippeld omlijnd). Geef ze een naam en ze krijgen samen een eigen map.'),
+    h('p', {}, h('b', {}, `Mapjesmaker ziet ${discovered.length} foto’s in Overig die op elkaar lijken`), ' (gestippeld omlijnd). Geef ze een naam en ze krijgen samen een eigen map.'),
     nameNew,
     h('button', { class: 'btn sm primary', type: 'submit' }, 'Map maken'),
     button('Laat maar', () => { view.passed.add(discovered[0]); emit(); }, 'btn sm')) : null;
@@ -259,11 +259,11 @@ export async function stepControleren(): Promise<HTMLElement> {
     ? button(`Toon meer (nog ${list.length - view.shown})`, () => { view.shown += PAGE; emit(); }, 'btn')
     : null;
 
-  // What still needs a look: files Mapjes could not place sit in Overig.
+  // What still needs a look: files Mapjesmaker could not place sit in Overig.
   const overigKey = tops.map(([top, subs]) => [...subs.keys()].filter((sub) => bareCategory(sub) === 'Overig').map((sub) => `${top}/${sub}`)).flat().find((k) => k !== view.dir);
   const overigN = overigKey ? entries.filter((e) => keyOf(e) === overigKey).length : 0;
   const overigBar = overigKey && overigN >= 3 ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
-    h('p', {}, h('b', {}, `${count(overigN, 'bestand', 'bestanden')} in ${overigKey.replace('/', ' / ')}`), ' kon Mapjes nergens bij zetten. Kijk ze even na: je kunt ze verplaatsen of een eigen map geven.'),
+    h('p', {}, h('b', {}, `${count(overigN, 'bestand', 'bestanden')} in ${overigKey.replace('/', ' / ')}`), ' kon Mapjesmaker nergens bij zetten. Kijk ze even na: je kunt ze verplaatsen of een eigen map geven.'),
     button('Bekijk deze map', () => select(overigKey), 'btn sm')) : null;
 
   const warnings: HTMLElement[] = [];

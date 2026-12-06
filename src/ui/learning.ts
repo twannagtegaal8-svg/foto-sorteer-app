@@ -3,7 +3,7 @@ import { discoverGroups } from '../ai/similar';
 import { bareCategory } from './edits';
 import { app } from './store';
 
-/** Folders Mapjes makes from people and trips, not from what a photo looks like: nothing to learn there. */
+/** Folders Mapjesmaker makes from people and trips, not from what a photo looks like: nothing to learn there. */
 const SPECIAL = new Set(['Familie', 'Vrienden', 'Ik', 'Overig']);
 
 const tripNames = () => new Set(app.result?.trips.map((t) => t.label) ?? []);

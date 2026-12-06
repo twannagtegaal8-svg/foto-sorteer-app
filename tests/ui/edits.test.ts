@@ -20,7 +20,7 @@ test('moveEntry verplaatst één bestand naar een andere categorie in dezelfde j
   expect(out[0].dirs).toEqual(["Video's 2025", "Video's Familie"]);
 });
 
-test('categoryOptions biedt alle mappen die Mapjes kent, ook als ze nog leeg zijn, plus eigen namen en reizen', () => {
+test('categoryOptions biedt alle mappen die Mapjesmaker kent, ook als ze nog leeg zijn, plus eigen namen en reizen', () => {
   const out = categoryOptions([e('a', "Foto's 2025", "Foto's Vakantie Spanje"), e('b', "Foto's 2025", "Foto's Mijn eigen map")]);
   for (const naam of ['Familie', 'Vrienden', 'Ik', 'Overig', 'Honden', 'Strand', 'Zonsondergang', 'Vakantie Spanje', 'Mijn eigen map']) expect(out).toContain(naam);
   expect(new Set(out).size).toBe(out.length);

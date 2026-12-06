@@ -1,4 +1,4 @@
-/** The folder name Mapjes uses for screenshots (also what the vision model calls them). */
+/** The folder name Mapjesmaker uses for screenshots (also what the vision model calls them). */
 export const SCREENSHOT_LABEL = 'Schermafbeeldingen';
 
 const NAME = /screen[ _-]?shot|schermafbeelding|schermopname|screen[ _-]?record|screen[ _-]?capture|scherm[ _-]?foto/i;

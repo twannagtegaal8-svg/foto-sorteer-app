@@ -1,5 +1,5 @@
 /**
- * Everything Mapjes can recognise on a photo. `nl` is the folder name, `group` is the broader folder a label
+ * Everything Mapjesmaker can recognise on a photo. `nl` is the folder name, `group` is the broader folder a label
  * falls back to when it only has a few photos in a year, `prompts` are English descriptions for the vision model.
  * Labels without `nl` are "nothing in particular" catch-alls: they soak up photos that fit no real subject.
  */

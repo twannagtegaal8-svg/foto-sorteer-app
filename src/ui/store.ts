@@ -31,7 +31,7 @@ export const app = {
   moves: new Map<string, string>(),
   /** Files the person removed from the sorting: they are not copied to the new folders. Originals are never touched. */
   removed: new Set<string>(),
-  /** What the person answered when Mapjes offered to remove the screenshots. */
+  /** What the person answered when Mapjesmaker offered to remove the screenshots. */
   screenshotChoice: null as 'remove' | 'keep' | null,
   onScreenshots: null as ((count: number) => void) | null,
   skipped: new Set<FaceGroup>(),

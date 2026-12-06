@@ -47,7 +47,7 @@ export function clusterFaces(embeddings: number[][], threshold = CLUSTER_THRESHO
   return groups.map((g) => g.idx);
 }
 
-/** Every look Mapjes has of a person: the first one plus later additions. */
+/** Every look Mapjesmaker has of a person: the first one plus later additions. */
 export const looksOf = (p: PersonRecord): number[][] => [p.embedding, ...(p.extra ?? [])];
 /** How well a face matches a person: the best match over all of their looks. */
 export const personSimilarity = (embedding: number[], p: PersonRecord) => Math.max(...looksOf(p).map((l) => faceSimilarity(embedding, l)));

@@ -3,7 +3,7 @@ import { SCREENSHOT_LABEL } from '../pipeline/screenshots';
 import type { PlanEntry, PlanInput } from '../types';
 import { sanitizeName, uniqueName } from './names';
 
-/** Folders per year and kind of file (photo or video) that Mapjes aims to stay under. */
+/** Folders per year and kind of file (photo or video) that Mapjesmaker aims to stay under. */
 const MAX_FOLDERS = 10;
 /** A subject needs this many photos in a year to get its own folder; the fewer photos in total, the lower the bar. */
 const minFor = (total: number) => (total <= 6 ? 2 : total <= 20 ? 3 : total <= 60 ? 4 : 6);
@@ -13,7 +13,7 @@ const TINY = 6;
 
 const yearOf = (i: PlanInput) => (i.item.takenAt ? String(i.item.takenAt.getFullYear()) : 'Onbekend jaar');
 const hasOwnFolder = (i: PlanInput) => !i.tripLabel && !i.relation;
-/** Names Mapjes or the person chose themselves, which never get merged away. */
+/** Names Mapjesmaker or the person chose themselves, which never get merged away. */
 const fixedName = (label: string) => label === SCREENSHOT_LABEL || !groupOf(label);
 
 function category(i: PlanInput, folderOf: Map<string, string> | undefined): string {

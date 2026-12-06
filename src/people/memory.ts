@@ -40,7 +40,7 @@ export class MemoryStore {
   }
   async remove(id: string): Promise<void> { await del(id, this.store); }
 
-  /** Folders Mapjes has learned, or that the person added by hand (those have no examples yet). */
+  /** Folders Mapjesmaker has learned, or that the person added by hand (those have no examples yet). */
   async loadCategories(): Promise<LearnedCategory[]> {
     return (await entries<string, LearnedCategory>(this.cats)).map(([, v]) => v).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
   }
