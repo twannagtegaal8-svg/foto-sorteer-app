@@ -102,3 +102,14 @@ test('matchLearned: de beste geleerde map boven de grens wint, anders niets', ()
   expect(matchLearned([1, 0], [{ name: 'Leeg', examples: [] }])).toBeNull();
   expect(similarityTo([1, 0], [])).toBe(-1);
 });
+
+test('warm laadt het model alvast, één keer, en een mislukte download laat niets crashen', async () => {
+  let loads = 0;
+  const l = createClipLabeler(async () => { loads++; return async () => logits({ 'a photo of a car': 30 }); });
+  l.warm!(); l.warm!();
+  expect(await l.label({ width: 1, height: 1 } as ImageBitmap)).toBe('Auto’s');
+  expect(loads).toBe(1);
+  const broken = createClipLabeler(async () => { throw new Error('offline'); });
+  expect(() => broken.warm!()).not.toThrow();
+  expect(await broken.label({ width: 1, height: 1 } as ImageBitmap)).toBeNull();
+});

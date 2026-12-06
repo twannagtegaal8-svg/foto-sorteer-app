@@ -16,3 +16,14 @@ test('isDisabled is waar na een time-out', async () => {
   await d.faces({} as ImageBitmap);
   expect(d.isDisabled?.()).toBe(true);
 });
+
+test('warm laadt de gezichtsmodellen alvast, één keer', async () => {
+  let loads = 0;
+  const d = createFaceDetector(async () => { loads++; return { detect: async () => ({ face: [] }) } as never; });
+  d.warm!(); d.warm!();
+  expect(await d.faces({} as ImageBitmap)).toEqual([]);
+  expect(loads).toBe(1);
+  const broken = createFaceDetector(async () => { throw new Error('offline'); });
+  expect(() => broken.warm!()).not.toThrow();
+  expect(await broken.faces({} as ImageBitmap)).toEqual([]);
+});

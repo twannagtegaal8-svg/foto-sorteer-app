@@ -58,6 +58,8 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
   const input = h('input', { type: 'file', multiple: '', accept: 'image/*,video/*,.heic,.heif', hidden: '', 'aria-label': 'Kies foto’s en video’s' });
   input.addEventListener('change', () => { if (input.files?.length) void startAnalysis([...input.files]); });
 
+  // While the person browses for files, the recognition models already start loading.
+  const warm = () => { app.labeler.warm?.(); app.faces.warm?.(); };
   const drop = h('div', { class: 'drop' },
     h('div', { class: 'peek', 'aria-hidden': 'true' }, h('i', { class: 'shot s1' }), h('i', { class: 'shot s2' }), h('i', { class: 'shot s3' })),
     h('div', { class: 'front' },
@@ -65,15 +67,16 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     h('h2', {}, 'Sleep je foto’s en video’s hierheen'),
     h('p', {}, 'Of kies een hele map. Er is geen limiet op het aantal.'),
     h('div', { class: 'row center' },
-      button('Bestanden kiezen', () => input.click(), 'btn primary lg'),
+      button('Bestanden kiezen', () => { warm(); input.click(); }, 'btn primary lg'),
       supportsFolderWrite() ? button('Map kiezen', async () => {
+        warm();
         try {
           const dir = await (window as never as { showDirectoryPicker(): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
           const files: File[] = []; await readDir(dir, files);
           if (files.length) void startAnalysis(files);
         } catch { /* picker dismissed */ }
       }, 'btn lg') : null)));
-  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); warm(); });
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', async (e) => {
     e.preventDefault(); drop.classList.remove('over');
@@ -103,11 +106,15 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     input);
 
   // The photos in the folder lean slightly towards the pointer.
-  hero.addEventListener('pointermove', (e) => {
-    const r = hero.getBoundingClientRect();
-    drop.style.setProperty('--mx', String(((e.clientX - r.left) / r.width - 0.5) * 2));
-    drop.style.setProperty('--my', String(((e.clientY - r.top) / r.height - 0.5) * 2));
-  });
-  hero.addEventListener('pointerleave', () => { drop.style.setProperty('--mx', '0'); drop.style.setProperty('--my', '0'); });
+  // At most one update per frame, and no layout reads while the pointer moves.
+  let rect = hero.getBoundingClientRect(), frame = 0, px = 0, py = 0;
+  const apply = () => {
+    frame = 0;
+    drop.style.setProperty('--mx', String(((px - rect.left) / rect.width - 0.5) * 2));
+    drop.style.setProperty('--my', String(((py - rect.top) / rect.height - 0.5) * 2));
+  };
+  hero.addEventListener('pointerenter', () => { rect = hero.getBoundingClientRect(); });
+  hero.addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; if (!frame) frame = requestAnimationFrame(apply); });
+  hero.addEventListener('pointerleave', () => { cancelAnimationFrame(frame); frame = 0; drop.style.setProperty('--mx', '0'); drop.style.setProperty('--my', '0'); });
   return page;
 }

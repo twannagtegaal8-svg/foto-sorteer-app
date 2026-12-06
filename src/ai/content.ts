@@ -8,6 +8,8 @@ export interface ContentLabeler {
   describe?(image: ImageBitmap): Promise<Described>;
   /** True once labelling was switched off (model failed or hung). */
   isDisabled?(): boolean;
+  /** Start loading the model already, e.g. while the person is still picking files. Never throws. */
+  warm?(): void;
 }
 
 /** Every description handed to the model, in a fixed order: all labels' prompts, then the catch-alls. */
@@ -51,8 +53,10 @@ const MODEL = 'Xenova/clip-vit-base-patch32';
  * through the image model, however many labels there are. Injectable so tests never download a model.
  */
 export const clipFactory: ClassifierFactory = async (prompts) => {
-  const { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } =
+  const { env, AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } =
     await import('@huggingface/transformers');
+  // Run the model's heavy maths in onnxruntime's own worker, so the page keeps animating and responding.
+  (env.backends.onnx as { wasm?: { proxy?: boolean } }).wasm!.proxy = true;
   const opts = { dtype: 'q8' } as never;
   const [tokenizer, processor, textModel, visionModel] = await Promise.all([
     AutoTokenizer.from_pretrained(MODEL), AutoProcessor.from_pretrained(MODEL),
@@ -88,6 +92,7 @@ export function createClipLabeler(factory: ClassifierFactory = clipFactory, clas
   let disabled = false;
   return {
     isDisabled: () => disabled,
+    warm() { if (!disabled) { scorer ??= factory(ALL_PROMPTS); scorer.catch(() => {}); } },
     async describe(image) {
       const none: Described = { label: null, embedding: null };
       if (disabled) return none;

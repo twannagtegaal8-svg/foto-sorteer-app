@@ -6,6 +6,8 @@ export interface FaceDetector {
   faces(image: ImageBitmap): Promise<DetectedFace[]>;
   /** True once recognition was switched off (model failed or hung). */
   isDisabled?(): boolean;
+  /** Start loading the models already, e.g. while the person is still picking files. Never throws. */
+  warm?(): void;
 }
 
 const MIN_FACE_PX = 48;
@@ -42,6 +44,7 @@ export function createFaceDetector(factory: () => Promise<HumanLike> = loadHuman
   let disabled = false;
   return {
     isDisabled: () => disabled,
+    warm() { if (!disabled) { human ??= factory(); human.catch(() => {}); } },
     async faces(image) {
       if (disabled) return [];
       try {

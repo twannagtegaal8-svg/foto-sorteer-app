@@ -241,7 +241,7 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 @keyframes lb-img { from { opacity: 0; transform: scale(.97); } }
 @keyframes drip { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)) scale(1); } 15% { opacity: 1; } 72% { opacity: 1; transform: translateY(74px) rotate(0deg) scale(.6); } 100% { opacity: 0; transform: translateY(84px) rotate(0deg) scale(.5); } }
 @keyframes drift { to { transform: translate(var(--d), calc(var(--d) * -1.4)) rotate(var(--r)); } }
-@keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(15 30 58 / .45); } 70%, 100% { box-shadow: 0 0 0 16px rgb(15 30 58 / 0); } }
+@keyframes ring { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(1.22, 1.7); opacity: 0; } }
 @keyframes bump { 35% { transform: scale(1.06); background: var(--folder); } }
 @keyframes stripes { to { transform: translateX(28px); } }
 
@@ -252,8 +252,9 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 .panel.enter .hero .pill { animation: rise .6s cubic-bezier(.2, .8, .2, 1) .28s backwards; }
 .panel.enter .front { animation: rise .65s cubic-bezier(.2, .9, .25, 1.1) .15s backwards; }
 .panel .shot { animation: pop .8s cubic-bezier(.3, 1.35, .5, 1) backwards, bob 4.2s ease-in-out 1.6s infinite; }
-.front .btn.primary { animation: ring 2.8s ease-out 2.2s infinite; }
-.front .btn.primary:hover { animation: none; }
+.front .btn.primary { position: relative; }
+.front .btn.primary::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--ink); opacity: 0; pointer-events: none; animation: ring 2.8s ease-out 2.2s infinite; }
+.front .btn.primary:hover::after { animation: none; }
 .panel .s1 { animation-delay: .5s, 1.6s; }
 .panel .s2 { animation-delay: .62s, 2.2s; }
 .panel .s3 { animation-delay: .74s, 2.8s; }
