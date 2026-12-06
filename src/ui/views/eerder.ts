@@ -1,6 +1,7 @@
 import type { Sorting } from '../../history/history';
 import { button, h } from '../dom';
 import { icon } from '../icons';
+import { batchSaved } from '../saved';
 import { app, continueSorting, emit } from '../store';
 import { when } from '../when';
 
@@ -17,7 +18,7 @@ function card(s: Sorting): HTMLElement {
         f.thumbs.length ? h('span', { class: 'hthumbs', 'aria-hidden': 'true' }, ...f.thumbs.map((t) => h('img', { src: t, alt: '', width: '28', height: '28' }))) : null))))));
 
   const addTo = button('Nieuwe foto’s hierbij sorteren', () => {
-    if (app.result && !confirm('Je huidige sortering wordt gesloten en is dan weg als je haar niet hebt bewaard. Doorgaan?')) return;
+    if (app.result && !batchSaved() && !confirm('Je huidige sortering wordt gesloten en is dan weg als je haar niet hebt bewaard. Doorgaan?')) return;
     continueSorting(s);
     location.hash = '#sorteren';
   }, 'btn primary');

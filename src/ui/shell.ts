@@ -9,6 +9,7 @@ import { stepOpslaan } from './views/opslaan';
 import { peopleTab } from './views/peopleTab';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
+import { batchSaved } from './saved';
 
 type Route = 'sorteren' | 'eerder' | 'mensen' | 'info';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info'];
@@ -28,6 +29,10 @@ export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLEleme
 export function startApp(root: HTMLElement) {
   // Ask the browser not to clear what Mapjes has learned when the disk fills up.
   void navigator.storage?.persist?.().catch(() => undefined);
+  // Closing the tab with a sorting nobody saved yet loses it: ask first.
+  window.addEventListener('beforeunload', (ev) => {
+    if (app.result && app.entries.length && (app.step === 'controleren' || app.step === 'opslaan') && !batchSaved()) { ev.preventDefault(); ev.returnValue = ''; }
+  });
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
   const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },

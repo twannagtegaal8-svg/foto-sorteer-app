@@ -5,6 +5,8 @@ import { tinyData } from './thumbs';
 /** What the history already knows about the batch on screen, so saving it twice (folder, then zip) adds it only once. */
 let current: { base: Sorting | null; id: string; handle?: FileSystemDirectoryHandle } | null = null;
 onDiscard(() => { current = null; });
+/** Whether the batch on screen has been saved (folder or zip). */
+export const batchSaved = () => current !== null;
 
 /**
  * Write the sorting that was just saved to the history: folders, counts and a few tiny previews.

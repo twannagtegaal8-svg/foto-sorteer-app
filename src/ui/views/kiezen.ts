@@ -3,7 +3,7 @@ import { analyzeAll } from '../../pipeline/analyze';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
-import { app, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
+import { app, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
 import { when } from '../when';
 
 async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
@@ -107,7 +107,13 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
           h('p', { class: 'lead' }, 'Mapjes sorteert per jaar, per reis, per persoon en per onderwerp. Daarna bewaar je de mappen op je computer of harde schijf.'),
           h('p', { class: 'pill' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.')),
         drop));
-  const page = h('div', {}, hero,
+  // Sorted before? Offer to add the new photos to the latest sorting.
+  const latest = app.continueFrom ? null : (await app.history.list().catch(() => []))[0];
+  const resume = latest ? h('div', { class: 'suggest resume', role: 'status' }, icon('folderFill'),
+    h('p', {}, h('b', {}, `Je hebt eerder gesorteerd (${when(latest.savedAt)}, ${latest.count} bestanden).`), ' Heb je nieuwe foto’s? Dan komen ze in dezelfde mappen.'),
+    button('Erbij sorteren', () => continueSorting(latest), 'btn sm primary'),
+    h('a', { class: 'btn sm', href: '#eerder' }, 'Bekijk eerdere')) : null;
+  const page = h('div', {}, hero, resume,
     h('div', { class: 'two' },
       h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), h('p', { class: 'muted' }, 'Dit is een voorbeeld hoe je mappen eruit komen te zien.'), exampleTree()),
       h('div', {}, h('h3', {}, 'Goed om te weten'),

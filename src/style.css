@@ -336,3 +336,4 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 .hthumbs { display: inline-flex; gap: .25rem; margin-left: .6rem; }
 .hthumbs img { width: 28px; height: 28px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); }
 .hero .banner .btn { margin-left: auto; flex: none; }
+.page > .resume, .resume { margin: 1.2rem 0 0; }

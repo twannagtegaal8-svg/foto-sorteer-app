@@ -3,7 +3,8 @@ import { writeZips } from '../../output/writeZip';
 import { button, h } from '../dom';
 import { confetti } from '../confetti';
 import { icon } from '../icons';
-import { app, fileMap, go, resetAll } from '../store';
+import { app, continueSorting, fileMap, go, resetAll } from '../store';
+import type { Sorting } from '../../history/history';
 import { recordSaved } from '../saved';
 import { when } from '../when';
 
@@ -13,6 +14,12 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const fill = h('i', {});
   const bar = h('div', { class: 'bar', hidden: '' }, fill);
   const links = h('div', { class: 'links' });
+  /** After saving: one click to add more photos to what was just saved. */
+  const afterSave = (s: Sorting | null) => {
+    if (!s) return;
+    status.textContent += ' Je vindt deze sortering terug onder Eerder.';
+    links.append(h('p', {}, button('Nog foto’s erbij sorteren', () => continueSorting(s), 'btn primary')));
+  };
   let ctrl: AbortController | null = null;
   const stop = button('Stoppen', () => ctrl?.abort(), 'btn');
   stop.hidden = true;
@@ -27,7 +34,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       await writeToFolder(dir, entries, files, { signal: ctrl.signal, onProgress: progress });
       status.textContent = `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
       confetti(from);
-      void recordSaved('map', dir).then((s) => { if (s) status.textContent += ' Je vindt deze sortering terug onder Eerder.'; });
+      void recordSaved('map', dir).then(afterSave);
     } catch (e) {
       status.textContent = e instanceof WriteInterruptedError ? `Gestopt. ${e.message}` : `Bewaren is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
@@ -60,7 +67,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       }
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';
       confetti(toZip);
-      void recordSaved('zip').then((s) => { if (s) status.textContent += ' Je vindt deze sortering terug onder Eerder.'; });
+      void recordSaved('zip').then(afterSave);
     } catch (e) {
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }

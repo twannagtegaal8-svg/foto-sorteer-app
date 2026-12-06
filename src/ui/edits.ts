@@ -45,3 +45,23 @@ export function categoryOptions(entries: PlanEntry[], learned: string[] = []): s
   const all = new Set([...SPECIAL_FOLDERS, ...LABELS.map((l) => l.nl), ...learned, ...entries.map((e) => bareCategory(e.dirs[1]))]);
   return [...all].sort((a, b) => a.localeCompare(b, 'nl'));
 }
+
+/** Folder order in lists: alphabetical, with the catch-all Overig last so what still needs a look sits at the bottom. */
+export function folderOrder(a: string, b: string): number {
+  const last = (x: string) => (/^(Foto's|Video's) Overig$/.test(x) || x === 'Overig' ? 1 : 0);
+  return last(a) - last(b) || a.localeCompare(b, 'nl');
+}
+
+/** Everything between two items in a list, both included, whichever comes first (for shift-click selection). */
+export function rangeIds(ids: readonly string[], a: string, b: string): string[] {
+  const i = ids.indexOf(a), j = ids.indexOf(b);
+  if (i < 0 || j < 0) return [b].filter((x) => ids.includes(x));
+  return ids.slice(Math.min(i, j), Math.max(i, j) + 1);
+}
+
+/** Oldest first, files without a date last, ties by name: the order photos were taken in. */
+export function byTaken<T extends { fileName: string; takenAt: Date | null }>(list: readonly T[]): T[] {
+  return [...list].sort((x, y) =>
+    (x.takenAt && y.takenAt ? x.takenAt.getTime() - y.takenAt.getTime() : x.takenAt ? -1 : y.takenAt ? 1 : 0) ||
+    x.fileName.localeCompare(y.fileName, 'nl', { numeric: true }));
+}

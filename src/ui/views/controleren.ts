@@ -1,6 +1,6 @@
 import type { PlanEntry } from '../../types';
 import { button, h } from '../dom';
-import { bareCategory, categoryOptions, renameCategory } from '../edits';
+import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
@@ -15,8 +15,18 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null };
-onDiscard(() => { view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+const view = { visible: [] as string[], anchor: null as string | null, dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null };
+onDiscard(() => { view.visible = []; view.anchor = null; view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+
+/** Ctrl/Cmd+A selects every file in the open folder, Escape clears the selection. */
+document.addEventListener('keydown', (ev) => {
+  if (app.step !== 'controleren' || !app.result || (location.hash && location.hash !== '#sorteren')) return;
+  const t = ev.target instanceof Element ? ev.target : null;
+  if (t?.closest('input[type=text], textarea, select') || document.querySelector('dialog.lightbox[open]')) return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a' && view.visible.length) {
+    ev.preventDefault(); view.visible.forEach((id) => view.selected.add(id)); emit();
+  } else if (ev.key === 'Escape' && view.selected.size) { view.selected.clear(); emit(); }
+});
 
 /** Year folders in reading order: photos before videos, newest year first, unknown year last. */
 function topOrder(a: string, b: string): number {
@@ -29,6 +39,9 @@ export async function stepControleren(): Promise<HTMLElement> {
   const entries = app.entries;
   const files = fileMap();
   const kind = new Map(app.result!.items.map((i) => [i.id, i.kind]));
+  const taken = new Map(app.result!.items.map((i) => [i.id, i.takenAt]));
+  /** The files of the open folder in the order they were taken. The lightbox uses the same order as the grid. */
+  const inFolder = () => byTaken(app.entries.filter((x) => keyOf(x) === view.dir).map((x) => ({ ...x, takenAt: taken.get(x.itemId) ?? null })));
   const photos = entries.filter((e) => kind.get(e.itemId) === 'photo').length;
   const videos = entries.length - photos;
   const w = app.result!.warnings;
@@ -45,11 +58,12 @@ export async function stepControleren(): Promise<HTMLElement> {
   const exists = (k: string | null) => !!k && entries.some((e) => keyOf(e) === k);
   if (!exists(view.dir)) {
     const [top, subs] = tops[0] ?? ['', new Map()];
-    const first = [...subs.keys()].sort((a, b) => a.localeCompare(b, 'nl'))[0];
+    const first = [...subs.keys()].sort(folderOrder)[0];
     view.dir = first ? `${top}/${first}` : null;
     view.selected.clear(); view.shown = PAGE; view.renaming = false;
   }
-  const list = entries.filter((e) => keyOf(e) === view.dir);
+  const list = inFolder();
+  view.visible = list.map((e) => e.itemId);
   const [curTop, curSub] = list.length ? list[0].dirs : ['', ''];
   const curBare = curSub ? bareCategory(curSub) : '';
   for (const id of [...view.selected]) if (!list.some((e) => e.itemId === id)) view.selected.delete(id);
@@ -89,7 +103,7 @@ export async function stepControleren(): Promise<HTMLElement> {
   const sidebar = h('nav', { class: 'fm-side', 'aria-label': 'Mappen' }, ...tops.map(([top, subs]) =>
     h('div', { class: 'side-top' },
       h('div', { class: 'side-head' }, icon('folder'), h('span', {}, top), h('span', { class: 'n' }, String([...subs.values()].reduce((n, l) => n + l.length, 0)))),
-      h('ul', {}, ...[...subs].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([sub, l]) => {
+      h('ul', {}, ...[...subs].sort(([a], [b]) => folderOrder(a, b)).map(([sub, l]) => {
         const k = `${top}/${sub}`;
         const b = h('button', { type: 'button', class: `side-item${k === sidebarBump ? ' bump' : ''}`, ...(k === view.dir ? { 'aria-current': 'true' } : {}) },
           icon('folderFill'), h('span', { class: 'nm' }, sub), h('span', { class: 'n' }, String(l.length)));
@@ -188,7 +202,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       isVideo ? h('span', { class: 'badge' }, icon('video', 'i', 14)) : null);
     open.addEventListener('click', () => openLightbox({
       startAt: i,
-      list: () => app.entries.filter((x) => keyOf(x) === view.dir).map((x) => ({
+      list: () => inFolder().map((x) => ({
         itemId: x.itemId, fileName: x.fileName, kind: kind.get(x.itemId) === 'video' ? 'video' as const : 'photo' as const, file: files.get(x.itemId)!,
       })),
       folders: () => categoryOptions(app.entries, earlierFolderNames()),
@@ -197,9 +211,14 @@ export async function stepControleren(): Promise<HTMLElement> {
       remove: (id) => { view.undo = [...(view.undo ?? []), ...removeItems([id])]; emit(); },
     }));
     const tick = h('input', { class: 'tick', type: 'checkbox', 'aria-label': `Selecteer ${e.fileName}`, ...(on ? { checked: '' } : {}) });
-    tick.addEventListener('change', () => { if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId); emit(); });
+    // Shift-click selects everything from the last ticked file up to this one.
+    tick.addEventListener('click', (ev) => {
+      if (ev.shiftKey && view.anchor && view.anchor !== e.itemId) rangeIds(view.visible, view.anchor, e.itemId).forEach((id) => view.selected.add(id));
+      else if (tick.checked) view.selected.add(e.itemId); else view.selected.delete(e.itemId);
+      view.anchor = e.itemId; emit();
+    });
     const li = h('li', { class: `tile${on ? ' on' : ''}${cached ? ' has-img' : ''}${discoveredIds.has(e.itemId) ? ' hint' : ''}`, 'data-id': e.itemId, style: `--i:${Math.min(i, 24)}` },
-      open, tick, h('span', { class: 'cap' }, e.fileName));
+      open, tick, h('span', { class: 'cap' }, e.takenAt ? `${e.fileName} · ${e.takenAt.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}` : e.fileName));
     li.draggable = true;
     li.addEventListener('dragstart', (ev) => {
       const ids = view.selected.has(e.itemId) ? [...view.selected] : [e.itemId];
@@ -240,6 +259,13 @@ export async function stepControleren(): Promise<HTMLElement> {
     ? button(`Toon meer (nog ${list.length - view.shown})`, () => { view.shown += PAGE; emit(); }, 'btn')
     : null;
 
+  // What still needs a look: files Mapjes could not place sit in Overig.
+  const overigKey = tops.map(([top, subs]) => [...subs.keys()].filter((sub) => bareCategory(sub) === 'Overig').map((sub) => `${top}/${sub}`)).flat().find((k) => k !== view.dir);
+  const overigN = overigKey ? entries.filter((e) => keyOf(e) === overigKey).length : 0;
+  const overigBar = overigKey && overigN >= 3 ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
+    h('p', {}, h('b', {}, `${count(overigN, 'bestand', 'bestanden')} in ${overigKey.replace('/', ' / ')}`), ' kon Mapjes nergens bij zetten. Kijk ze even na: je kunt ze verplaatsen of een eigen map geven.'),
+    button('Bekijk deze map', () => select(overigKey), 'btn sm')) : null;
+
   const warnings: HTMLElement[] = [];
   if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang. Die bestanden staan nu in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
   if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang, dus familie en vrienden zijn niet apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
@@ -249,7 +275,7 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('div', { class: 'review-top' },
       h('div', {},
         h('h1', {}, 'Controleer de mappen'),
-        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Je kunt ook meerdere foto’s selecteren en verplaatsen. Er verandert nog niets op je schijf.`)),
+        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Klik op een foto om hem groot te zien of sleep foto’s naar een map links. Selecteren kan met de hokjes: houd Shift ingedrukt voor een reeks, of druk op Ctrl+A voor alles in de map. Er verandert nog niets op je schijf.`)),
       h('div', { class: 'row tight' },
         button('Opnieuw beginnen', () => {
           if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;
@@ -257,7 +283,7 @@ export async function stepControleren(): Promise<HTMLElement> {
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     ...warnings,
-    shotBar,
+    shotBar, overigBar,
     h('div', { class: 'fm' }, sidebar,
       h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, undoBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

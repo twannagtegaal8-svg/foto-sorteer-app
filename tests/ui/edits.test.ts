@@ -35,3 +35,26 @@ test('moveMany verplaatst meerdere bestanden in één keer en houdt namen uniek'
   const same = [e('a', "Foto's 2025", "Foto's Overig")];
   expect(moveMany(same, new Map())).toBe(same);
 });
+
+import { byTaken, folderOrder, rangeIds } from '../../src/ui/edits';
+
+test('folderOrder zet Overig onderaan, de rest alfabetisch', () => {
+  const names = ["Foto's Overig", "Foto's Strand", "Foto's Auto's", "Foto's Honden"];
+  expect([...names].sort(folderOrder)).toEqual(["Foto's Auto's", "Foto's Honden", "Foto's Strand", "Foto's Overig"]);
+});
+test('rangeIds geeft alles tussen twee bestanden, in beide richtingen', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  expect(rangeIds(ids, 'b', 'd')).toEqual(['b', 'c', 'd']);
+  expect(rangeIds(ids, 'd', 'b')).toEqual(['b', 'c', 'd']);
+  expect(rangeIds(ids, 'c', 'c')).toEqual(['c']);
+  expect(rangeIds(ids, 'x', 'c')).toEqual(['c']); // anchor no longer in the list
+});
+test('byTaken: oudste eerst, zonder datum onderaan, gelijke data op naam', () => {
+  const d = (s: string) => new Date(s);
+  const list = [
+    { fileName: 'IMG_10.jpg', takenAt: d('2025-01-02') }, { fileName: 'zonder.jpg', takenAt: null },
+    { fileName: 'IMG_2.jpg', takenAt: d('2025-01-02') }, { fileName: 'eerst.jpg', takenAt: d('2024-12-31') },
+  ];
+  expect(byTaken(list).map((x) => x.fileName)).toEqual(['eerst.jpg', 'IMG_2.jpg', 'IMG_10.jpg', 'zonder.jpg']);
+  expect(list[0].fileName).toBe('IMG_10.jpg'); // the input is not changed
+});
