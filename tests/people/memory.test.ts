@@ -77,3 +77,12 @@ test('geheugenbestand met mappen wordt teruggezet; een kapot mappenlijstje wordt
   await expect(other.importJson(JSON.stringify({ personen: [], mappen: [{ name: 1 }] }))).rejects.toThrow(/geheugenbestand/i);
   await other.importJson(JSON.stringify({ versie: 1, personen: [] })); // old files without folders still load
 });
+
+test('extra voorkomens van een persoon blijven bewaard en komen mee in de export', async () => {
+  const a = new MemoryStore(`t-${Math.random()}`);
+  await a.save({ id: 'p', embedding: [1, 2], relation: 'familie', extra: [[3, 4]] });
+  const b = new MemoryStore(`t-${Math.random()}`);
+  await b.importJson(await a.exportJson());
+  expect((await b.load())[0].extra).toEqual([[3, 4]]);
+  await expect(b.importJson(JSON.stringify({ personen: [{ id: 'x', embedding: [1], relation: 'familie', extra: 'nee' }] }))).rejects.toThrow();
+});

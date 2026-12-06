@@ -17,7 +17,8 @@ function isPerson(p: unknown): p is PersonRecord {
   const r = p as PersonRecord;
   return !!r && typeof r.id === 'string' && Array.isArray(r.embedding) &&
     r.embedding.every((n) => typeof n === 'number') && RELATIONS.includes(r.relation) &&
-    (r.thumb === undefined || typeof r.thumb === 'string');
+    (r.thumb === undefined || typeof r.thumb === 'string') &&
+    (r.extra === undefined || (Array.isArray(r.extra) && r.extra.every((e) => Array.isArray(e) && e.every((n) => typeof n === 'number'))));
 }
 
 export class MemoryStore {

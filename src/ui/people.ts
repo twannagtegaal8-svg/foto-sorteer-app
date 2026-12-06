@@ -1,4 +1,5 @@
 import type { FaceGroup } from '../pipeline/analyze';
+import { nearestPerson, withLook } from '../people/faces';
 import type { MemoryStore } from '../people/memory';
 import type { PersonRecord, Relation } from '../types';
 
@@ -20,6 +21,14 @@ export async function answerMany(groups: FaceGroup[], relation: Relation, memory
 }
 
 export async function answerGroup(group: FaceGroup, relation: Relation, memory: MemoryStore): Promise<PersonRecord> {
+  // Someone who looks a lot like a person already known with the same answer is that person in another look: add it to them.
+  const near = nearestPerson(group.embedding, await memory.load(), relation);
+  if (near) {
+    const updated = withLook(near, group.embedding);
+    if (updated !== near) await memory.save(updated);
+    group.known = updated;
+    return updated;
+  }
   const person: PersonRecord = { id: crypto.randomUUID(), embedding: group.embedding, relation, ...(group.thumb ? { thumb: group.thumb } : {}) };
   await memory.save(person);
   group.known = person;

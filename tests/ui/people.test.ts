@@ -45,7 +45,7 @@ test('groupPeers: een gezicht dat op meerdere bestanden staat krijgt geen snelkn
 
 test('answerMany bewaart iedereen met dezelfde relatie', async () => {
   const memory = new MemoryStore(`t-${Math.random()}`);
-  const groups = [inFile(['x']), inFile(['x']), inFile(['x'])];
+  const groups = [[0, 0, 0], [30, 0, 0], [0, 30, 0]].map((embedding) => ({ ...inFile(['x']), embedding }));
   await answerMany(groups, 'familie', memory);
   expect((await memory.load()).map((p) => p.relation)).toEqual(['familie', 'familie', 'familie']);
   expect(groups.every((x) => x.known?.relation === 'familie')).toBe(true);
@@ -56,4 +56,22 @@ test('antwoord neemt de thumb van de groep mee', async () => {
   const group = { ...g(2), thumb: 'data:image/jpeg;base64,BBBB' };
   const person = await answerGroup(group, 'vriend', memory);
   expect(person.thumb).toBe('data:image/jpeg;base64,BBBB');
+});
+
+test('iemand die bijna lijkt op een bekende met hetzelfde antwoord wordt een extra voorkomen van die persoon', async () => {
+  const memory = new MemoryStore(`t-${Math.random()}`);
+  const first = await answerGroup({ ...inFile(['a']), embedding: [0, 0, 0] }, 'familie', memory);
+  // 5 * 9 = 45 away: similarity ~0.46, close but not a match
+  const second = await answerGroup({ ...inFile(['b']), embedding: [9, 0, 0] }, 'familie', memory);
+  expect(second.id).toBe(first.id);
+  const people = await memory.load();
+  expect(people).toHaveLength(1);
+  expect(people[0].extra).toEqual([[9, 0, 0]]);
+});
+
+test('hetzelfde type gezicht met een ander antwoord blijft een aparte persoon', async () => {
+  const memory = new MemoryStore(`t-${Math.random()}`);
+  await answerGroup({ ...inFile(['a']), embedding: [0, 0, 0] }, 'familie', memory);
+  await answerGroup({ ...inFile(['b']), embedding: [9, 0, 0] }, 'nee', memory);
+  expect(await memory.load()).toHaveLength(2);
 });

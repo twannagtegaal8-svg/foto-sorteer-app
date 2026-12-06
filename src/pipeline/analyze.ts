@@ -5,7 +5,7 @@ import type { Box, FaceDetector } from '../ai/faceModel';
 import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
 import { readVideoMetadata } from '../metadata/video';
-import { clusterFaces, matchPerson } from '../people/faces';
+import { clusterFaces, matchPerson, weightedMean } from '../people/faces';
 import type { MemoryStore } from '../people/memory';
 import { detectTrips, estimateHome } from '../trips/trips';
 import type { MediaItem, MediaKind, PersonRecord, PlanInput, Relation, Trip } from '../types';
@@ -116,7 +116,8 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const people = await memory.load();
   const bests: FaceHit[] = [];
   const faceGroups: FaceGroup[] = clusterFaces(faceHits.map((h) => h.embedding)).map((idxs) => {
-    const embedding = mean(idxs.map((i) => faceHits[i].embedding));
+    // Big, clear faces say more about who someone is than small ones in the background.
+    const embedding = weightedMean(idxs.map((i) => faceHits[i].embedding), idxs.map((i) => Math.max(faceHits[i].rel, 0.03)));
     const best = faceHits[idxs.reduce((a, b) => (faceHits[b].rel > faceHits[a].rel ? b : a), idxs[0])];
     bests.push(best);
     return {
