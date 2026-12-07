@@ -4,3 +4,5 @@ dist
 .playwright-mcp
 testfotos
 public/ort
+# Eigen originelen (met locatie in de bestanden): nooit in de openbare repo
+startfotos

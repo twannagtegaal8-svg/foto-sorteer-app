@@ -104,7 +104,6 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
   });
 
   const hero = h('section', { class: 'hero' },
-      h('div', { class: 'floaters', 'aria-hidden': 'true' }, h('i', {}), h('i', {}), h('i', {}), h('i', {}), h('i', {}), h('i', {})),
       ...lead,
       continueBanner(),
       h('div', { class: 'hero-grid' },
@@ -121,7 +120,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     h('a', { class: 'btn sm', href: '#eerder' }, 'Bekijk eerdere')) : null;
   const page = h('div', {}, hero, resume,
     h('div', { class: 'two' },
-      h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), h('p', { class: 'muted' }, 'Dit is een voorbeeld hoe je mappen eruit komen te zien.'), exampleTree()),
+      h('div', {}, h('h3', {}, 'Zo komen je mappen eruit te zien'), exampleTree()),
       h('div', {}, h('h3', {}, 'Goed om te weten'),
         h('ul', { class: 'plain' },
           h('li', {}, 'Je originele bestanden blijven staan waar ze staan.'),

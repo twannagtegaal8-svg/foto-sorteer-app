@@ -64,14 +64,6 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 .hero { position: relative; overflow: hidden; background: var(--ink); color: #fff; padding: 1.5rem max(1.25rem, calc((100% - 1240px) / 2 + 1.25rem)) 3.4rem; margin-bottom: 2.6rem; }
 .wrap:has(.hero) { max-width: none; padding-inline: 0; padding-top: 0; }
 .wrap:has(.hero) .two { max-width: 1240px; margin-inline: auto; padding-inline: 1.25rem; }
-.hero > :not(.floaters) { position: relative; z-index: 1; }
-.floaters i { position: absolute; border: 2px solid rgb(255 255 255 / .11); border-radius: 8px; animation: drift 18s ease-in-out infinite alternate; }
-.floaters i:nth-child(1) { width: 90px; height: 68px; left: 1%; top: 60%; --d: 26px; --r: -12deg; }
-.floaters i:nth-child(2) { width: 54px; height: 54px; left: 38%; top: 8%; --d: -20px; --r: 18deg; animation-duration: 22s; border-color: rgb(255 194 51 / .28); }
-.floaters i:nth-child(3) { width: 120px; height: 90px; left: 46%; bottom: 6%; --d: 30px; --r: 8deg; animation-duration: 25s; }
-.floaters i:nth-child(4) { width: 44px; height: 34px; right: 6%; top: 10%; --d: -24px; --r: -20deg; animation-duration: 16s; border-color: rgb(255 194 51 / .28); }
-.floaters i:nth-child(5) { width: 70px; height: 70px; right: 2%; bottom: 14%; --d: 22px; --r: 14deg; animation-duration: 20s; }
-.floaters i:nth-child(6) { width: 36px; height: 36px; left: 20%; bottom: 10%; --d: -18px; --r: -8deg; animation-duration: 14s; border-color: rgb(43 92 255 / .5); }
 .hero .steps { color: #9fb0d0; }
 .hero .steps li.done { color: #fff; }
 .hero .steps li.now { background: var(--folder); color: var(--ink); }
@@ -242,7 +234,6 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 @keyframes lb-in { from { opacity: 0; transform: scale(.98); } }
 @keyframes lb-img { from { opacity: 0; transform: scale(.97); } }
 @keyframes drip { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)) scale(1); } 15% { opacity: 1; } 72% { opacity: 1; transform: translateY(74px) rotate(0deg) scale(.6); } 100% { opacity: 0; transform: translateY(84px) rotate(0deg) scale(.5); } }
-@keyframes drift { to { transform: translate(var(--d), calc(var(--d) * -1.4)) rotate(var(--r)); } }
 @keyframes ring { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(1.22, 1.7); opacity: 0; } }
 @keyframes bump { 35% { transform: scale(1.06); background: var(--folder); } }
 @keyframes stripes { to { transform: translateX(28px); } }
@@ -371,7 +362,6 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
   .hero .steps { margin-inline: -1rem; }
 
   /* start page */
-  .floaters { display: none; }
   .hero { padding-top: 1rem; padding-bottom: 2rem; margin-bottom: 1.6rem; }
   .hero h1 { font-size: 2.3rem; }
   .hero .lead { font-size: 1.02rem; }

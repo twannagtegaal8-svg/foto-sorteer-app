@@ -65,7 +65,8 @@ export function startApp(root: HTMLElement) {
     else if (r === 'info') mount(main, infoTab());
     else if (r === 'contact') mount(main, contactTab());
     else {
-      const lead = [stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
+      // The step bar only helps once there is something to do, so the start page goes without it.
+      const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
       if (app.step === 'kiezen') mount(main, await stepKiezen(lead)); // the start page shows these inside its dark top band
       else {
         const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
