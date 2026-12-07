@@ -278,8 +278,11 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('div', { class: 'review-top' },
       h('div', {},
         h('h1', {}, 'Controleer de mappen'),
-        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Klik op een foto om hem groot te zien of sleep foto’s naar een map links. Selecteren kan met de hokjes: houd Shift ingedrukt voor een reeks, of druk op Ctrl+A voor alles in de map. Er verandert nog niets op je schijf.`)),
-      h('div', { class: 'row tight' },
+        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. `,
+          h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien of sleep foto’s naar een map links. Selecteren kan met de hokjes: houd Shift ingedrukt voor een reeks, of druk op Ctrl+A voor alles in de map. '),
+          h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes selecteer je foto’s en verplaats je ze naar een andere map. '),
+          'Er verandert nog niets op je schijf.')),
+      h('div', { class: 'row tight actions' },
         button('Opnieuw beginnen', () => {
           if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;
           discardBatch(); app.result = null; go('kiezen');

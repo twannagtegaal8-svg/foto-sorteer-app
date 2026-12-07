@@ -343,3 +343,83 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 .resume { margin: 0 0 2rem; }
 .wrap:has(.hero) .resume { width: calc(100% - 2.5rem); max-width: calc(1240px - 2.5rem); margin: 0 auto 2.2rem; padding: .9rem 1.1rem; }
 .resume p + .btn { margin-left: auto; }
+
+.touch { display: none; }
+
+/* ---- phone layout ---- */
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  h1 { font-size: 1.65rem; }
+  .desk { display: none; }
+  .touch { display: inline; }
+  select, input[type=text] { font-size: 16px; min-height: 44px; } /* 16px stops iOS from zooming into the field */
+  .btn { min-height: 44px; }
+  .btn.sm { min-height: 40px; }
+  .seg button { min-height: 40px; }
+
+  /* header: brand on top, tabs as an even row of big tap targets */
+  .top { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top); }
+  .top-in { padding: .5rem .8rem 0; }
+  .tabs { gap: 0; height: 46px; justify-content: space-between; overflow: visible; }
+  .tab { flex: 1; justify-content: center; padding: 0 .2rem; font-size: .95rem; }
+
+  /* steps: one line that scrolls, current step always in view; no orphan arrows */
+  .steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem 1.2rem; padding: .1rem 1rem; gap: 0; scroll-snap-type: x proximity; }
+  .steps::-webkit-scrollbar { display: none; }
+  .steps li { white-space: nowrap; flex: none; padding: .35rem .8rem; scroll-snap-align: center; }
+  .steps li + li::before { margin: 0 .5rem 0 -.3rem; }
+  .hero .steps { margin-inline: -1rem; }
+
+  /* start page */
+  .floaters { display: none; }
+  .hero { padding-top: 1rem; padding-bottom: 2rem; margin-bottom: 1.6rem; }
+  .hero h1 { font-size: 2.3rem; }
+  .hero .lead { font-size: 1.02rem; }
+  .hero-grid { gap: 1.4rem; margin-top: .6rem; }
+  .pill { font-size: .88rem; }
+  .drop { padding-top: 4.6rem; }
+  .drop::before { top: 2.8rem; }
+  .drop::after { height: 3.2rem; }
+  .peek { height: 5rem; }
+  .front { padding: 1.5rem 1.1rem 1.5rem; }
+  .front .btn { width: 100%; }
+
+  /* review: short intro, actions as a bar stuck to the bottom, folders as a row of chips */
+  .review-top { margin-bottom: .6rem; }
+  .review-top h1 { margin-bottom: .25em; }
+  .review-top .actions { width: 100%; }
+  .review-top .actions .btn:not(.primary) { flex: 0 0 auto; }
+  .review-top .actions .btn.primary {
+    position: fixed; z-index: 15; left: .8rem; right: .8rem; bottom: calc(.8rem + env(safe-area-inset-bottom));
+    min-height: 52px; font-size: 1.05rem; box-shadow: 0 8px 24px rgb(15 30 58 / .35);
+  }
+  .review { padding-bottom: 5rem; }
+  .banner, .suggest { padding: .6rem .75rem; font-size: .95rem; }
+  .suggest p { flex-basis: 100%; }
+  .fm { border-radius: 12px; min-height: 0; }
+  .fm-side { display: flex; gap: .45rem; overflow-x: auto; padding: .6rem; max-height: none; scrollbar-width: none; }
+  .fm-side::-webkit-scrollbar { display: none; }
+  .side-top, .side-top + .side-top { display: contents; margin: 0; }
+  .side-head { display: none; }
+  .side-top ul { display: contents; }
+  .side-item { width: auto; flex: none; padding: .45rem .8rem; min-height: 40px; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--surface); }
+  .side-item[aria-current='true'] { background: var(--folder-soft); border-color: var(--folder-dark); }
+  .fm-main { padding: .8rem .7rem 1.2rem; }
+  .fm-head h2 { font-size: 1.15rem; }
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .tile { border-radius: 2px; }
+  .tick { width: 24px; height: 24px; left: 4px; top: 4px; }
+  .movebar { top: calc(46px + 36px + env(safe-area-inset-top)); }
+  .movebar input { min-width: 0; flex: 1 1 100%; }
+
+  /* people question, lightbox, other tabs */
+  .who { padding: 1rem; }
+  .choices .btn { flex: 1 1 100%; }
+  .lb-bar { padding: calc(.5rem + env(safe-area-inset-top)) .7rem .5rem; }
+  .lb-foot { padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .lb-move { width: 100%; } .lb-move input { flex: 1; width: auto; }
+  .people { grid-template-columns: repeat(2, 1fr); }
+  .sorting { padding: .9rem; }
+  .hrow { gap: .4rem; }
+  footer { padding-bottom: 1.5rem; }
+}

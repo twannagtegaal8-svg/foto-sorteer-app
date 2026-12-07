@@ -17,8 +17,11 @@ const route = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'sor
 
 function stepper(): HTMLElement {
   const now = STEPS.findIndex((s) => s.id === app.step);
-  return h('ol', { class: 'steps', 'aria-label': 'Voortgang' }, ...STEPS.map((s, i) =>
+  const list = h('ol', { class: 'steps', 'aria-label': 'Voortgang' }, ...STEPS.map((s, i) =>
     h('li', { class: i < now ? 'done' : i === now ? 'now' : '', ...(i === now ? { 'aria-current': 'step' } : {}) }, s.label)));
+  // On a phone the row scrolls sideways: bring the current step into view.
+  requestAnimationFrame(() => { const cur = list.querySelector<HTMLElement>('[aria-current]'); if (cur && list.scrollWidth > list.clientWidth) list.scrollLeft = cur.offsetLeft - list.clientWidth / 2 + cur.offsetWidth / 2; });
+  return list;
 }
 
 export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLElement {
