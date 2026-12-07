@@ -10,9 +10,10 @@ import { peopleTab } from './views/peopleTab';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
+import { contactEnabled, contactTab } from './views/contactTab';
 
-type Route = 'sorteren' | 'eerder' | 'mensen' | 'info';
-const ROUTES: Route[] = ['eerder', 'mensen', 'info'];
+type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact';
+const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact'];
 const route = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'sorteren';
 
 function stepper(): HTMLElement {
@@ -40,7 +41,8 @@ export function startApp(root: HTMLElement) {
   const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
     h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjesmaker'), tabsNav));
-  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.');
+  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.',
+    contactEnabled() ? h('a', { class: 'foot-link', href: '#contact' }, 'Contact') : null);
   mount(root, top, h('div', { class: 'wrap' }, main), foot);
 
   let token = 0;
@@ -61,6 +63,7 @@ export function startApp(root: HTMLElement) {
     if (r === 'eerder') mount(main, await eerderTab());
     else if (r === 'mensen') mount(main, await peopleTab());
     else if (r === 'info') mount(main, infoTab());
+    else if (r === 'contact') mount(main, contactTab());
     else {
       const lead = [stepper(), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
       if (app.step === 'kiezen') mount(main, await stepKiezen(lead)); // the start page shows these inside its dark top band
@@ -70,7 +73,7 @@ export function startApp(root: HTMLElement) {
       }
     }
     if (fresh) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
-    if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg' }[r]} · Mapjesmaker`;
+    if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg', contact: 'Contact' }[r]} · Mapjesmaker`;
   }
   onChange(render);
   window.addEventListener('hashchange', () => { render(); });

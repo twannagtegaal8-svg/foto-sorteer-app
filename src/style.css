@@ -438,3 +438,17 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
   .steps li:first-child { padding-left: .1rem; }
   .steps li.now:first-child { padding-left: .7rem; }
 }
+
+/* contact */
+.contact { display: grid; gap: .4rem; max-width: 34rem; }
+.contact label { font-weight: 600; margin-top: .6rem; }
+.contact input, .contact textarea { font: inherit; padding: .5rem .7rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; min-height: 44px; }
+.contact textarea { resize: vertical; }
+.contact input:focus, .contact textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+.contact .btn { margin-top: 1rem; justify-self: start; }
+.contact .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.form-status { margin: .4rem 0 0; min-height: 1.5em; }
+.form-status.ok { color: var(--ok); font-weight: 600; }
+.form-status.bad { color: var(--danger); font-weight: 600; }
+.foot-link { margin-left: .8rem; }
+@media (max-width: 600px) { .contact .btn { width: 100%; } }
