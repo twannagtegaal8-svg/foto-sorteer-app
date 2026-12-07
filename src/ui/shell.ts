@@ -14,6 +14,8 @@ import { contactEnabled, contactTab } from './views/contactTab';
 
 type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact'];
+/** The main menu: route, label and what the number behind it counts. */
+const TABS: [Route, string, string?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', 'sorteringen'], ['mensen', 'Mensen', 'personen'], ['info', 'Uitleg']];
 const route = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'sorteren';
 
 function stepper(): HTMLElement {
@@ -38,7 +40,18 @@ export function startApp(root: HTMLElement) {
     if (app.result && app.entries.length && (app.step === 'controleren' || app.step === 'opslaan') && !batchSaved()) { ev.preventDefault(); ev.returnValue = ''; }
   });
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
-  const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' });
+  // The tabs stay in place between screens, so the line under them can slide to the one you picked.
+  const tabs = TABS.map(([id, label]) => h('a', { class: 'tab', href: `#${id}` }, label));
+  const line = h('i', { class: 'tab-line', 'aria-hidden': 'true' });
+  const tabsNav = h('nav', { class: 'tabs', 'aria-label': 'Hoofdmenu' }, ...tabs, line);
+  const underline = () => {
+    const cur = tabsNav.querySelector<HTMLElement>('[aria-current]');
+    line.style.width = cur ? `${cur.offsetWidth}px` : '0';
+    if (cur) line.style.translate = `${cur.offsetLeft}px 0`;
+    if (cur?.offsetWidth) requestAnimationFrame(() => line.classList.add('ready')); // no slide on the very first paint
+  };
+  const sizes = new ResizeObserver(underline);
+  [tabsNav, ...tabs].forEach((el) => sizes.observe(el));
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
     h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjesmaker'), tabsNav));
   const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.',
@@ -56,10 +69,14 @@ export function startApp(root: HTMLElement) {
     const screen = r === 'sorteren' ? `sorteren:${app.step}` : r;
     const fresh = screen !== lastScreen;
     lastScreen = screen;
-    const tab = (id: Route, label: string, count?: number, what = 'personen') =>
-      h('a', { class: 'tab', href: `#${id}`, ...(r === id ? { 'aria-current': 'page' } : {}) }, label,
-        count ? h('span', { class: 'count', 'aria-label': `${count} ${what}` }, String(count)) : null);
-    tabsNav.replaceChildren(tab('sorteren', 'Sorteren'), tab('eerder', 'Eerder', earlier.length, 'sorteringen'), tab('mensen', 'Mensen', people.length), tab('info', 'Uitleg'));
+    const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: people.length };
+    TABS.forEach(([id, label, what], i) => {
+      if (r === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
+      const n = counts[id];
+      tabs[i].replaceChildren(label, ...(n ? [h('span', { class: 'count', 'aria-label': `${n} ${what}` }, String(n))] : []));
+    });
+    underline();
+    if (!fresh) main.classList.remove('enter'); // a change on the same screen should not replay the entrance
     if (r === 'eerder') mount(main, await eerderTab());
     else if (r === 'mensen') mount(main, await peopleTab());
     else if (r === 'info') mount(main, infoTab());
@@ -73,7 +90,7 @@ export function startApp(root: HTMLElement) {
         mount(main, ...lead, await view());
       }
     }
-    if (fresh) { main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
+    if (fresh) { window.scrollTo(0, 0); main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
     if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg', contact: 'Contact' }[r]} · Mapjesmaker`;
   }
   onChange(render);

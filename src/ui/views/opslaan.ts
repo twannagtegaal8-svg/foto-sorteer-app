@@ -7,6 +7,7 @@ import { app, continueSorting, fileMap, go, onDiscard, resetAll } from '../store
 import type { Sorting } from '../../history/history';
 import { recordSaved } from '../saved';
 import { when } from '../when';
+import { miniFolder, peeks } from '../miniFolder';
 
 /** Download links of the zip files made for this batch; freed when the batch is left. */
 const zipUrls: string[] = [];
@@ -19,6 +20,12 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const fill = h('i', {});
   const bar = h('div', { class: 'bar', hidden: '' }, fill);
   const links = h('div', { class: 'links' });
+  /** The moment it is done: say what was tidied and let the pictures slide into their folders. */
+  const celebrate = () => {
+    title.textContent = `Opgeruimd: ${entries.length} ${entries.length === 1 ? 'bestand' : 'bestanden'} in ${folderCount} ${folderCount === 1 ? 'map' : 'mappen'}.`;
+    title.classList.add('saved');
+    overview.classList.add('done');
+  };
   /** After saving: one click to add more photos to what was just saved. */
   const afterSave = (s: Sorting | null) => {
     if (!s) return;
@@ -40,6 +47,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       status.textContent = skipped
         ? `Klaar. ${written} bestanden gekopieerd. ${skipped} stonden er al en zijn overgeslagen. Je originelen zijn niet aangeraakt.`
         : `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
+      celebrate();
       confetti(from);
       void recordSaved('map', dir).then(afterSave);
     } catch (e) {
@@ -73,6 +81,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
         links.append(h('p', {}, h('a', { class: 'dl', href: url, download: z.name }, `Download ${z.name}`)));
       }
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';
+      celebrate();
       confetti(toZip);
       void recordSaved('zip').then(afterSave);
     } catch (e) {
@@ -81,22 +90,28 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
   buttons.push(...(sameFolder ? [sameFolder] : []), toFolder, toZip);
 
-  const tree = new Map<string, Map<string, number>>();
+  const tree = new Map<string, Map<string, string[]>>();
   for (const e of entries) {
     const subs = tree.get(e.dirs[0]) ?? tree.set(e.dirs[0], new Map()).get(e.dirs[0])!;
-    subs.set(e.dirs[1], (subs.get(e.dirs[1]) ?? 0) + 1);
+    (subs.get(e.dirs[1]) ?? subs.set(e.dirs[1], []).get(e.dirs[1])!).push(e.itemId);
   }
-  const overview = h('ul', { class: 'ftree', 'aria-label': 'Mappen die worden aangemaakt' }, ...[...tree].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([top, subs]) =>
-    h('li', {}, icon('folder'), top, h('ul', {}, ...[...subs].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([sub, n]) =>
-      h('li', {}, icon('folderFill'), sub, h('span', { class: 'muted' }, ` (${n})`)))))));
+  const kinds = new Map(app.result!.items.map((i) => [i.id, i.kind]));
+  const folderCount = [...tree.values()].reduce((n, subs) => n + subs.size, 0);
+  let nth = 0;
+  const overview = h('div', { class: 'shelves' }, ...[...tree].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([top, subs]) =>
+    h('section', {}, h('h3', {}, top),
+      h('ul', { class: 'shelf', 'aria-label': `Mappen in ${top}` }, ...[...subs].sort(([a], [b]) => a.localeCompare(b, 'nl')).map(([sub, ids]) =>
+        h('li', { style: `--k:${Math.min(nth++, 16)}` }, miniFolder(peeks(ids, files, kinds, 3)),
+          h('b', {}, sub), h('span', { class: 'muted' }, `${ids.length} ${ids.length === 1 ? 'bestand' : 'bestanden'}`)))))));
+  const title = h('h1', {}, 'Bewaar je mapjes');
 
   return h('div', {},
-    h('h1', {}, 'Bewaar je mapjes'),
+    title,
     h('p', { class: 'muted' }, `Mapjesmaker kopieert ${entries.length} bestanden naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.${app.removed.size ? ` ${app.removed.size === 1 ? '1 bestand dat je hebt verwijderd wordt' : `${app.removed.size} bestanden die je hebt verwijderd worden`} niet meegenomen.` : ''}`),
     app.continueFrom ? h('p', { class: 'muted' }, `Dit wordt toegevoegd aan je sortering van ${when(app.continueFrom.savedAt)}. Mappen die er al zijn worden aangevuld, niets wordt overschreven.`) : null,
     h('div', { class: 'row' }, ...(sameFolder ? [sameFolder] : []), ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,
     bar, status, links,
-    h('h3', { style: 'margin-top:1.6rem' }, 'Dit wordt aangemaakt'), overview,
+    overview,
     h('div', { class: 'row' }, button('Terug naar controleren', () => go('controleren'), 'btn'), button('Nieuwe foto’s sorteren', resetAll, 'btn quiet')));
 }

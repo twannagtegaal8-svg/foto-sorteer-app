@@ -70,14 +70,24 @@ const LOOSE = ['IMG_4821.JPG', 'VID_20250719_184412.mp4', 'Screenshot_2025-03-02
 
 /** Left: how a photo library usually looks. Right: what comes out. */
 function beforeAfter(): HTMLElement {
-  const folder = (name: string) => h('li', {}, icon('folderFill'), name);
-  return h('section', { class: 'beforeafter' },
+  let row = 0; // the folders appear one after another, as if they are being made
+  const at = () => ({ style: `--i:${row++}` });
+  const folder = (name: string) => h('li', at(), icon('folderFill'), name);
+  const section = h('section', { class: 'beforeafter' },
     h('div', {}, h('h2', {}, 'Nu staat het zo'),
       h('ul', { class: 'loose', 'aria-label': 'Losse bestanden door elkaar' }, ...LOOSE.map((n) => h('li', {}, n)))),
     h('div', {}, h('h2', {}, 'Straks staat het zo'),
       h('ul', { class: 'ftree', 'aria-label': 'Voorbeeld van mappen' },
-        h('li', {}, icon('folder'), 'Foto’s 2025', h('ul', {}, folder('Foto’s Vakantie Spanje'), folder('Foto’s Familie'), folder('Foto’s Hond'), folder('Foto’s Eten'))),
-        h('li', {}, icon('folder'), 'Video’s 2025', h('ul', {}, folder('Video’s Vakantie Spanje'), folder('Video’s Verjaardag'))))));
+        h('li', at(), icon('folder'), 'Foto’s 2025', h('ul', {}, folder('Foto’s Vakantie Spanje'), folder('Foto’s Familie'), folder('Foto’s Hond'), folder('Foto’s Eten'))),
+        h('li', at(), icon('folder'), 'Video’s 2025', h('ul', {}, folder('Video’s Vakantie Spanje'), folder('Video’s Verjaardag'))))));
+  if (typeof IntersectionObserver !== 'undefined') {
+    section.classList.add('wait');
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { section.classList.remove('wait'); seen.disconnect(); }
+    }, { threshold: .35 });
+    seen.observe(section);
+  }
+  return section;
 }
 
 export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement> {
@@ -97,15 +107,22 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
       } catch { /* picker dismissed */ }
     }, 'btn lg') : null);
 
+  // One obvious place to start: a big empty folder you can click anywhere, or drop photos on.
+  const upload = h('div', { class: 'upload' },
+    h('div', { class: 'upload-in' },
+      h('h2', {}, icon('upload', 'i', 26), 'Zet hier je foto’s'),
+      choose,
+      h('p', { class: 'drophint' }, 'Of sleep ze in dit vak. Zoveel als je wilt.')));
+  upload.addEventListener('click', (e) => { if (!(e.target as Element).closest('button')) { warm(); input.click(); } });
+
   const hero = h('section', { class: 'hero' },
       ...lead,
       continueBanner(),
       h('div', { class: 'hero-grid' },
         h('div', { class: 'hero-text' },
-          h('h1', {}, 'Van schoenendoos naar mapjes.'),
+          h('h1', {}, ...['Van schoenendoos ', 'naar mapjes.'].map((t) => h('span', { class: 'line' }, h('span', {}, t)))),
           h('p', { class: 'lead' }, 'Mapjesmaker zet je foto’s en video’s per jaar, reis, persoon en onderwerp in mappen. Die bewaar je op je computer of harde schijf.'),
-          choose,
-          h('p', { class: 'drophint' }, 'Of sleep ze hierheen. Zoveel als je wilt.'),
+          upload,
           h('p', { class: 'safe' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.')),
         startScene()));
   hero.addEventListener('dragover', (e) => { e.preventDefault(); hero.classList.add('over'); warm(); });

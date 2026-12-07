@@ -1,11 +1,11 @@
-const COLORS = ['#ffc233', '#2b5cff', '#ffffff', '#0f1e3a', '#ff8a5c', '#4fc38a'];
+const COLORS = ['#ffc233', '#eba90e', '#2b5cff', '#0f1e3a']; // the site's own colours
 
 /** A short burst of paper from the given element. Does nothing when the person prefers less motion. */
 export function confetti(from: Element) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const r = from.getBoundingClientRect();
   const x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
-  for (let i = 0; i < 46; i++) {
+  for (let i = 0; i < 28; i++) {
     const p = document.createElement('i');
     p.setAttribute('aria-hidden', 'true');
     const w = 6 + Math.random() * 7;

@@ -9,6 +9,7 @@ import { app, discardBatch, earlierFolderNames, emit, fileMap, go, liveScreensho
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 import { homeCard } from './homeCard';
+import { miniFolder, peeks } from '../miniFolder';
 import { ensurePlaces } from '../../places/lookup';
 
 const PAGE = 120;
@@ -123,7 +124,7 @@ export async function stepControleren(): Promise<HTMLElement> {
       h('ul', {}, ...[...subs].sort(([a], [b]) => folderOrder(a, b)).map(([sub, l]) => {
         const k = `${top}/${sub}`;
         const b = h('button', { type: 'button', class: `side-item${k === sidebarBump ? ' bump' : ''}`, ...(k === view.dir ? { 'aria-current': 'true' } : {}) },
-          icon('folderFill'), h('span', { class: 'nm' }, sub), h('span', { class: 'n' }, String(l.length)));
+          miniFolder(peeks(l.map((x) => x.itemId), files, kind, 1)), h('span', { class: 'nm' }, sub), h('span', { class: 'n' }, String(l.length)));
         b.addEventListener('click', () => select(k));
         // Drop photos on a folder to move them there.
         b.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes(DRAG)) { e.preventDefault(); b.classList.add('drop-on'); } });

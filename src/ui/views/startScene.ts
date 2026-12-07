@@ -39,7 +39,7 @@ export function startScene(): HTMLElement {
   played = true;
   FOLDERS.forEach((folder, f) => {
     const [cx, cy] = CORNERS[f];
-    const at = `--x:${cx};--y:${cy}`;
+    const at = `--x:${cx};--y:${cy};--f:${f}`;
     scene.append(
       h('i', { class: 'f-back', style: at }),
       ...folder.photos.map((src, i) => {
