@@ -1,4 +1,5 @@
 import { LABELS, NOTHING_SPECIAL } from './labels';
+import { createPool, deviceLanes, workerHand } from './pool';
 import { TIMED_OUT, withTimeout } from './timeout';
 
 export interface Described { label: string | null; /** Normalised fingerprint of the image, when the model can give one. */ embedding: number[] | null }
@@ -12,6 +13,8 @@ export interface ContentLabeler {
   warm?(): void;
   /** Try again after an earlier failure or time-out (called when a new batch starts). */
   retry?(): void;
+  /** A batch is done: give back the memory of the extra copies of the model. */
+  rest?(): void;
 }
 
 /** Every description handed to the model, in a fixed order: all labels' prompts, then the catch-alls. */
@@ -46,30 +49,26 @@ export function pickLabel(logits: number[]): string | null {
 
 /** Loads the model for the given prompts and returns a scorer: image in, one similarity logit per prompt out. */
 export type Scored = number[] | { logits: number[]; embedding: number[] };
-export type ClassifierFactory = (prompts: string[]) => Promise<(image: ImageBitmap) => Promise<Scored>>;
+export type Scorer = ((image: ImageBitmap) => Promise<Scored>) & { rest?(): void; close?(): void };
+export type ClassifierFactory = (prompts: string[]) => Promise<Scorer>;
 
 /**
- * Lazy-loaded in-browser CLIP. It runs in its own worker thread, so the page keeps animating and responding while photos
- * are being looked at. Injectable so tests never download a model.
+ * Lazy-loaded in-browser CLIP. It runs in worker threads of its own, so the page keeps animating and responding while
+ * photos are being looked at, and a strong computer looks at several at once. Injectable so tests never download a model.
  */
 /** Where our own copy of the onnx runtime lives (public/ort), as an absolute address a worker can use. */
 const runtimeBase = () => new URL('ort/', document.baseURI).href;
 
 export const clipFactory: ClassifierFactory = async (prompts) => {
-  if (typeof Worker === 'undefined') return (await import('./clipModel')).buildClipScorer(prompts, runtimeBase());
-  const worker = new Worker(new URL('./clipWorker.ts', import.meta.url), { type: 'module' });
-  type Reply = { id: number; ok: boolean; out?: Scored; error?: string };
-  const pending = new Map<number, { res: (v: Scored | undefined) => void; rej: (e: Error) => void }>();
-  let n = 0;
-  const failAll = (e: Error) => { for (const p of pending.values()) p.rej(e); pending.clear(); };
-  worker.onmessage = (e: MessageEvent<Reply>) => {
-    const p = pending.get(e.data.id); pending.delete(e.data.id);
-    if (e.data.ok) p?.res(e.data.out); else p?.rej(new Error(e.data.error));
-  };
-  worker.onerror = (e) => failAll(new Error(e.message || 'worker'));
-  const call = (msg: object) => new Promise<Scored | undefined>((res, rej) => { pending.set(++n, { res, rej }); worker.postMessage({ ...msg, id: n }); });
-  await call({ type: 'init', prompts, runtime: runtimeBase() });
-  return async (image) => (await call({ type: 'score', image }))!;
+  if (typeof Worker === 'undefined') return (await (await import('./clipModel')).buildClipScorer(prompts, runtimeBase())).score;
+  let texts: unknown;
+  const pool = await createPool(async () => {
+    const worker = new Worker(new URL('./clipWorker.ts', import.meta.url), { type: 'module' });
+    const hand = await workerHand<ImageBitmap, Scored>(worker, { prompts, runtime: runtimeBase(), texts });
+    texts ??= hand.ready;
+    return hand;
+  }, deviceLanes().models);
+  return Object.assign((image: ImageBitmap) => pool.run(image), { rest: pool.rest, close: pool.close });
 };
 
 const LOAD_TIMEOUT_MS = 600_000; // first run downloads the model (about 100 MB: a slow phone connection needs time)
@@ -81,7 +80,8 @@ export function createClipLabeler(factory: ClassifierFactory = clipFactory, clas
   let disabled = false;
   return {
     isDisabled: () => disabled,
-    retry() { if (disabled) { disabled = false; scorer = null; } },
+    retry() { if (disabled) { disabled = false; void scorer?.then((s) => s.close?.(), () => {}); scorer = null; } },
+    rest() { void scorer?.then((s) => s.rest?.(), () => {}); },
     warm() { if (!disabled) { scorer ??= factory(ALL_PROMPTS); scorer.catch(() => {}); } },
     async describe(image) {
       const none: Described = { label: null, embedding: null };

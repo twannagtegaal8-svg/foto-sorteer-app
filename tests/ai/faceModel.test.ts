@@ -1,4 +1,4 @@
-import { createFaceDetector } from '../../src/ai/faceModel';
+import { createFaceDetector, loadFaces } from '../../src/ai/faceModel';
 
 test('hangende gezichtsmodule geeft [] na de tijdslimiet en wordt daarna overgeslagen', async () => {
   let loads = 0;
@@ -26,4 +26,11 @@ test('warm laadt de gezichtsmodellen alvast, één keer', async () => {
   const broken = createFaceDetector(async () => { throw new Error('offline'); });
   expect(() => broken.warm!()).not.toThrow();
   expect(await broken.faces({} as ImageBitmap)).toEqual([]);
+});
+
+test('kan het niet in een achtergrondproces, dan zoekt de pagina zelf naar gezichten', async () => {
+  const page = { detect: async () => ({ face: [] }) };
+  expect(await loadFaces(async () => { throw new Error('geen webgl'); }, async () => page)).toBe(page);
+  const worker = { detect: async () => ({ face: [] }) };
+  expect(await loadFaces(async () => worker, async () => page)).toBe(worker);
 });

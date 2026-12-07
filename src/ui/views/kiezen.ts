@@ -1,5 +1,6 @@
 import { supportsFolderWrite } from '../../output/writeFolder';
 import { analyzeAll } from '../../pipeline/analyze';
+import { deviceLanes } from '../../ai/pool';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
@@ -39,7 +40,7 @@ export async function startAnalysis(files: File[]) {
   go('bezig');
   try {
     app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory, cache: analysisCache }, {
-      signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
+      parallel: deviceLanes().files, signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
       onStage: (stage) => app.onStage?.(stage),
     });
   } catch (e) {

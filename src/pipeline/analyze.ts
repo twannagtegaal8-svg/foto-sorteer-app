@@ -38,7 +38,9 @@ export interface Deps {
   cache?: AnalysisCache;
 }
 export interface Opts {
-  batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void;
+  batchSize?: number; signal?: AbortSignal;
+  /** How many files are looked at at the same time (the outcome is the same as one by one). */
+  parallel?: number; onProgress?: (done: number, total: number) => void;
   /** Called with the running total each time another screenshot turns up. */
   onScreenshots?: (count: number) => void;
   /** Called when the long steps after the files themselves begin, so the screen can say what is going on. */
@@ -73,6 +75,8 @@ async function describeItem(bitmaps: ImageBitmap[], labeler: ContentLabeler): Pr
 
 const mean = (vs: number[][]) => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.length);
 interface FaceHit { embedding: number[]; itemId: string; box: Box | null; rel: number; thumb: string | null; file: File | null; width: number }
+/** `seen` is null for a file that was recognised as a screenshot by its name alone. */
+interface Looked { item: MediaItem; shot: boolean; seen: Seen | null; hits: FaceHit[] }
 
 export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise<AnalysisResult> {
   const { labeler, faces, memory } = deps;
@@ -90,72 +94,93 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const faceHits: FaceHit[] = [];
   let undecodable = 0;
 
-  for (let start = 0; start < media.length; start += batchSize) {
-    for (const file of media.slice(start, start + batchSize)) {
-      opts.signal?.throwIfAborted();
-      if (items.length > start) opts.onProgress?.(items.length, media.length); // per file, so the progress bar moves smoothly
-      const kind = kindOf(file)!;
-      const meta = kind === 'photo' ? await readPhotoMetadata(file) : await readVideoMetadata(file);
-      const fileDate = file.lastModified > 0 ? new Date(file.lastModified) : null;
-      const item: MediaItem = {
-        id: `m${items.length}`, kind, name: file.name, file, takenAt: meta.takenAt ?? dateFromName(file.name) ?? fileDate, gps: meta.gps,
-      };
-      items.push(item);
+  /** Everything that can be found out about one file on its own, so several files can be looked at side by side. */
+  const look = async (file: File, index: number): Promise<Looked> => {
+    const kind = kindOf(file)!;
+    const meta = kind === 'photo' ? await readPhotoMetadata(file) : await readVideoMetadata(file);
+    const fileDate = file.lastModified > 0 ? new Date(file.lastModified) : null;
+    const item: MediaItem = {
+      id: `m${index}`, kind, name: file.name, file, takenAt: meta.takenAt ?? dateFromName(file.name) ?? fileDate, gps: meta.gps,
+    };
 
-      // A file name that says "screenshot" settles it at once: no need to decode it, look at it or search it for faces.
-      if (isScreenshot({ name: file.name, label: null })) {
-        screenshots.add(item.id); opts.onScreenshots?.(screenshots.size);
-        contentLabels.set(item.id, SCREENSHOT_LABEL);
-        continue;
-      }
+    // A file name that says "screenshot" settles it at once: no need to decode it, look at it or search it for faces.
+    if (isScreenshot({ name: file.name, label: null })) return { item, shot: true, seen: null, hits: [] };
 
-      // The same photo looked at before (a restart, or the same photos again): reuse what was found.
-      const key = kind === 'photo' && deps.cache ? cacheKey(file) : null;
-      const cached = key ? await deps.cache!.get(key) : undefined;
-      let seen: Seen;
-      let bitmaps: ImageBitmap[] = [];
-      if (cached) seen = cached;
-      else {
-        bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
-        const { label, embedding } = await describeItem(bitmaps, labeler);
-        seen = { label, embedding, undecodable: !bitmaps.length, faces: [] };
-      }
-      if (seen.undecodable) undecodable++;
-      const { label, embedding } = seen;
-      if (embedding) embeddings.set(item.id, embedding);
-      // Folders the person taught Mapjesmaker win over the built-in subjects.
-      const shot = isScreenshot({ name: file.name, label, camera: meta.camera });
-      if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
-      contentLabels.set(item.id, shot ? SCREENSHOT_LABEL : (embedding && matchLearned(embedding, learned)) || label);
-      const hitsBefore = faceHits.length;
-      if (cached) {
-        if (!shot) for (const f of cached.faces) faceHits.push({ embedding: f.embedding, itemId: item.id, box: f.box, rel: f.rel, thumb: null, file, width: f.width });
-      } else {
-        for (const b of bitmaps) {
-          // Nobody asks who is on a screenshot, so it is not even searched for faces.
-          for (const f of shot ? [] : await faces.faces(b)) {
-            const width = b.width || 1;
-            // Photos get a sharp crop from the original later (best face per person only); video frames are all we have.
-            const thumb = kind === 'video' && f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
-            const hit: FaceHit = {
-              embedding: f.embedding, itemId: item.id, box: f.box, rel: f.box ? f.box[2] / width : 0, thumb,
-              file: kind === 'photo' ? file : null, width,
-            };
-            faceHits.push(hit);
-            seen.faces.push({ embedding: hit.embedding, box: hit.box, rel: hit.rel, width });
-          }
-          b.close?.();
-        }
-        // Only keep results from a model that actually worked: a failed model gives empty ones that would stick.
-        if (key && !labeler.isDisabled?.() && !faces.isDisabled?.()) deps.cache!.set(key, seen);
-      }
-      // The face model also fires on animals: one lone "face" in a pet photo is the pet, not a person to ask about.
-      if (isAnimal(label) && faceHits.length - hitsBefore === 1) faceHits.length = hitsBefore;
+    // The same photo looked at before (a restart, or the same photos again): reuse what was found.
+    const key = kind === 'photo' && deps.cache ? cacheKey(file) : null;
+    const cached = key ? await deps.cache!.get(key) : undefined;
+    let seen: Seen;
+    let bitmaps: ImageBitmap[] = [];
+    if (cached) seen = cached;
+    else {
+      bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
+      const { label, embedding } = await describeItem(bitmaps, labeler);
+      seen = { label, embedding, undecodable: !bitmaps.length, faces: [] };
     }
-    opts.onProgress?.(Math.min(start + batchSize, media.length), media.length);
-    await deps.cache?.flush();
-    await new Promise((r) => setTimeout(r, 0)); // let the UI breathe
+    const shot = isScreenshot({ name: file.name, label: seen.label, camera: meta.camera });
+    const hits: FaceHit[] = [];
+    if (cached) {
+      if (!shot) for (const f of cached.faces) hits.push({ embedding: f.embedding, itemId: item.id, box: f.box, rel: f.rel, thumb: null, file, width: f.width });
+    } else {
+      opts.signal?.throwIfAborted();
+      for (const b of bitmaps) {
+        // Nobody asks who is on a screenshot, so it is not even searched for faces.
+        for (const f of shot ? [] : await faces.faces(b)) {
+          const width = b.width || 1;
+          // Photos get a sharp crop from the original later (best face per person only); video frames are all we have.
+          const thumb = kind === 'video' && f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
+          const hit: FaceHit = {
+            embedding: f.embedding, itemId: item.id, box: f.box, rel: f.box ? f.box[2] / width : 0, thumb,
+            file: kind === 'photo' ? file : null, width,
+          };
+          hits.push(hit);
+          seen.faces.push({ embedding: hit.embedding, box: hit.box, rel: hit.rel, width });
+        }
+        b.close?.();
+      }
+      // Only keep results from a model that actually worked: a failed model gives empty ones that would stick.
+      if (key && !labeler.isDisabled?.() && !faces.isDisabled?.()) deps.cache!.set(key, seen);
+    }
+    return { item, shot, seen, hits };
+  };
+
+  /** Adds one file to the result. Always called in the order the files came in. */
+  const add = ({ item, shot, seen, hits }: Looked) => {
+    items.push(item);
+    if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
+    if (!seen) { contentLabels.set(item.id, SCREENSHOT_LABEL); return; }
+    if (seen.undecodable) undecodable++;
+    const { label, embedding } = seen;
+    if (embedding) embeddings.set(item.id, embedding);
+    // Folders the person taught Mapjesmaker win over the built-in subjects.
+    contentLabels.set(item.id, shot ? SCREENSHOT_LABEL : (embedding && matchLearned(embedding, learned)) || label);
+    // The face model also fires on animals: one lone "face" in a pet photo is the pet, not a person to ask about.
+    if (!(isAnimal(label) && hits.length === 1)) faceHits.push(...hits);
+  };
+
+  const ready: (Looked | undefined)[] = [];
+  let next = 0, finished = 0, failed = false;
+  const lane = async () => {
+    while (next < media.length && !failed) {
+      opts.signal?.throwIfAborted();
+      const index = next++;
+      ready[index] = await look(media[index], index);
+      opts.signal?.throwIfAborted();
+      // Results join in file order, whichever finished first.
+      while (ready[items.length]) { const r = ready[items.length]!; ready[items.length] = undefined; add(r); }
+      opts.onProgress?.(++finished, media.length); // per file, so the progress bar moves smoothly
+      if (finished % batchSize === 0 || finished === media.length) {
+        await deps.cache?.flush();
+        await new Promise((r) => setTimeout(r, 0)); // let the UI breathe
+      }
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: opts.parallel ?? 1 }, () => lane().catch((e) => { failed = true; throw e; })));
+  } finally {
+    labeler.rest?.(); faces.rest?.();
   }
+  opts.signal?.throwIfAborted();
 
   propagateLabels(contentLabels, embeddings); // shots of one scene end up together
 

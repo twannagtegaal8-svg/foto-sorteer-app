@@ -222,3 +222,46 @@ test('een model dat uitviel vult de cache niet met lege uitkomsten', async () =>
   await analyzeAll([same()], { labeler, faces: noFaces, memory: mem(), cache, decode: async () => { decoded++; return bmp; } }, {});
   expect(decoded).toBe(1);
 });
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test('meerdere bestanden tegelijk: zelfde uitkomst en volgorde als een voor een', async () => {
+  const files = Array.from({ length: 12 }, (_, i) => file(`f${i}.jpg`));
+  const run = async (parallel: number) => {
+    let busy = 0, most = 0;
+    // Later files finish first, so a wrong order would show.
+    const decode = async (f: File) => ({ width: 100, close() {}, n: Number(f.name.slice(1, -4)) }) as unknown as ImageBitmap;
+    const slow: ContentLabeler = {
+      label: async () => null,
+      describe: async (b) => {
+        const { n } = b as unknown as { n: number };
+        most = Math.max(most, ++busy);
+        await wait((12 - n) % 5);
+        busy--;
+        return { label: n % 2 ? 'Strand' : 'Eten', embedding: null };
+      },
+    };
+    const faces: FaceDetector = { faces: async (b) => [{ embedding: E((b as unknown as { n: number }).n % 3 ? [1, 0, 0] : [0, 1, 0]), box: [0, 0, 50, 50] }] };
+    const progress: number[] = [];
+    const r = await analyzeAll(files, { labeler: slow, faces, memory: mem(), decode, cropOriginal: async () => null }, { parallel, onProgress: (d) => progress.push(d) });
+    return { r, most, progress };
+  };
+  const one = await run(1), four = await run(4);
+  expect(one.most).toBe(1);
+  expect(four.most).toBe(4);
+  expect(four.r.items.map((i) => `${i.id}:${i.name}`)).toEqual(one.r.items.map((i) => `${i.id}:${i.name}`));
+  expect([...four.r.contentLabels]).toEqual([...one.r.contentLabels]);
+  expect(four.r.faceGroups).toEqual(one.r.faceGroups);
+  expect(four.progress).toEqual([...four.progress].sort((a, b) => a - b));
+  expect(four.progress.at(-1)).toBe(12);
+});
+
+test('stoppen tijdens meerdere tegelijk: geen nieuwe bestanden meer', async () => {
+  const ctrl = new AbortController();
+  let started = 0;
+  const files = Array.from({ length: 40 }, (_, i) => file(`f${i}.jpg`));
+  await expect(analyzeAll(files, { labeler, faces: noFaces, memory: mem(), decode: async () => { started++; await wait(1); return bmp; } },
+    { parallel: 4, signal: ctrl.signal, onProgress: (d) => { if (d >= 4) ctrl.abort(); } })).rejects.toMatchObject({ name: 'AbortError' });
+  await wait(20);
+  expect(started).toBeLessThanOrEqual(8);
+});
