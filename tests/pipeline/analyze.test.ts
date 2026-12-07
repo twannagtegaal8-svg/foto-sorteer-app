@@ -193,3 +193,32 @@ test('zonder onthouden woonplaats is het de plek met de meeste foto’s, en dat 
   expect(r.home).not.toBeNull();
   expect(r.trips).toEqual([]);
 });
+
+test('dezelfde foto nog eens: uitkomst komt uit de cache, het model hoeft niet opnieuw te kijken', async () => {
+  const { idbCache } = await import('../../src/pipeline/cache');
+  const cache = idbCache(`c-${Math.random()}`);
+  let decoded = 0, searched = 0;
+  const deps = () => ({
+    labeler, memory: mem(), cache,
+    faces: { faces: async () => { searched++; return [{ embedding: E([1, 0, 0]), box: [0, 0, 100, 100] as [number, number, number, number] }]; } } as FaceDetector,
+    decode: async () => { decoded++; return { close() {}, width: 1000 } as unknown as ImageBitmap; },
+  });
+  const f = () => ['a.jpg', 'b.jpg'].map((n) => new File([plainJpeg()], n, { type: 'image/jpeg', lastModified: 1_700_000_000_000 }));
+  const first = await analyzeAll(f(), deps(), {});
+  expect([decoded, searched]).toEqual([2, 2]);
+  const second = await analyzeAll(f(), deps(), {});
+  expect([decoded, searched]).toEqual([2, 2]); // nothing new was looked at
+  expect(second.faceGroups).toHaveLength(first.faceGroups.length);
+  expect(second.contentLabels.get('m0')).toBe('Strand');
+});
+
+test('een model dat uitviel vult de cache niet met lege uitkomsten', async () => {
+  const { idbCache } = await import('../../src/pipeline/cache');
+  const cache = idbCache(`c-${Math.random()}`);
+  const broken: ContentLabeler = { label: async () => null, isDisabled: () => true };
+  const same = () => new File([plainJpeg()], 'a.jpg', { type: 'image/jpeg', lastModified: 1_700_000_000_000 });
+  await analyzeAll([same()], { labeler: broken, faces: noFaces, memory: mem(), cache, decode: async () => bmp }, {});
+  let decoded = 0;
+  await analyzeAll([same()], { labeler, faces: noFaces, memory: mem(), cache, decode: async () => { decoded++; return bmp; } }, {});
+  expect(decoded).toBe(1);
+});

@@ -52,8 +52,11 @@ export type ClassifierFactory = (prompts: string[]) => Promise<(image: ImageBitm
  * Lazy-loaded in-browser CLIP. It runs in its own worker thread, so the page keeps animating and responding while photos
  * are being looked at. Injectable so tests never download a model.
  */
+/** Where our own copy of the onnx runtime lives (public/ort), as an absolute address a worker can use. */
+const runtimeBase = () => new URL('ort/', document.baseURI).href;
+
 export const clipFactory: ClassifierFactory = async (prompts) => {
-  if (typeof Worker === 'undefined') return (await import('./clipModel')).buildClipScorer(prompts);
+  if (typeof Worker === 'undefined') return (await import('./clipModel')).buildClipScorer(prompts, runtimeBase());
   const worker = new Worker(new URL('./clipWorker.ts', import.meta.url), { type: 'module' });
   type Reply = { id: number; ok: boolean; out?: Scored; error?: string };
   const pending = new Map<number, { res: (v: Scored | undefined) => void; rej: (e: Error) => void }>();
@@ -65,7 +68,7 @@ export const clipFactory: ClassifierFactory = async (prompts) => {
   };
   worker.onerror = (e) => failAll(new Error(e.message || 'worker'));
   const call = (msg: object) => new Promise<Scored | undefined>((res, rej) => { pending.set(++n, { res, rej }); worker.postMessage({ ...msg, id: n }); });
-  await call({ type: 'init', prompts });
+  await call({ type: 'init', prompts, runtime: runtimeBase() });
   return async (image) => (await call({ type: 'score', image }))!;
 };
 

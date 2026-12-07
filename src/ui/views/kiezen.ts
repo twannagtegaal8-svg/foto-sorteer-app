@@ -5,6 +5,10 @@ import { icon } from '../icons';
 import { nextQuestion } from '../people';
 import { app, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
 import { when } from '../when';
+import { idbCache, trimCache } from '../../pipeline/cache';
+
+const analysisCache = idbCache();
+void trimCache();
 
 async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
   for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
@@ -32,7 +36,7 @@ export async function startAnalysis(files: File[]) {
   app.files = files;
   go('bezig');
   try {
-    app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory }, {
+    app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory, cache: analysisCache }, {
       signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
       onStage: (stage) => app.onStage?.(stage),
     });

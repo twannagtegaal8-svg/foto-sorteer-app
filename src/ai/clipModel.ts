@@ -3,9 +3,19 @@ import type { Scored } from './content';
 const MODEL = 'Xenova/clip-vit-base-patch32';
 
 /** Loads CLIP in whatever thread this runs in. The descriptions are turned into vectors once, so each photo only costs one pass. */
-export async function buildClipScorer(prompts: string[]): Promise<(image: ImageBitmap) => Promise<Scored>> {
-  const { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage } =
+/** Point the onnx runtime at our own copy (public/ort) instead of the CDN it would use by default. */
+export function useLocalRuntime(env: { backends: { onnx: { wasm?: { wasmPaths?: unknown } } } }, base: string) {
+  const w = env.backends.onnx.wasm;
+  const cur = w?.wasmPaths as { mjs?: string; wasm?: string } | undefined;
+  if (!w || !cur || typeof cur !== 'object' || !cur.mjs || !cur.wasm) return;
+  const file = (u: string) => u.slice(u.lastIndexOf('/') + 1);
+  w.wasmPaths = { mjs: base + file(cur.mjs), wasm: base + file(cur.wasm) };
+}
+
+export async function buildClipScorer(prompts: string[], runtimeBase?: string): Promise<(image: ImageBitmap) => Promise<Scored>> {
+  const { AutoTokenizer, AutoProcessor, CLIPTextModelWithProjection, CLIPVisionModelWithProjection, RawImage, env } =
     await import('@huggingface/transformers');
+  if (runtimeBase) useLocalRuntime(env as never, runtimeBase);
   const opts = { dtype: 'q8' } as never;
   const [tokenizer, processor, textModel, visionModel] = await Promise.all([
     AutoTokenizer.from_pretrained(MODEL), AutoProcessor.from_pretrained(MODEL),

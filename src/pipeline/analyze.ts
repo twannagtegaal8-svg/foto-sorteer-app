@@ -7,6 +7,7 @@ import { readPhotoMetadata } from '../metadata/photo';
 import { isScreenshot, SCREENSHOT_LABEL } from './screenshots';
 import { dateFromName } from '../metadata/filename';
 import { readVideoMetadata } from '../metadata/video';
+import { cacheKey, type AnalysisCache, type Seen } from './cache';
 import { clusterFacesAsync, matchPerson, weightedMean } from '../people/faces';
 import type { MemoryStore } from '../people/memory';
 import { ensurePlaces } from '../places/lookup';
@@ -33,6 +34,8 @@ export interface Deps {
   crop?: (image: ImageBitmap, box: number[]) => Promise<string | null>;
   /** Sharp face crop from a photo's full-size original; `analysedWidth` is the width the box was measured at. */
   cropOriginal?: (file: File, box: number[], analysedWidth: number) => Promise<string | null>;
+  /** Results of earlier runs for the same files (same name, size and date). Optional. */
+  cache?: AnalysisCache;
 }
 export interface Opts {
   batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void;
@@ -106,32 +109,51 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
         continue;
       }
 
-      const bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
-      if (!bitmaps.length) undecodable++;
-      const { label, embedding } = await describeItem(bitmaps, labeler);
+      // The same photo looked at before (a restart, or the same photos again): reuse what was found.
+      const key = kind === 'photo' && deps.cache ? cacheKey(file) : null;
+      const cached = key ? await deps.cache!.get(key) : undefined;
+      let seen: Seen;
+      let bitmaps: ImageBitmap[] = [];
+      if (cached) seen = cached;
+      else {
+        bitmaps = kind === 'photo' ? [await decode(file)].filter((b): b is ImageBitmap => !!b) : await frames(file);
+        const { label, embedding } = await describeItem(bitmaps, labeler);
+        seen = { label, embedding, undecodable: !bitmaps.length, faces: [] };
+      }
+      if (seen.undecodable) undecodable++;
+      const { label, embedding } = seen;
       if (embedding) embeddings.set(item.id, embedding);
       // Folders the person taught Mapjesmaker win over the built-in subjects.
       const shot = isScreenshot({ name: file.name, label, camera: meta.camera });
       if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
       contentLabels.set(item.id, shot ? SCREENSHOT_LABEL : (embedding && matchLearned(embedding, learned)) || label);
       const hitsBefore = faceHits.length;
-      for (const b of bitmaps) {
-        // Nobody asks who is on a screenshot, so it is not even searched for faces.
-        for (const f of shot ? [] : await faces.faces(b)) {
-          const width = b.width || 1;
-          // Photos get a sharp crop from the original later (best face per person only); video frames are all we have.
-          const thumb = kind === 'video' && f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
-          faceHits.push({
-            embedding: f.embedding, itemId: item.id, box: f.box, rel: f.box ? f.box[2] / width : 0, thumb,
-            file: kind === 'photo' ? file : null, width,
-          });
+      if (cached) {
+        if (!shot) for (const f of cached.faces) faceHits.push({ embedding: f.embedding, itemId: item.id, box: f.box, rel: f.rel, thumb: null, file, width: f.width });
+      } else {
+        for (const b of bitmaps) {
+          // Nobody asks who is on a screenshot, so it is not even searched for faces.
+          for (const f of shot ? [] : await faces.faces(b)) {
+            const width = b.width || 1;
+            // Photos get a sharp crop from the original later (best face per person only); video frames are all we have.
+            const thumb = kind === 'video' && f.box && faceHits.length < MAX_THUMBS ? await crop(b, f.box) : null;
+            const hit: FaceHit = {
+              embedding: f.embedding, itemId: item.id, box: f.box, rel: f.box ? f.box[2] / width : 0, thumb,
+              file: kind === 'photo' ? file : null, width,
+            };
+            faceHits.push(hit);
+            seen.faces.push({ embedding: hit.embedding, box: hit.box, rel: hit.rel, width });
+          }
+          b.close?.();
         }
-        b.close?.();
+        // Only keep results from a model that actually worked: a failed model gives empty ones that would stick.
+        if (key && !labeler.isDisabled?.() && !faces.isDisabled?.()) deps.cache!.set(key, seen);
       }
       // The face model also fires on animals: one lone "face" in a pet photo is the pet, not a person to ask about.
       if (isAnimal(label) && faceHits.length - hitsBefore === 1) faceHits.length = hitsBefore;
     }
     opts.onProgress?.(Math.min(start + batchSize, media.length), media.length);
+    await deps.cache?.flush();
     await new Promise((r) => setTimeout(r, 0)); // let the UI breathe
   }
 
