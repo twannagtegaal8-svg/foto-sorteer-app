@@ -4,6 +4,7 @@ import { icon } from '../icons';
 import { app, chooseHome, emit, rebuildEntries } from '../store';
 import { ensurePlaces } from '../../places/lookup';
 import { homePicker } from './homeCard';
+import { clearCache } from '../../pipeline/cache';
 
 const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
 
@@ -13,11 +14,11 @@ export async function peopleTab(): Promise<HTMLElement> {
   const home = await app.memory.loadHome();
   const folders = await app.memory.loadCategories();
   const kept = await navigator.storage?.persisted?.().catch(() => false);
-  const afterChange = async () => {
+  const afterChange = async (what = 'Je hebt iemand aangepast.') => {
     if (app.result && (app.step === 'controleren' || app.step === 'opslaan')) {
       await rebuildEntries();
       app.step = 'controleren';
-      app.notice = { kind: 'info', text: 'Je hebt iemand aangepast. De mapjes zijn opnieuw ingedeeld; eerdere naamwijzigingen zijn daarbij vervallen.' };
+      app.notice = { kind: 'info', text: `${what} De mapjes zijn opnieuw ingedeeld; eerdere naamwijzigingen zijn daarbij vervallen.` };
     }
     emit();
   };
@@ -26,7 +27,7 @@ export async function peopleTab(): Promise<HTMLElement> {
   const memMsg = h('p', { role: 'status', class: 'muted' });
   memFile.addEventListener('change', async () => {
     const f = memFile.files?.[0]; if (!f) return;
-    try { await app.memory.importJson(await f.text()); await afterChange(); }
+    try { await app.memory.importJson(await f.text()); await afterChange('Je hebt een geheugenbestand geladen.'); }
     catch (e) { memMsg.textContent = (e as Error).message; }
   });
   const exportMem = async () => {
@@ -51,6 +52,13 @@ export async function peopleTab(): Promise<HTMLElement> {
       h('button', { type: 'button', 'aria-pressed': String(p.relation === r), onClick: async () => { await app.memory.setRelation(p.id, r); await afterChange(); } }, l))),
     button('Vergeet deze persoon', async () => { await app.memory.remove(p.id); await afterChange(); }, 'btn sm quiet'));
 
+  const cacheMsg = h('p', { role: 'status', class: 'muted' });
+  const wipe = button('Wis het fotogeheugen', async () => {
+    try { await clearCache(); cacheMsg.textContent = 'Gewist. Een volgende keer bekijkt Mapjesmaker je foto’s opnieuw.'; }
+    catch { cacheMsg.textContent = 'Wissen lukte niet. Wis anders de sitegegevens in de instellingen van je browser.'; }
+  }, 'btn');
+  wipe.disabled = app.step === 'bezig'; // a running analysis would just write it again
+
   return h('div', {},
     h('h2', {}, 'Mensen die Mapjesmaker kent'),
     people.length
@@ -65,8 +73,8 @@ export async function peopleTab(): Promise<HTMLElement> {
     h('p', { class: 'muted' }, home
       ? `Je woont bij ${home.name}. Foto’s die ver hiervandaan zijn genomen, komen in een vakantiemap.`
       : 'Nog niet ingesteld. Mapjesmaker vraagt het je bij de volgende sortering, of je kunt het hier alvast kiezen.'),
-    homePicker(async (h) => { await chooseHome(h); await afterChange(); }),
-    home ? h('div', { class: 'row' }, button('Vergeet mijn woonplaats', async () => { await app.memory.clearHome(); await afterChange(); }, 'btn sm quiet')) : null,
+    homePicker(async (h) => { await chooseHome(h); await afterChange('Je hebt je woonplaats aangepast.'); }),
+    home ? h('div', { class: 'row' }, button('Vergeet mijn woonplaats', async () => { await app.memory.clearHome(); emit(); }, 'btn sm quiet')) : null,
     h('h3', {}, 'Mappen die Mapjesmaker heeft geleerd'),
     h('p', { class: 'muted' }, 'Verplaats je foto’s naar een eigen map, dan onthoudt Mapjesmaker hoe die foto’s eruitzien. Dat blijft op dit apparaat bewaard, ook als je de website sluit. Een volgende keer zet Mapjesmaker gelijkende foto’s er zelf in.'),
     folders.length
@@ -77,6 +85,10 @@ export async function peopleTab(): Promise<HTMLElement> {
       : h('p', { class: 'muted' }, 'Nog niets geleerd.'),
     addForm,
     h('p', { class: 'muted' }, kept ? 'Je browser bewaart dit zonder het automatisch op te ruimen.' : 'Een browser kan opgeslagen gegevens opruimen als de schijf vol raakt. Bewaar het geheugen daarom ook als bestand.'),
+    h('h3', {}, 'Fotogeheugen'),
+    h('p', { class: 'muted' }, 'Om een volgende keer sneller te zijn onthoudt Mapjesmaker per foto wat erop staat: het onderwerp en kenmerken van de gezichten, ook van mensen die geen familie zijn. Niet de foto’s zelf, en alleen in deze browser.'),
+    h('div', { class: 'row' }, wipe),
+    cacheMsg,
     h('h3', {}, 'Geheugen meenemen'),
     h('p', { class: 'muted' }, 'Wat Mapjesmaker weet staat alleen op dit apparaat. Op een ander apparaat of in een andere browser begin je dus opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
     h('div', { class: 'row' }, button('Geheugen bewaren als bestand', exportMem, 'btn'), button('Geheugen laden uit bestand', () => memFile.click(), 'btn')),

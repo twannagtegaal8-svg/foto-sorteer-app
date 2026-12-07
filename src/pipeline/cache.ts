@@ -1,4 +1,4 @@
-import { createStore, del, entries, get, setMany, type UseStore } from 'idb-keyval';
+import { clear, createStore, entries, get, setMany, type UseStore } from 'idb-keyval';
 import type { Box } from '../ai/faceModel';
 
 /** What looking at one photo produced. Kept so that starting again after a crash, or adding the same photos to a new batch, is quick. */
@@ -28,11 +28,14 @@ export function idbCache(dbName = 'mapjesmaker-analyse'): AnalysisCache {
   };
 }
 
-/** Keeps the cache from growing for ever: past the limit the oldest half is dropped (keys are not dated, so everything goes). */
+/** Keeps the cache from growing for ever: past the limit it is emptied (entries are not dated). */
 export async function trimCache(dbName = 'mapjesmaker-analyse') {
   try {
     const st = createStore(dbName, 'foto');
     const all = await entries(st);
-    if (all.length > MAX_ENTRIES) await Promise.all(all.map(([k]) => del(k, st)));
+    if (all.length > MAX_ENTRIES) await clear(st);
   } catch { /* ignore */ }
 }
+
+/** The person's own wish: forget everything seen on their photos, face features included. */
+export const clearCache = (dbName = 'mapjesmaker-analyse') => clear(createStore(dbName, 'foto'));
