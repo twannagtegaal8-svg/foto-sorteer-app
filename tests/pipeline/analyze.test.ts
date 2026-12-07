@@ -176,3 +176,20 @@ test('screenshots krijgen geen gezichtsvragen, komen in Schermafbeeldingen en wo
   expect(r.faceGroups[0].itemIds).toEqual(['m1']);
   expect(seen).toEqual([1]);
 });
+
+test('een onthouden woonplaats wint van de plek met de meeste foto’s (alleen vakantiefoto’s kiezen werkt)', async () => {
+  const memory = mem();
+  await memory.saveHome({ name: 'Maastricht', lat: 50.85, lon: 5.69 });
+  const spain = (day: number) => new File([jpegWithExif({ date: `2025:07:${10 + day} 12:00:00`, lat: 41.39, lon: 2.17 })], `s${day}.jpg`, { type: 'image/jpeg' });
+  const r = await analyzeAll([spain(0), spain(1), spain(2)], { labeler, faces: noFaces, memory, decode: async () => bmp }, {});
+  expect(r.homeKnown).toBe(true);
+  expect(r.trips.map((t) => t.label)).toEqual(['Vakantie Spanje']);
+});
+
+test('zonder onthouden woonplaats is het de plek met de meeste foto’s, en dat is nog niet bevestigd', async () => {
+  const spain = (day: number) => new File([jpegWithExif({ date: `2025:07:${10 + day} 12:00:00`, lat: 41.39, lon: 2.17 })], `s${day}.jpg`, { type: 'image/jpeg' });
+  const r = await analyzeAll([spain(0), spain(1), spain(2)], { labeler, faces: noFaces, memory: mem(), decode: async () => bmp }, {});
+  expect(r.homeKnown).toBe(false);
+  expect(r.home).not.toBeNull();
+  expect(r.trips).toEqual([]);
+});

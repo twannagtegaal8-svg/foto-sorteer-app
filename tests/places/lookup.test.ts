@@ -21,3 +21,16 @@ test('10.000 opzoekingen binnen enkele seconden', () => {
   for (let i = 0; i < 10000; i++) nearestPlace({ lat: 40 + (i % 100) / 10, lon: (i % 77) / 7 });
   expect(Date.now() - t).toBeLessThan(3000);
 });
+
+import { placeLabel, searchPlaces } from '../../src/places/lookup';
+test('zoeken op woonplaats vindt Utrecht, ook zonder hoofdletters of accenten', () => {
+  const found = searchPlaces('utre');
+  expect(found.some((p) => p.name === 'Utrecht' && p.countryCode === 'NL')).toBe(true);
+  expect(searchPlaces('x')).toEqual([]);
+  expect(searchPlaces('Zzzzzzzz')).toEqual([]);
+});
+test('plaatsen in Nederland staan bovenaan en de naam krijgt het land erbij', () => {
+  const [first] = searchPlaces('amsterdam');
+  expect(first.countryCode).toBe('NL');
+  expect(placeLabel(first)).toBe(`${first.name}, Nederland`);
+});

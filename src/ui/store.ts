@@ -5,7 +5,8 @@ import { MemoryStore } from '../people/memory';
 import { buildPlanInputs, type AnalysisResult, type FaceGroup } from '../pipeline/analyze';
 import { HistoryStore, folderNames, knownDirs, type Sorting } from '../history/history';
 import { buildPlan } from '../plan/plan';
-import type { PlanEntry } from '../types';
+import { detectTrips } from '../trips/trips';
+import type { Home, PlanEntry } from '../types';
 import { clearThumbs } from './thumbs';
 
 export type Step = 'kiezen' | 'bezig' | 'mensen' | 'controleren' | 'opslaan';
@@ -38,6 +39,7 @@ export const app = {
   notice: null as Notice | null,
   ctrl: null as AbortController | null,
   onProgress: null as ((done: number, total: number) => void) | null,
+  onStage: null as ((stage: 'gezichten') => void) | null,
 };
 
 const listeners = new Set<() => void>();
@@ -101,4 +103,14 @@ export function resetAll() {
   discardBatch();
   app.result = null; app.entries = []; app.continueFrom = null; app.skipped.clear(); app.notice = null; app.step = 'kiezen';
   emit();
+}
+
+/** The person told where they live: remember it, find the trips again from there and rebuild the folders. */
+export async function chooseHome(home: Home) {
+  await app.memory.saveHome(home);
+  const { result } = app;
+  if (!result) return;
+  result.home = home; result.homeKnown = true;
+  result.trips = detectTrips(result.items, home);
+  await rebuildEntries();
 }

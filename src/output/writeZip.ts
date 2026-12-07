@@ -1,7 +1,9 @@
 import { Zip, ZipPassThrough } from 'fflate';
 import type { PlanEntry } from '../types';
 
-export const MAX_PART_BYTES = 500 * 1024 * 1024; // keeps phones from running out of memory
+export const MAX_PART_BYTES = 500 * 1024 * 1024;
+/** A phone has far less room: smaller zip files, so the browser does not run out of memory. */
+export const PHONE_PART_BYTES = 200 * 1024 * 1024;
 
 /** One zip per top-level folder (split into "deel N" past the size limit). Media is stored, not recompressed. */
 export async function* writeZips(

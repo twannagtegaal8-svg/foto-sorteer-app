@@ -1,8 +1,32 @@
 type Create = (file: Blob, opts?: ImageBitmapOptions) => Promise<ImageBitmap>;
 const MAX_WIDTH = 1024;
 
-/** Decode a photo, downscaled so big photos stay light. Returns null when the browser cannot decode it (e.g. HEIC). */
-export async function decodeImage(file: File, create: Create = (f, o) => createImageBitmap(f, o)): Promise<ImageBitmap | null> {
+const HEIC = /\.(heic|heif)$/i;
+/** HEIC/HEIF is what iPhones make. Safari can show it, most other browsers cannot. */
+export const looksHeic = (f: Blob & { name?: string }) => HEIC.test(f.name ?? '') || /^image\/(heic|heif)/i.test(f.type);
+
+/**
+ * Opens a picture as a bitmap. When the browser cannot read a HEIC file itself, a small converter is fetched (only then)
+ * and does the job on this device, so iPhone photos also get a preview, a subject and faces on a PC.
+ */
+export async function openImage(file: Blob & { name?: string }, opts?: ImageBitmapOptions): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(file, opts);
+  } catch (e) {
+    if (!looksHeic(file)) throw e;
+    const { heicTo } = await import('heic-to/csp');
+    return heicTo({ blob: file, type: 'bitmap', options: opts });
+  }
+}
+
+/** A JPEG copy of a HEIC photo, for showing it large. */
+export async function jpegFor(file: Blob): Promise<Blob> {
+  const { heicTo } = await import('heic-to/csp');
+  return heicTo({ blob: file, type: 'image/jpeg', quality: 0.88 });
+}
+
+/** Decode a photo, downscaled so big photos stay light. Returns null when it cannot be decoded at all. */
+export async function decodeImage(file: File, create: Create = openImage): Promise<ImageBitmap | null> {
   try {
     return await create(file, { resizeWidth: MAX_WIDTH, resizeQuality: 'medium' });
   } catch {
@@ -42,7 +66,7 @@ export async function extractFrames(file: File, count = 3): Promise<ImageBitmap[
  */
 export async function cropFromOriginal(file: File, box: number[], analysedWidth: number, size = 200): Promise<string | null> {
   try {
-    const full = await createImageBitmap(file);
+    const full = await openImage(file);
     try {
       const k = full.width / analysedWidth;
       return await cropFace(full, box.map((v) => v * k), size);

@@ -1,12 +1,16 @@
 import type { PersonRecord, Relation } from '../../types';
 import { button, h } from '../dom';
 import { icon } from '../icons';
-import { app, emit, rebuildEntries } from '../store';
+import { app, chooseHome, emit, rebuildEntries } from '../store';
+import { ensurePlaces } from '../../places/lookup';
+import { homePicker } from './homeCard';
 
 const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
 
 export async function peopleTab(): Promise<HTMLElement> {
+  await ensurePlaces();
   const people = await app.memory.load();
+  const home = await app.memory.loadHome();
   const folders = await app.memory.loadCategories();
   const kept = await navigator.storage?.persisted?.().catch(() => false);
   const afterChange = async () => {
@@ -57,6 +61,12 @@ export async function peopleTab(): Promise<HTMLElement> {
           h('h3', {}, 'Mapjesmaker kent nog niemand'),
           h('p', { class: 'muted' }, 'Zodra je foto’s sorteert, vraagt Mapjesmaker één keer per persoon of het familie is. Je antwoorden komen hier te staan.'),
           h('a', { class: 'btn primary', href: '#sorteren' }, 'Foto’s sorteren')),
+    h('h3', {}, 'Je woonplaats'),
+    h('p', { class: 'muted' }, home
+      ? `Je woont bij ${home.name}. Foto’s die ver hiervandaan zijn genomen, komen in een vakantiemap.`
+      : 'Nog niet ingesteld. Mapjesmaker vraagt het je bij de volgende sortering, of je kunt het hier alvast kiezen.'),
+    homePicker(async (h) => { await chooseHome(h); await afterChange(); }),
+    home ? h('div', { class: 'row' }, button('Vergeet mijn woonplaats', async () => { await app.memory.clearHome(); await afterChange(); }, 'btn sm quiet')) : null,
     h('h3', {}, 'Mappen die Mapjesmaker heeft geleerd'),
     h('p', { class: 'muted' }, 'Verplaats je foto’s naar een eigen map, dan onthoudt Mapjesmaker hoe die foto’s eruitzien. Dat blijft op dit apparaat bewaard, ook als je de website sluit. Een volgende keer zet Mapjesmaker gelijkende foto’s er zelf in.'),
     folders.length

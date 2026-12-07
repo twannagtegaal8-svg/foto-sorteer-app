@@ -5,11 +5,13 @@ import type { Box, FaceDetector } from '../ai/faceModel';
 import { cropFace, cropFromOriginal, decodeImage, extractFrames } from '../media/frames';
 import { readPhotoMetadata } from '../metadata/photo';
 import { isScreenshot, SCREENSHOT_LABEL } from './screenshots';
+import { dateFromName } from '../metadata/filename';
 import { readVideoMetadata } from '../metadata/video';
-import { clusterFaces, matchPerson, weightedMean } from '../people/faces';
+import { clusterFacesAsync, matchPerson, weightedMean } from '../people/faces';
 import type { MemoryStore } from '../people/memory';
+import { ensurePlaces } from '../places/lookup';
 import { detectTrips, estimateHome } from '../trips/trips';
-import type { MediaItem, MediaKind, PersonRecord, PlanInput, Relation, Trip } from '../types';
+import type { Gps, MediaItem, MediaKind, PersonRecord, PlanInput, Relation, Trip } from '../types';
 
 /** `size` is the biggest face's width as a fraction of its image width (used to ask about prominent people first). */
 export interface FaceGroup { embedding: number[]; itemIds: string[]; known: PersonRecord | null; thumb: string | null; size?: number }
@@ -20,6 +22,8 @@ export interface AnalysisResult {
   embeddings: Map<string, number[]>;
   /** Screenshots and screen recordings: no questions about the people on them, and Mapjesmaker offers to remove them. */
   screenshots: Set<string>;
+  /** Where trips start: what the person said (`homeKnown`), or the place where most photos were taken. */
+  home: Gps | null; homeKnown: boolean;
 }
 export interface Deps {
   labeler: ContentLabeler; faces: FaceDetector; memory: MemoryStore;
@@ -34,6 +38,8 @@ export interface Opts {
   batchSize?: number; signal?: AbortSignal; onProgress?: (done: number, total: number) => void;
   /** Called with the running total each time another screenshot turns up. */
   onScreenshots?: (count: number) => void;
+  /** Called when the long steps after the files themselves begin, so the screen can say what is going on. */
+  onStage?: (stage: 'gezichten') => void;
 }
 
 const PHOTO_EXT = /\.(jpe?g|png|heic|heif|webp|gif|avif|tiff?)$/i;
@@ -89,7 +95,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
       const meta = kind === 'photo' ? await readPhotoMetadata(file) : await readVideoMetadata(file);
       const fileDate = file.lastModified > 0 ? new Date(file.lastModified) : null;
       const item: MediaItem = {
-        id: `m${items.length}`, kind, name: file.name, file, takenAt: meta.takenAt ?? fileDate, gps: meta.gps,
+        id: `m${items.length}`, kind, name: file.name, file, takenAt: meta.takenAt ?? dateFromName(file.name) ?? fileDate, gps: meta.gps,
       };
       items.push(item);
 
@@ -133,7 +139,9 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
 
   const people = await memory.load();
   const bests: FaceHit[] = [];
-  const faceGroups: FaceGroup[] = clusterFaces(faceHits.map((h) => h.embedding)).map((idxs) => {
+  opts.onStage?.('gezichten');
+  const clusters = await clusterFacesAsync(faceHits.map((h) => h.embedding));
+  const faceGroups: FaceGroup[] = clusters.map((idxs) => {
     // Big, clear faces say more about who someone is than small ones in the background.
     const embedding = weightedMean(idxs.map((i) => faceHits[i].embedding), idxs.map((i) => Math.max(faceHits[i].rel, 0.03)));
     const best = faceHits[idxs.reduce((a, b) => (faceHits[b].rel > faceHits[a].rel ? b : a), idxs[0])];
@@ -151,8 +159,11 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
     faceGroups[i].thumb = await cropOriginal(best.file, best.box, best.width);
   }
 
+  await ensurePlaces();
+  const saved = await memory.loadHome?.().catch(() => null) ?? null;
+  const home = saved ?? estimateHome(items);
   return {
-    items, trips: detectTrips(items, estimateHome(items)), contentLabels, faceGroups, embeddings, screenshots,
+    items, trips: detectTrips(items, home), home, homeKnown: !!saved, contentLabels, faceGroups, embeddings, screenshots,
     warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.() },
   };
 }

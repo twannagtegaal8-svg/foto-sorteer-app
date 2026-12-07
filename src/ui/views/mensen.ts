@@ -2,6 +2,7 @@ import { button, h } from '../dom';
 import { icon } from '../icons';
 import { answerGroup, answerMany, groupPeers, nextQuestion } from '../people';
 import { app, fileMap, go, rebuildEntries } from '../store';
+import { heicFallback } from '../thumbs';
 import type { Relation } from '../../types';
 import type { FaceGroup } from '../../pipeline/analyze';
 
@@ -25,7 +26,9 @@ export async function stepMensen(): Promise<HTMLElement> {
   const urls: string[] = [];
   const samples = group.itemIds.map((id) => files.get(id)!).filter((f) => f.type.startsWith('image/')).slice(0, 4).map((f) => {
     const u = URL.createObjectURL(f); urls.push(u);
-    return h('img', { src: u, alt: '', loading: 'lazy' });
+    const img = h('img', { src: u, alt: '', loading: 'lazy' });
+    heicFallback(img, f, (x) => urls.push(x));
+    return img;
   });
   const face = group.thumb
     ? h('img', { class: 'face', src: group.thumb, alt: 'Een gezicht dat vaker voorkomt' })

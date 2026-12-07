@@ -23,6 +23,7 @@
     "@vladmandic/human": "^3.3.6",
     "exifr": "^7.1.3",
     "fflate": "^0.8.3",
+    "heic-to": "^1.6.7",
     "idb-keyval": "^6.3.0"
   }
 }

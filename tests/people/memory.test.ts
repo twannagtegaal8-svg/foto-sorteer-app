@@ -86,3 +86,17 @@ test('extra voorkomens van een persoon blijven bewaard en komen mee in de export
   expect((await b.load())[0].extra).toEqual([[3, 4]]);
   await expect(b.importJson(JSON.stringify({ personen: [{ id: 'x', embedding: [1], relation: 'familie', extra: 'nee' }] }))).rejects.toThrow();
 });
+
+test('woonplaats wordt bewaard, geëxporteerd, geïmporteerd en vergeten', async () => {
+  expect(await store.loadHome()).toBeNull();
+  await store.saveHome({ name: 'Utrecht', lat: 52.09, lon: 5.12 });
+  expect(await store.loadHome()).toEqual({ name: 'Utrecht', lat: 52.09, lon: 5.12 });
+  const other = new MemoryStore(`t-${Math.random()}`);
+  await other.importJson(await store.exportJson());
+  expect((await other.loadHome())?.name).toBe('Utrecht');
+  await store.clearHome();
+  expect(await store.loadHome()).toBeNull();
+});
+test('een geheugenbestand met een kapotte woonplaats wordt geweigerd', async () => {
+  await expect(store.importJson(JSON.stringify({ personen: [], thuis: { name: 5 } }))).rejects.toThrow();
+});

@@ -14,6 +14,7 @@ function setup(embeds: Record<string, number[]>, labels: Record<string, string |
   const result: AnalysisResult = {
     items: ids.map(item), trips: [], contentLabels: new Map(Object.entries(labels)), faceGroups: [],
     warnings: { undecodable: 0, contentOff: false, facesOff: false }, embeddings: new Map(Object.entries(embeds)), screenshots: new Set(),
+    home: null, homeKnown: false,
   };
   app.memory = new MemoryStore(`t-${Math.random()}`);
   app.result = result; app.moves.clear();

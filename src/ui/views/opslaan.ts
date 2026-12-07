@@ -1,12 +1,17 @@
 import { supportsFolderWrite, writeToFolder, WriteInterruptedError } from '../../output/writeFolder';
-import { writeZips } from '../../output/writeZip';
+import { MAX_PART_BYTES, PHONE_PART_BYTES, writeZips } from '../../output/writeZip';
 import { button, h } from '../dom';
 import { confetti } from '../confetti';
 import { icon } from '../icons';
-import { app, continueSorting, fileMap, go, resetAll } from '../store';
+import { app, continueSorting, fileMap, go, onDiscard, resetAll } from '../store';
 import type { Sorting } from '../../history/history';
 import { recordSaved } from '../saved';
 import { when } from '../when';
+
+/** Download links of the zip files made for this batch; freed when the batch is left. */
+const zipUrls: string[] = [];
+onDiscard(() => { zipUrls.forEach((u) => URL.revokeObjectURL(u)); zipUrls.length = 0; });
+const onPhone = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
 
 export async function stepOpslaan(): Promise<HTMLElement> {
   const entries = app.entries, files = fileMap();
@@ -31,8 +36,10 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const saveInto = async (dir: FileSystemDirectoryHandle, from: HTMLElement) => {
     ctrl = new AbortController(); busy(true); links.replaceChildren();
     try {
-      await writeToFolder(dir, entries, files, { signal: ctrl.signal, onProgress: progress });
-      status.textContent = `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
+      const { written, skipped } = await writeToFolder(dir, entries, files, { signal: ctrl.signal, onProgress: progress });
+      status.textContent = skipped
+        ? `Klaar. ${written} bestanden gekopieerd. ${skipped} stonden er al en zijn overgeslagen. Je originelen zijn niet aangeraakt.`
+        : `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
       confetti(from);
       void recordSaved('map', dir).then(afterSave);
     } catch (e) {
@@ -60,9 +67,9 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const toZip = button('Download als zipbestanden', async () => {
     ctrl = new AbortController(); busy(true); links.replaceChildren();
     try {
-      for await (const z of writeZips(entries, files, progress)) {
+      for await (const z of writeZips(entries, files, progress, onPhone() ? PHONE_PART_BYTES : MAX_PART_BYTES)) {
         ctrl.signal.throwIfAborted();
-        const url = URL.createObjectURL(z.blob);
+        const url = URL.createObjectURL(z.blob); zipUrls.push(url);
         links.append(h('p', {}, h('a', { class: 'dl', href: url, download: z.name }, `Download ${z.name}`)));
       }
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';

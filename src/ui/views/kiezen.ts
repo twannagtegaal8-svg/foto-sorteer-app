@@ -26,6 +26,7 @@ async function readEntry(entry: FileSystemEntry, out: File[]) {
 
 export async function startAnalysis(files: File[]) {
   discardBatch();
+  app.labeler.retry?.(); app.faces.retry?.(); // a model that failed last time gets another chance
   app.ctrl = new AbortController();
   app.skipped.clear();
   app.files = files;
@@ -33,6 +34,7 @@ export async function startAnalysis(files: File[]) {
   try {
     app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory }, {
       signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
+      onStage: (stage) => app.onStage?.(stage),
     });
   } catch (e) {
     const aborted = (e as Error).name === 'AbortError';

@@ -1,4 +1,4 @@
-import { extractFrames } from '../media/frames';
+import { extractFrames, jpegFor, looksHeic, openImage } from '../media/frames';
 
 /** Small preview images for the folder view. Made on demand, a few at a time, and kept until the next batch of files. */
 const THUMB_WIDTH = 360;
@@ -31,10 +31,10 @@ async function make(file: File, kind: 'photo' | 'video'): Promise<string | null>
       if (!frame) return null;
       try { return await toUrl(frame); } finally { frame.close(); }
     }
-    const bitmap = await createImageBitmap(file, { resizeWidth: THUMB_WIDTH, resizeQuality: 'low' });
+    const bitmap = await openImage(file, { resizeWidth: THUMB_WIDTH, resizeQuality: 'low' });
     try { return await toUrl(bitmap); } finally { bitmap.close(); }
   } catch {
-    return null; // e.g. HEIC in a browser that cannot decode it: the folder view shows a placeholder
+    return null; // a file the browser (and the HEIC converter) cannot read: the folder view shows a placeholder
   }
 }
 
@@ -57,7 +57,7 @@ export async function loadThumb(id: string, file: File, kind: 'photo' | 'video')
 /** A tiny one-off preview for the loading animation. The caller revokes the URL; null when the browser cannot decode the file. */
 export async function tinyPreview(file: File, width = 120): Promise<string | null> {
   try {
-    const bitmap = await createImageBitmap(file, { resizeWidth: width, resizeQuality: 'low' });
+    const bitmap = await openImage(file, { resizeWidth: width, resizeQuality: 'low' });
     try {
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
@@ -69,7 +69,7 @@ export async function tinyPreview(file: File, width = 120): Promise<string | nul
 /** A tiny preview as a data URL (it is stored in the history, so it must outlive the page). Null for videos and unreadable files. */
 export async function tinyData(file: File, width = 96): Promise<string | null> {
   try {
-    const bitmap = await createImageBitmap(file, { resizeWidth: width, resizeQuality: 'low' });
+    const bitmap = await openImage(file, { resizeWidth: width, resizeQuality: 'low' });
     try {
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
@@ -82,4 +82,20 @@ export async function tinyData(file: File, width = 96): Promise<string | null> {
 export function clearThumbs() {
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls.length = 0; cache.clear(); ready.clear();
+}
+
+/**
+ * When the browser cannot show a HEIC photo itself, convert it and show that instead. `track` receives the new URL so it can
+ * be freed later; `onFail` is called when the photo cannot be shown at all.
+ */
+export function heicFallback(img: HTMLImageElement, file: File, track: (url: string) => void, onFail?: () => void) {
+  if (!looksHeic(file)) { if (onFail) img.addEventListener('error', onFail, { once: true }); return; }
+  img.addEventListener('error', async () => {
+    try {
+      const url = URL.createObjectURL(await jpegFor(file));
+      track(url);
+      if (onFail) img.addEventListener('error', onFail, { once: true });
+      img.src = url;
+    } catch { onFail?.(); }
+  }, { once: true });
 }

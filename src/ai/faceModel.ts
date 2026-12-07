@@ -8,21 +8,25 @@ export interface FaceDetector {
   isDisabled?(): boolean;
   /** Start loading the models already, e.g. while the person is still picking files. Never throws. */
   warm?(): void;
+  /** Try again after an earlier failure or time-out (called when a new batch starts). */
+  retry?(): void;
 }
 
 const MIN_FACE_PX = 48;
 const MIN_FACE_SCORE = 0.6;
-const MODEL_URL = 'https://vladmandic.github.io/human-models/models/'; // weights only; photos never leave the device
-const LOAD_TIMEOUT_MS = 120_000; // first run downloads the models
+/** The face models are part of this website (public/models/human), so recognition does not depend on anyone else's server. */
+const localModels = () => new URL('models/human/', document.baseURI).href;
+const BACKUP_URL = 'https://vladmandic.github.io/human-models/models/'; // only if our own copy cannot be read; weights only, photos never leave the device
+const LOAD_TIMEOUT_MS = 600_000; // first run downloads the models (a slow phone connection needs time)
 const DETECT_TIMEOUT_MS = 30_000;
 
 type HumanLike = Pick<import('@vladmandic/human').Human, 'detect'>;
 
 async function loadHuman(): Promise<HumanLike> {
   const { Human } = await import('@vladmandic/human');
-  const h = new Human({
+  const make = (modelBasePath: string) => new Human({
     backend: 'webgl',
-    modelBasePath: MODEL_URL,
+    modelBasePath,
     face: {
       enabled: true,
       detector: { rotation: false, maxDetected: 10 },
@@ -31,8 +35,11 @@ async function loadHuman(): Promise<HumanLike> {
     },
     body: { enabled: false }, hand: { enabled: false }, object: { enabled: false }, gesture: { enabled: false },
   });
-  await h.load();
-  return h;
+  let failure: unknown;
+  for (const base of [localModels(), BACKUP_URL]) {
+    try { const h = make(base); await h.load(); return h; } catch (e) { failure = e; }
+  }
+  throw failure;
 }
 
 /**
@@ -44,6 +51,7 @@ export function createFaceDetector(factory: () => Promise<HumanLike> = loadHuman
   let disabled = false;
   return {
     isDisabled: () => disabled,
+    retry() { if (disabled) { disabled = false; human = null; } },
     warm() { if (!disabled) { human ??= factory(); human.catch(() => {}); } },
     async faces(image) {
       if (disabled) return [];

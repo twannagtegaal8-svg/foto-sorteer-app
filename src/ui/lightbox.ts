@@ -1,5 +1,6 @@
 import { h } from './dom';
 import { icon } from './icons';
+import { heicFallback } from './thumbs';
 
 export interface LightboxItem { itemId: string; fileName: string; kind: 'photo' | 'video'; file: File }
 export interface LightboxOptions {
@@ -38,7 +39,9 @@ export function openLightbox(o: LightboxOptions) {
     const media = item.kind === 'video'
       ? h('video', { src: url, controls: '', playsinline: '' })
       : h('img', { src: url, alt: item.fileName });
-    media.addEventListener('error', () => stage.replaceChildren(h('p', { class: 'lb-fail' }, 'Je browser kan dit bestand niet laten zien. Het wordt wel gewoon bewaard.')));
+    const fail = () => stage.replaceChildren(h('p', { class: 'lb-fail' }, 'Je browser kan dit bestand niet laten zien. Het wordt wel gewoon bewaard.'));
+    if (media instanceof HTMLImageElement) heicFallback(media, item.file, (u) => { if (url) URL.revokeObjectURL(url); url = u; }, fail);
+    else media.addEventListener('error', fail);
     stage.replaceChildren(media);
     title.textContent = item.fileName;
     where.textContent = `${index + 1} van ${list.length} in ${o.folderName()}`;

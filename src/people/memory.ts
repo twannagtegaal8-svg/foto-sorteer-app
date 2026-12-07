@@ -1,5 +1,5 @@
 import { createStore, del, entries, set, get, type UseStore } from 'idb-keyval';
-import type { LearnedCategory, PersonRecord, Relation } from '../types';
+import type { Home, LearnedCategory, PersonRecord, Relation } from '../types';
 
 const RELATIONS: Relation[] = ['familie', 'vriend', 'ik', 'nee'];
 /** Fingerprints kept per learned folder: enough to recognise it, few enough to stay fast and small. */
@@ -12,6 +12,10 @@ function isCategory(c: unknown): c is LearnedCategory {
     r.examples.every((e) => Array.isArray(e) && e.every((n) => typeof n === 'number'));
 }
 const bad = () => new Error('Dit is geen geldig geheugenbestand.');
+function isHome(h: unknown): h is Home {
+  const r = h as Home;
+  return !!r && typeof r.name === 'string' && Number.isFinite(r.lat) && Number.isFinite(r.lon);
+}
 
 function isPerson(p: unknown): p is PersonRecord {
   const r = p as PersonRecord;
@@ -24,9 +28,11 @@ function isPerson(p: unknown): p is PersonRecord {
 export class MemoryStore {
   private store: UseStore;
   private cats: UseStore;
+  private settings: UseStore;
   constructor(dbName = 'foto-sorteer-geheugen') {
     this.store = createStore(dbName, 'personen');
     this.cats = createStore(`${dbName}-mappen`, 'mappen'); // a second database: one store per database keeps old data untouched
+    this.settings = createStore(`${dbName}-instellingen`, 'instellingen');
   }
 
   async load(): Promise<PersonRecord[]> {
@@ -59,15 +65,25 @@ export class MemoryStore {
   }
   async removeCategory(name: string): Promise<void> { await del(name, this.cats); }
 
+  /** Where the person lives (chosen once), so trips are found even when a batch holds only holiday photos. */
+  async loadHome(): Promise<Home | null> {
+    const h = await get<Home>('thuis', this.settings);
+    return isHome(h) ? h : null;
+  }
+  async saveHome(home: Home): Promise<void> { await set('thuis', { name: home.name, lat: home.lat, lon: home.lon }, this.settings); }
+  async clearHome(): Promise<void> { await del('thuis', this.settings); }
+
   async exportJson(): Promise<string> {
-    return JSON.stringify({ versie: 2, personen: await this.load(), mappen: await this.loadCategories() });
+    return JSON.stringify({ versie: 3, personen: await this.load(), mappen: await this.loadCategories(), thuis: await this.loadHome() });
   }
   async importJson(json: string): Promise<void> {
-    let data: { personen?: unknown; mappen?: unknown };
+    let data: { personen?: unknown; mappen?: unknown; thuis?: unknown };
     try { data = JSON.parse(json); } catch { throw bad(); }
     if (!data || !Array.isArray(data.personen) || !data.personen.every(isPerson)) throw bad();
     if (data.mappen !== undefined && !(Array.isArray(data.mappen) && data.mappen.every(isCategory))) throw bad();
+    if (data.thuis != null && !isHome(data.thuis)) throw bad();
     for (const p of data.personen as PersonRecord[]) await this.save(p); // validated first: all or nothing
+    if (data.thuis) await this.saveHome(data.thuis as Home);
     for (const c of (data.mappen ?? []) as LearnedCategory[]) await this.addExamples(c.name, c.examples).then(() => this.addCategory(c.name));
   }
 }

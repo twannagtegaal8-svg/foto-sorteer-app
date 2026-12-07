@@ -8,6 +8,8 @@ import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
 import { app, discardBatch, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
+import { homeCard } from './homeCard';
+import { ensurePlaces } from '../../places/lookup';
 
 const PAGE = 120;
 const DRAG = 'application/x-mapjes-ids';
@@ -36,6 +38,7 @@ function topOrder(a: string, b: string): number {
 }
 
 export async function stepControleren(): Promise<HTMLElement> {
+  await ensurePlaces();
   const entries = app.entries;
   const files = fileMap();
   const kind = new Map(app.result!.items.map((i) => [i.id, i.kind]));
@@ -283,7 +286,7 @@ export async function stepControleren(): Promise<HTMLElement> {
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     ...warnings,
-    shotBar, overigBar,
+    homeCard(), shotBar, overigBar,
     h('div', { class: 'fm' }, sidebar,
       h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, undoBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

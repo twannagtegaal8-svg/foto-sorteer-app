@@ -1,0 +1,31 @@
+name: Publiceren (handmatig)
+
+# Wordt alleen gestart als jij het zelf doet: Actions, Publiceren, Run workflow.
+# Er gebeurt dus niets live zonder dat je erom vraagt.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publiceren:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Zet de gebouwde site op de gh-pages-branch (één schone commit, zonder oude versies)
+        working-directory: dist
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publiceren: ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages

@@ -10,6 +10,8 @@ export interface ContentLabeler {
   isDisabled?(): boolean;
   /** Start loading the model already, e.g. while the person is still picking files. Never throws. */
   warm?(): void;
+  /** Try again after an earlier failure or time-out (called when a new batch starts). */
+  retry?(): void;
 }
 
 /** Every description handed to the model, in a fixed order: all labels' prompts, then the catch-alls. */
@@ -67,7 +69,7 @@ export const clipFactory: ClassifierFactory = async (prompts) => {
   return async (image) => (await call({ type: 'score', image }))!;
 };
 
-const LOAD_TIMEOUT_MS = 180_000; // first run downloads the model
+const LOAD_TIMEOUT_MS = 600_000; // first run downloads the model (about 100 MB: a slow phone connection needs time)
 const CLASSIFY_TIMEOUT_MS = 30_000;
 
 /** If the model hangs or fails, labelling is switched off for the rest of the run (files land in Overig). */
@@ -76,6 +78,7 @@ export function createClipLabeler(factory: ClassifierFactory = clipFactory, clas
   let disabled = false;
   return {
     isDisabled: () => disabled,
+    retry() { if (disabled) { disabled = false; scorer = null; } },
     warm() { if (!disabled) { scorer ??= factory(ALL_PROMPTS); scorer.catch(() => {}); } },
     async describe(image) {
       const none: Described = { label: null, embedding: null };

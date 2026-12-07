@@ -1,4 +1,4 @@
-import { CLUSTER_THRESHOLD, clusterFaces, faceSimilarity, matchPerson, nearestPerson, withLook, weightedMean, personSimilarity } from '../../src/people/faces';
+import { CLUSTER_THRESHOLD, clusterFaces, clusterFacesAsync, faceSimilarity, matchPerson, nearestPerson, withLook, weightedMean, personSimilarity } from '../../src/people/faces';
 import type { PersonRecord } from '../../src/types';
 
 /** Real face descriptors have a length of about 12, so small test vectors are scaled up to look like them. */
@@ -70,3 +70,53 @@ test('withLook voegt alleen nieuwe voorkomens toe en houdt er maximaal zes', () 
 test('weightedMean laat grote gezichten zwaarder wegen', () => {
   expect(weightedMean([[0, 0], [10, 10]], [3, 1])).toEqual([2.5, 2.5]);
 });
+
+/** The straightforward version of the grouping (slow, but easy to trust): the fast one must give the same groups. */
+function referenceClusters(embeddings: number[][], threshold = CLUSTER_THRESHOLD): number[][] {
+  interface G { idx: number[]; sum: number[] }
+  const centre = (g: G) => g.sum.map((v) => v / g.idx.length);
+  const groups: G[] = [];
+  embeddings.forEach((e, i) => {
+    let home: G | null = null, best = threshold;
+    for (const g of groups) { const s = faceSimilarity(centre(g), e); if (s >= best) { best = s; home = g; } }
+    if (home) { home.idx.push(i); home.sum = home.sum.map((v, k) => v + e[k]); } else groups.push({ idx: [i], sum: [...e] });
+  });
+  while (groups.length > 1 && groups.length <= 1000) {
+    let a = -1, b = -1, best = threshold;
+    for (let x = 0; x < groups.length; x++) {
+      const cx = centre(groups[x]);
+      for (let y = x + 1; y < groups.length; y++) { const s = faceSimilarity(cx, centre(groups[y])); if (s >= best) { best = s; a = x; b = y; } }
+    }
+    if (a < 0) break;
+    groups[a].idx.push(...groups[b].idx); groups[a].sum = groups[a].sum.map((v, k) => v + groups[b].sum[k]);
+    groups.splice(b, 1);
+  }
+  return groups.map((g) => g.idx);
+}
+
+function randomFaces(people: number, looks: number, dim: number, seed: number): number[][] {
+  let s = seed;
+  const rnd = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296 - 0.5;
+  const centres = Array.from({ length: people }, () => Array.from({ length: dim }, () => rnd() * 1.4));
+  const faces = centres.flatMap((c) => Array.from({ length: looks }, () => c.map((v) => v + rnd() * 0.6)));
+  for (let i = faces.length - 1; i > 0; i--) { const j = Math.floor((rnd() + 0.5) * (i + 1)); [faces[i], faces[j]] = [faces[j], faces[i]]; }
+  return faces;
+}
+
+test.each([[6, 5, 64, 1], [20, 6, 128, 2], [40, 4, 256, 3]])('de snelle groepering geeft dezelfde groepen als de simpele (%i mensen)', (people, looks, dim, seed) => {
+  const faces = randomFaces(people, looks, dim, seed);
+  const norm = (g: number[][]) => g.map((x) => [...x].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]);
+  expect(norm(clusterFaces(faces))).toEqual(norm(referenceClusters(faces)));
+});
+
+test('clusterFacesAsync geeft hetzelfde als clusterFaces', async () => {
+  const faces = randomFaces(10, 5, 64, 9);
+  expect(await clusterFacesAsync(faces)).toEqual(clusterFaces(faces));
+});
+
+test('duizenden gezichten van veel verschillende mensen blijven snel (geen minuten)', () => {
+  const faces = randomFaces(600, 4, 512, 5);
+  const t = performance.now();
+  clusterFaces(faces);
+  expect(performance.now() - t).toBeLessThan(8000);
+}, 20000);

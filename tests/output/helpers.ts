@@ -12,7 +12,7 @@ export class FakeDir {
   async getFileHandle(name: string, o?: { create?: boolean }) {
     let f = this.files.get(name);
     if (!f) { if (!o?.create) throw new DOMException('nf', 'NotFoundError'); f = new FakeFile(); this.files.set(name, f); }
-    return { createWritable: async () => ({
+    return { getFile: async () => new File(f!.data, name), createWritable: async () => ({
       write: async (b: Blob) => { f!.data.push(b); }, close: async () => {},
     }) };
   }

@@ -1,5 +1,4 @@
 import type { Gps, Place } from '../types';
-import raw from './cities.json';
 
 const MAX_KM = 100;
 
@@ -10,9 +9,22 @@ export function distanceKm(a: Gps, b: Gps): number {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-const defaultPlaces: Place[] = (raw as [string, string, string, number, number][]).map(
-  ([name, countryCode, region, lat, lon]) => ({ name, countryCode, region, lat, lon }),
-);
+let defaultPlaces: Place[] | null = null;
+let loading: Promise<Place[]> | null = null;
+
+/**
+ * The list of places (about 1 MB) is only fetched when it is needed, so the first screen opens quickly on a phone.
+ * Call this once before looking places up; until it has finished, lookups find nothing.
+ */
+export function ensurePlaces(): Promise<Place[]> {
+  loading ??= import('./cities.json').then((m) => {
+    defaultPlaces = (m.default as unknown as [string, string, string, number, number][]).map(
+      ([name, countryCode, region, lat, lon]) => ({ name, countryCode, region, lat, lon }),
+    );
+    return defaultPlaces;
+  });
+  return loading;
+}
 
 const cell = (lat: number, lon: number) => `${Math.floor(lat)},${Math.floor(lon)}`;
 const indexCache = new WeakMap<Place[], Map<string, Place[]>>();
@@ -31,7 +43,8 @@ function indexOf(places: Place[]): Map<string, Place[]> {
 }
 
 /** Nearest known place within 100 km, or null (e.g. open sea). */
-export function nearestPlace(gps: Gps, places: Place[] = defaultPlaces): Place | null {
+export function nearestPlace(gps: Gps, places: Place[] | null = defaultPlaces): Place | null {
+  if (!places) return null;
   const idx = indexOf(places);
   const dLat = Math.ceil(MAX_KM / 111);
   const dLon = Math.ceil(MAX_KM / (111 * Math.max(0.05, Math.cos((gps.lat * Math.PI) / 180))));
@@ -45,4 +58,25 @@ export function nearestPlace(gps: Gps, places: Place[] = defaultPlaces): Place |
     }
   }
   return best;
+}
+
+const plain = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Places whose name starts with (first) or contains what was typed. Dutch places come first, then the rest. */
+export function searchPlaces(query: string, limit = 8, places: Place[] | null = defaultPlaces): Place[] {
+  const q = plain(query);
+  if (q.length < 2 || !places) return [];
+  const starts: Place[] = [], inside: Place[] = [];
+  for (const p of places) {
+    const n = plain(p.name);
+    if (n.startsWith(q)) starts.push(p); else if (n.includes(q)) inside.push(p);
+  }
+  const nl = (p: Place) => (p.countryCode === 'NL' ? 0 : 1);
+  return [...starts.sort((a, b) => nl(a) - nl(b)), ...inside.sort((a, b) => nl(a) - nl(b))].slice(0, limit);
+}
+
+/** "Utrecht, Nederland" */
+export function placeLabel(p: Pick<Place, 'name' | 'countryCode'>): string {
+  const country = new Intl.DisplayNames(['nl'], { type: 'region' }).of(p.countryCode) ?? p.countryCode;
+  return `${p.name}, ${country}`;
 }

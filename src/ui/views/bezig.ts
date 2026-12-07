@@ -42,6 +42,7 @@ export async function stepBezig(): Promise<HTMLElement> {
     const left = d > 0 && d < t ? Math.max(1, Math.round((secs / d) * (t - d))) : 0;
     sub.textContent = left ? `Nog ongeveer ${left > 90 ? Math.round(left / 60) + ' minuten' : left + ' seconden'}. Je kunt dit tabblad open laten staan.` : 'Bijna klaar…';
   };
+  app.onStage = () => { count.textContent = 'Gezichten bij elkaar zoeken…'; sub.textContent = 'Dit duurt even bij veel foto’s met mensen erop. Je kunt dit tabblad open laten staan.'; };
   const drips = [h('i', { class: 'drip d1' }), h('i', { class: 'drip d2' }), h('i', { class: 'drip d3' })];
   const loader = h('div', { class: 'loader', 'aria-hidden': 'true' }, ...drips, h('b', { class: 'lf' }));
   fallingPhotos(drips);
