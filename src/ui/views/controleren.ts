@@ -91,9 +91,23 @@ export async function stepControleren(): Promise<HTMLElement> {
     emit();
   };
   const left = liveScreenshots();
+  /** A few small previews, so it is clear which files the question is about. */
+  const shotPreviews = () => {
+    const strip = h('div', { class: 'shot-strip', 'aria-hidden': 'true' });
+    for (const id of left.slice(0, 4)) {
+      const f = files.get(id);
+      if (!f) continue;
+      const box = h('span', { class: 'shot-thumb' });
+      strip.append(box);
+      void loadThumb(id, f, 'photo').then((url) => { if (url) box.append(h('img', { src: url, alt: '', loading: 'lazy' })); else box.classList.add('none'); });
+    }
+    if (left.length > 4) strip.append(h('span', { class: 'shot-more' }, `+${left.length - 4}`));
+    return strip;
+  };
   const shotBar = app.screenshotChoice !== 'keep' && left.length ? h('div', { class: 'suggest shots', role: 'status' }, icon('info'),
     h('p', {}, h('b', {}, left.length === 1 ? 'Dit is 1 screenshot. Wil je hem verwijderen?' : `Dit zijn ${left.length} screenshots. Wil je ze verwijderen?`),
       ' Ze staan in ‘Schermafbeeldingen’. Verwijderen betekent dat ze niet in de nieuwe mappen komen. Je originelen blijven staan.'),
+    shotPreviews(),
     button(left.length === 1 ? 'Verwijder hem' : 'Verwijder ze', () => takeOut(left), 'btn sm danger'),
     button(left.length === 1 ? 'Bewaar hem' : 'Bewaar ze', () => { app.screenshotChoice = 'keep'; emit(); }, 'btn sm')) : null;
   const undoBar = view.undo ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
