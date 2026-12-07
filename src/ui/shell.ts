@@ -11,20 +11,26 @@ import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
 import { contactEnabled, contactTab } from './views/contactTab';
+import { plural } from './words';
 
 type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact'];
-/** The main menu: route, label and what the number behind it counts. */
-const TABS: [Route, string, string?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', 'sorteringen'], ['mensen', 'Mensen', 'personen'], ['info', 'Uitleg']];
+/** The main menu: route, label and what the number behind it counts (one, more). */
+const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', ['sortering', 'sorteringen']], ['mensen', 'Mensen', ['persoon', 'personen']], ['info', 'Uitleg']];
 const route = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'sorteren';
 
 function stepper(): HTMLElement {
   const now = STEPS.findIndex((s) => s.id === app.step);
   const list = h('ol', { class: 'steps', 'aria-label': 'Voortgang' }, ...STEPS.map((s, i) =>
     h('li', { class: i < now ? 'done' : i === now ? 'now' : '', ...(i === now ? { 'aria-current': 'step' } : {}) }, s.label)));
-  // On a phone the row scrolls sideways: bring the current step into view.
-  requestAnimationFrame(() => { const cur = list.querySelector<HTMLElement>('[aria-current]'); if (cur && list.scrollWidth > list.clientWidth) list.scrollLeft = cur.offsetLeft - list.clientWidth / 2 + cur.offsetWidth / 2; });
   return list;
+}
+
+/** On a phone the step bar scrolls sideways: bring the current step into view (only possible once it is on the page). */
+function showCurrentStep(root: HTMLElement) {
+  const list = root.querySelector<HTMLElement>('.steps');
+  const cur = list?.querySelector<HTMLElement>('[aria-current]');
+  if (list && cur && list.scrollWidth > list.clientWidth) list.scrollLeft = cur.offsetLeft - list.clientWidth / 2 + cur.offsetWidth / 2;
 }
 
 export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLElement {
@@ -54,9 +60,28 @@ export function startApp(root: HTMLElement) {
   [tabsNav, ...tabs].forEach((el) => sizes.observe(el));
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
     h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjesmaker'), tabsNav));
-  const foot = h('footer', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.',
-    contactEnabled() ? h('a', { class: 'foot-link', href: '#contact' }, 'Contact') : null);
+  const foot = h('footer', { class: 'foot' }, h('div', { class: 'foot-in' },
+    h('div', {},
+      h('p', { class: 'brand' }, icon('folderFill', 'i', 22), 'Mapjesmaker'),
+      h('p', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.')),
+    h('nav', { 'aria-label': 'Onderaan' },
+      ...[...TABS.map(([id, label]) => [id, label]), ...(contactEnabled() ? [['contact', 'Contact']] : [])].map(([id, label]) => h('a', { href: `#${id}` }, label)))));
+  // A photo dropped next to the drop area would make the browser open it and throw the sorting away.
+  for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => { if ((e as DragEvent).dataTransfer?.types.includes('Files')) e.preventDefault(); });
   mount(root, top, h('div', { class: 'wrap' }, main), foot);
+
+  /** Everything that goes on the page for a route. */
+  async function build(r: Route): Promise<HTMLElement[]> {
+    if (r === 'eerder') return [await eerderTab()];
+    if (r === 'mensen') return [await peopleTab()];
+    if (r === 'info') return [infoTab()];
+    if (r === 'contact') return [contactTab()];
+    // The step bar only helps once there is something to do, so the start page goes without it.
+    const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
+    if (app.step === 'kiezen') return [await stepKiezen(lead)]; // the start page shows these inside its dark top band
+    const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
+    return [...lead, await view()];
+  }
 
   let token = 0;
   let lastScreen = '';
@@ -67,31 +92,22 @@ export function startApp(root: HTMLElement) {
     const earlier = await app.history.list().catch(() => []);
     if (my !== token) return;
     const screen = r === 'sorteren' ? `sorteren:${app.step}` : r;
-    const fresh = screen !== lastScreen;
-    lastScreen = screen;
     const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: people.length };
     TABS.forEach(([id, label, what], i) => {
       if (r === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
       const n = counts[id];
-      tabs[i].replaceChildren(label, ...(n ? [h('span', { class: 'count', 'aria-label': `${n} ${what}` }, String(n))] : []));
+      tabs[i].replaceChildren(label, ...(n && what ? [h('span', { class: 'count', 'aria-label': plural(n, ...what) }, String(n))] : []));
     });
     underline();
+    const nodes = await build(r);
+    if (my !== token) return; // a newer screen was asked for while this one was being built: leave it to that one
+    const fresh = screen !== lastScreen;
+    lastScreen = screen;
     if (!fresh) main.classList.remove('enter'); // a change on the same screen should not replay the entrance
-    if (r === 'eerder') mount(main, await eerderTab());
-    else if (r === 'mensen') mount(main, await peopleTab());
-    else if (r === 'info') mount(main, infoTab());
-    else if (r === 'contact') mount(main, contactTab());
-    else {
-      // The step bar only helps once there is something to do, so the start page goes without it.
-      const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
-      if (app.step === 'kiezen') mount(main, await stepKiezen(lead)); // the start page shows these inside its dark top band
-      else {
-        const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
-        mount(main, ...lead, await view());
-      }
-    }
+    mount(main, ...nodes);
     if (fresh) { window.scrollTo(0, 0); main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
-    if (my === token) document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg', contact: 'Contact' }[r]} · Mapjesmaker`;
+    showCurrentStep(main);
+    document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg', contact: 'Contact' }[r]} · Mapjesmaker`;
   }
   onChange(render);
   window.addEventListener('hashchange', () => { render(); });

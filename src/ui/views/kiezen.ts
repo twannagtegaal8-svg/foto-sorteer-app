@@ -5,6 +5,7 @@ import { icon } from '../icons';
 import { nextQuestion } from '../people';
 import { app, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
 import { when } from '../when';
+import { plural } from '../words';
 import { startScene } from './startScene';
 import { idbCache, trimCache } from '../../pipeline/cache';
 
@@ -62,7 +63,7 @@ function continueBanner(): HTMLElement | null {
   const c = app.continueFrom;
   if (!c) return null;
   return h('div', { class: 'banner info', role: 'status' }, icon('info'),
-    h('p', {}, `Je sorteert erbij in je sortering van ${when(c.savedAt)} (${c.count} bestanden). Foto’s die bij een map daarvan passen, komen er weer in.`),
+    h('p', {}, `Je sorteert erbij in je sortering van ${when(c.savedAt)} (${plural(c.count, 'bestand', 'bestanden')}). Foto’s die bij een map daarvan passen, komen er weer in.`),
     button('Toch los beginnen', () => { app.continueFrom = null; emit(); }, 'btn sm quiet'));
 }
 
@@ -104,7 +105,9 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
         const dir = await (window as never as { showDirectoryPicker(): Promise<FileSystemDirectoryHandle> }).showDirectoryPicker();
         const files: File[] = []; await readDir(dir, files);
         if (files.length) void startAnalysis(files);
-      } catch { /* picker dismissed */ }
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') go('kiezen', { kind: 'error', text: 'Die map kon niet gelezen worden. Staan de bestanden alleen in de cloud, zet ze dan eerst op je computer, of kies de foto’s zelf.' });
+      }
     }, 'btn lg') : null);
 
   // One obvious place to start: a big empty folder you can click anywhere, or drop photos on.
@@ -137,7 +140,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
   // Sorted before? Offer to add the new photos to the latest sorting.
   const latest = app.continueFrom ? null : (await app.history.list().catch(() => []))[0];
   const resume = latest ? h('div', { class: 'suggest resume', role: 'status' }, icon('folderFill'),
-    h('p', {}, h('b', {}, `Je hebt eerder gesorteerd (${when(latest.savedAt)}, ${latest.count} bestanden).`), ' Heb je nieuwe foto’s? Dan komen ze in dezelfde mappen.'),
+    h('p', {}, h('b', {}, `Je hebt eerder gesorteerd (${when(latest.savedAt)}, ${plural(latest.count, 'bestand', 'bestanden')}).`), ' Heb je nieuwe foto’s? Dan komen ze in dezelfde mappen.'),
     button('Erbij sorteren', () => continueSorting(latest), 'btn sm primary'),
     h('a', { class: 'btn sm', href: '#eerder' }, 'Bekijk eerdere')) : null;
   const page = h('div', {}, hero, resume,

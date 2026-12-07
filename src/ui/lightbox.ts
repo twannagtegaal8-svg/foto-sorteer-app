@@ -27,7 +27,7 @@ export function openLightbox(o: LightboxOptions) {
   const status = h('span', { class: 'lb-status muted', role: 'status' });
 
   const clear = () => { if (url) URL.revokeObjectURL(url); url = null; };
-  const close = () => { clear(); dlg.close(); dlg.remove(); document.removeEventListener('keydown', onKey); };
+  const close = () => { clear(); dlg.close(); dlg.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', close); };
 
   function show() {
     const list = o.list();
@@ -92,6 +92,11 @@ export function openLightbox(o: LightboxOptions) {
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   document.addEventListener('keydown', onKey);
+  window.addEventListener('hashchange', close); // the back button must not leave the viewer hanging over another page
+  // On a phone: swipe for the next or previous one.
+  let from: number | null = null;
+  stage.addEventListener('pointerdown', (e) => { from = e.pointerType === 'touch' && !(e.target instanceof HTMLVideoElement) ? e.clientX : null; });
+  stage.addEventListener('pointerup', (e) => { if (from !== null && Math.abs(e.clientX - from) > 50) step(e.clientX < from ? 1 : -1); from = null; });
   document.body.append(dlg);
   dlg.showModal();
   show();

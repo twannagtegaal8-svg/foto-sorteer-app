@@ -35,3 +35,10 @@ test('voortgang loopt tot totaal', async () => {
   await collect(writeZips([entry('a'), entry('b')], new Map([['a', file('a')], ['b', file('b')]]), (d) => seen.push(d)));
   expect(seen.at(-1)).toBe(2);
 });
+test('stoppen werkt ook midden in een zipbestand, niet pas na het hele deel', async () => {
+  const ctrl = new AbortController();
+  const seen: number[] = [];
+  const run = collect(writeZips([entry('a'), entry('b'), entry('c')], new Map([['a', file('a')], ['b', file('b')], ['c', file('c')]]), (d) => { seen.push(d); ctrl.abort(); }, undefined, ctrl.signal));
+  await expect(run).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }) as never);
+  expect(seen).toEqual([1]);
+});

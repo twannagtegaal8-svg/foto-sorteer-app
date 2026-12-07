@@ -8,13 +8,18 @@ import type { Sorting } from '../../history/history';
 import { recordSaved } from '../saved';
 import { when } from '../when';
 import { miniFolder, peeks } from '../miniFolder';
+import { plural } from '../words';
+import type { PlanEntry } from '../../types';
 
 /** Download links of the zip files made for this batch; freed when the batch is left. */
 const zipUrls: string[] = [];
-onDiscard(() => { zipUrls.forEach((u) => URL.revokeObjectURL(u)); zipUrls.length = 0; });
+/** The save screen of the current folders: kept so another tab and back does not lose progress or download links. */
+let shown: { entries: PlanEntry[]; el: HTMLElement } | null = null;
+onDiscard(() => { zipUrls.forEach((u) => URL.revokeObjectURL(u)); zipUrls.length = 0; shown = null; });
 const onPhone = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent);
 
 export async function stepOpslaan(): Promise<HTMLElement> {
+  if (shown && shown.entries === app.entries) return shown.el;
   const entries = app.entries, files = fileMap();
   const status = h('p', { role: 'status', 'aria-live': 'polite' });
   const fill = h('i', {});
@@ -22,7 +27,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const links = h('div', { class: 'links' });
   /** The moment it is done: say what was tidied and let the pictures slide into their folders. */
   const celebrate = () => {
-    title.textContent = `Opgeruimd: ${entries.length} ${entries.length === 1 ? 'bestand' : 'bestanden'} in ${folderCount} ${folderCount === 1 ? 'map' : 'mappen'}.`;
+    title.textContent = `Opgeruimd: ${plural(entries.length, 'bestand', 'bestanden')} in ${plural(folderCount, 'map', 'mappen')}.`;
     title.classList.add('saved');
     overview.classList.add('done');
   };
@@ -37,7 +42,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   stop.hidden = true;
   const buttons: HTMLButtonElement[] = [];
   const busy = (on: boolean) => { bar.hidden = !on; stop.hidden = !on; buttons.forEach((b) => (b.disabled = on)); };
-  const progress = (d: number) => { fill.style.width = `${Math.round((d / entries.length) * 100)}%`; status.textContent = `${d} van ${entries.length} bestanden klaar…`; };
+  const progress = (d: number) => { fill.style.width = `${Math.round((d / entries.length) * 100)}%`; status.textContent = `${d} van ${plural(entries.length, 'bestand', 'bestanden')} klaar…`; };
 
   /** Copy everything into dir (folders that exist already are filled up, nothing is overwritten) and remember it in the history. */
   const saveInto = async (dir: FileSystemDirectoryHandle, from: HTMLElement) => {
@@ -45,8 +50,8 @@ export async function stepOpslaan(): Promise<HTMLElement> {
     try {
       const { written, skipped } = await writeToFolder(dir, entries, files, { signal: ctrl.signal, onProgress: progress });
       status.textContent = skipped
-        ? `Klaar. ${written} bestanden gekopieerd. ${skipped} stonden er al en zijn overgeslagen. Je originelen zijn niet aangeraakt.`
-        : `Klaar. ${entries.length} bestanden staan in de gekozen map. Je originelen zijn niet aangeraakt.`;
+        ? `Klaar. ${plural(written, 'bestand', 'bestanden')} gekopieerd, ${skipped} ${skipped === 1 ? 'stond er al en is' : 'stonden er al en zijn'} overgeslagen. Je originelen zijn niet aangeraakt.`
+        : `Klaar. ${plural(entries.length, 'bestand staat', 'bestanden staan')} in de gekozen map. Je originelen zijn niet aangeraakt.`;
       celebrate();
       confetti(from);
       void recordSaved('map', dir).then(afterSave);
@@ -75,7 +80,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   const toZip = button('Download als zipbestanden', async () => {
     ctrl = new AbortController(); busy(true); links.replaceChildren();
     try {
-      for await (const z of writeZips(entries, files, progress, onPhone() ? PHONE_PART_BYTES : MAX_PART_BYTES)) {
+      for await (const z of writeZips(entries, files, progress, onPhone() ? PHONE_PART_BYTES : MAX_PART_BYTES, ctrl.signal)) {
         ctrl.signal.throwIfAborted();
         const url = URL.createObjectURL(z.blob); zipUrls.push(url);
         links.append(h('p', {}, h('a', { class: 'dl', href: url, download: z.name }, `Download ${z.name}`)));
@@ -88,7 +93,10 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
-  buttons.push(...(sameFolder ? [sameFolder] : []), toFolder, toZip);
+  // Leaving or starting over halfway through a save would cut it off, so those wait too.
+  const back = button('Terug naar controleren', () => go('controleren'), 'btn');
+  const anew = button('Nieuwe foto’s sorteren', resetAll, 'btn quiet');
+  buttons.push(...(sameFolder ? [sameFolder] : []), toFolder, toZip, back, anew);
 
   const tree = new Map<string, Map<string, string[]>>();
   for (const e of entries) {
@@ -105,13 +113,13 @@ export async function stepOpslaan(): Promise<HTMLElement> {
           h('b', {}, sub), h('span', { class: 'muted' }, `${ids.length} ${ids.length === 1 ? 'bestand' : 'bestanden'}`)))))));
   const title = h('h1', {}, 'Bewaar je mapjes');
 
-  return h('div', {},
-    title,
-    h('p', { class: 'muted' }, `Mapjesmaker kopieert ${entries.length} bestanden naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.${app.removed.size ? ` ${app.removed.size === 1 ? '1 bestand dat je hebt verwijderd wordt' : `${app.removed.size} bestanden die je hebt verwijderd worden`} niet meegenomen.` : ''}`),
+  const card = h('div', { class: 'card' },
+    h('p', {}, `Mapjesmaker kopieert ${plural(entries.length, 'bestand', 'bestanden')} naar nieuwe mappen. Je originelen blijven staan waar ze staan, er wordt niets overschreven.${app.removed.size ? ` ${app.removed.size === 1 ? '1 bestand dat je hebt verwijderd wordt' : `${app.removed.size} bestanden die je hebt verwijderd worden`} niet meegenomen.` : ''}`),
     app.continueFrom ? h('p', { class: 'muted' }, `Dit wordt toegevoegd aan je sortering van ${when(app.continueFrom.savedAt)}. Mappen die er al zijn worden aangevuld, niets wordt overschreven.`) : null,
     h('div', { class: 'row' }, ...(sameFolder ? [sameFolder] : []), ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,
-    bar, status, links,
-    overview,
-    h('div', { class: 'row' }, button('Terug naar controleren', () => go('controleren'), 'btn'), button('Nieuwe foto’s sorteren', resetAll, 'btn quiet')));
+    bar, status, links);
+  const el = h('div', { class: 'page' }, title, card, overview, h('div', { class: 'row' }, back, anew));
+  shown = { entries: app.entries, el };
+  return el;
 }

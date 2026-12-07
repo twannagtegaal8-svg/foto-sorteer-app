@@ -4,7 +4,8 @@ import { answerGroup, answerMany, groupPeers, nextQuestion } from '../people';
 import { app, fileMap, go, rebuildEntries } from '../store';
 import { heicFallback } from '../thumbs';
 import type { Relation } from '../../types';
-import type { FaceGroup } from '../../pipeline/analyze';
+import { kindOf, type FaceGroup } from '../../pipeline/analyze';
+import { plural } from '../words';
 
 async function finish() {
   await rebuildEntries();
@@ -24,7 +25,7 @@ export async function stepMensen(): Promise<HTMLElement> {
 
   const files = fileMap();
   const urls: string[] = [];
-  const samples = group.itemIds.map((id) => files.get(id)!).filter((f) => f.type.startsWith('image/')).slice(0, 4).map((f) => {
+  const samples = group.itemIds.map((id) => files.get(id)!).filter((f) => kindOf(f) === 'photo').slice(0, 4).map((f) => {
     const u = URL.createObjectURL(f); urls.push(u);
     const img = h('img', { src: u, alt: '', loading: 'lazy' });
     heicFallback(img, f, (x) => urls.push(x));
@@ -39,12 +40,12 @@ export async function stepMensen(): Promise<HTMLElement> {
     await answerMany([group, ...peers], r, app.memory); urls.forEach(URL.revokeObjectURL); go('mensen');
   };
 
-  return h('div', {},
-    h('h2', {}, 'Wie is dit?'),
+  return h('div', { class: 'page' },
+    h('h1', {}, 'Wie is dit?'),
     h('p', { class: 'muted' }, `Persoon ${answered + 1} van ${total}. Mapjesmaker legt de foto’s van familie en vrienden bij elkaar.`),
     h('div', { class: 'who' }, face,
       h('div', {},
-        h('p', {}, h('b', {}, `Dit gezicht komt voor in ${group.itemIds.length} ${group.itemIds.length === 1 ? 'bestand' : 'bestanden'}.`), ' Is dit familie, een vriend, of ben jij dit?'),
+        h('p', {}, h('b', {}, `Dit gezicht komt voor in ${plural(group.itemIds.length, 'bestand', 'bestanden')}.`), ' Is dit familie, een vriend, of ben jij dit?'),
         samples.length ? h('div', { class: 'strip', 'aria-label': 'Voorbeelden' }, ...samples) : null)),
     h('div', { class: 'choices' },
       button('Ja, familie', answer('familie'), 'btn primary'),
@@ -54,7 +55,7 @@ export async function stepMensen(): Promise<HTMLElement> {
       button('Weet ik niet, sla over', () => { app.skipped.add(group); urls.forEach(URL.revokeObjectURL); go('mensen'); }, 'btn')),
     peers.length
       ? h('div', { class: 'choices' },
-        h('p', { class: 'muted', style: 'width:100%;margin:.2rem 0' }, `Groepsfoto: er staan nog ${peers.length} andere mensen op, die je nog niet kent.`),
+        h('p', { class: 'muted', style: 'width:100%;margin:.2rem 0' }, peers.length === 1 ? 'Groepsfoto: er staat nog 1 andere persoon op die je nog niet kent.' : `Groepsfoto: er staan nog ${peers.length} andere mensen op die je nog niet kent.`),
         button(`Iedereen op deze foto is familie (${peers.length + 1})`, everyone('familie'), 'btn'),
         button(`Iedereen op deze foto is vriend (${peers.length + 1})`, everyone('vriend'), 'btn'))
       : null,

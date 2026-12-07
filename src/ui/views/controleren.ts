@@ -11,10 +11,10 @@ import { loadThumb, thumbNow } from '../thumbs';
 import { homeCard } from './homeCard';
 import { miniFolder, peeks } from '../miniFolder';
 import { ensurePlaces } from '../../places/lookup';
+import { plural as count } from '../words';
 
 const PAGE = 120;
 const DRAG = 'application/x-mapjes-ids';
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
@@ -25,7 +25,7 @@ onDiscard(() => { view.visible = []; view.anchor = null; view.undo = null; view.
 document.addEventListener('keydown', (ev) => {
   if (app.step !== 'controleren' || !app.result || (location.hash && location.hash !== '#sorteren')) return;
   const t = ev.target instanceof Element ? ev.target : null;
-  if (t?.closest('input[type=text], textarea, select') || document.querySelector('dialog.lightbox[open]')) return;
+  if (t?.closest('input:not([type=checkbox]), textarea, select') || document.querySelector('dialog.lightbox[open]')) return;
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'a' && view.visible.length) {
     ev.preventDefault(); view.visible.forEach((id) => view.selected.add(id)); emit();
   } else if (ev.key === 'Escape' && view.selected.size) { view.selected.clear(); emit(); }
@@ -40,6 +40,9 @@ function topOrder(a: string, b: string): number {
 
 export async function stepControleren(): Promise<HTMLElement> {
   await ensurePlaces();
+  // Redrawing must not jump the folder list back to the start: note where it was.
+  const before = document.querySelector('.fm-side');
+  const scrolled = before ? { top: before.scrollTop, left: before.scrollLeft } : null;
   const entries = app.entries;
   const files = fileMap();
   const kind = new Map(app.result!.items.map((i) => [i.id, i.kind]));
@@ -140,6 +143,8 @@ export async function stepControleren(): Promise<HTMLElement> {
         });
         return h('li', {}, b);
       })))));
+
+  if (scrolled) requestAnimationFrame(() => { sidebar.scrollTop = scrolled.top; sidebar.scrollLeft = scrolled.left; });
 
   // ---- folder header: path, rename, select all
   const rename = h('form', { class: 'rename', hidden: view.renaming ? undefined : '' });
@@ -293,10 +298,10 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('div', { class: 'review-top' },
       h('div', {},
         h('h1', {}, 'Controleer de mappen'),
-        h('p', { class: 'muted' }, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. `,
-          h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien of sleep foto’s naar een map links. Selecteren kan met de hokjes: houd Shift ingedrukt voor een reeks, of druk op Ctrl+A voor alles in de map. '),
-          h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes selecteer je foto’s en verplaats je ze naar een andere map. '),
-          'Er verandert nog niets op je schijf.')),
+        h('p', {}, `${count(photos, 'foto', 'foto’s')} en ${count(videos, 'video', 'video’s')} in ${count(folderCount, 'map', 'mappen')}. Er verandert nog niets op je schijf.`),
+        h('p', { class: 'muted hint' },
+          h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Shift selecteert een reeks, Ctrl+A alles in de map.'),
+          h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes verplaats je foto’s naar een andere map.'))),
       h('div', { class: 'row tight actions' },
         button('Opnieuw beginnen', () => {
           if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;

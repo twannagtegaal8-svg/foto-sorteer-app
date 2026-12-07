@@ -8,7 +8,7 @@ export const PHONE_PART_BYTES = 200 * 1024 * 1024;
 /** One zip per top-level folder (split into "deel N" past the size limit). Media is stored, not recompressed. */
 export async function* writeZips(
   entries: PlanEntry[], files: Map<string, File>,
-  onProgress?: (done: number, total: number) => void, maxPartBytes = MAX_PART_BYTES,
+  onProgress?: (done: number, total: number) => void, maxPartBytes = MAX_PART_BYTES, signal?: AbortSignal,
 ): AsyncGenerator<{ name: string; blob: Blob }> {
   const byTop = new Map<string, PlanEntry[]>();
   for (const e of entries) (byTop.get(e.dirs[0]) ?? byTop.set(e.dirs[0], []).get(e.dirs[0])!).push(e);
@@ -28,6 +28,7 @@ export async function* writeZips(
     };
     let count = 0;
     for (const e of group) {
+      signal?.throwIfAborted();
       const src = files.get(e.itemId);
       if (!src) throw new Error(`Bronbestand ontbreekt: ${e.fileName}`);
       if (count > 0 && size + src.size > maxPartBytes) { yield finish(); zip = newZip(); count = 0; }
