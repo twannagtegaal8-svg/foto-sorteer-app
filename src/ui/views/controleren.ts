@@ -1,4 +1,5 @@
 import type { PlanEntry } from '../../types';
+import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
 import { icon } from '../icons';
@@ -109,10 +110,10 @@ export async function stepControleren(): Promise<HTMLElement> {
     return strip;
   };
   const shotBar = app.screenshotChoice !== 'keep' && left.length ? h('div', { class: 'suggest shots', role: 'status' }, icon('info'),
-    h('p', {}, h('b', {}, left.length === 1 ? 'Dit is 1 screenshot. Wil je hem verwijderen?' : `Dit zijn ${left.length} screenshots. Wil je ze verwijderen?`),
-      ' Ze staan in ‘Schermafbeeldingen’. Verwijderen betekent dat ze niet in de nieuwe mappen komen. Je originelen blijven staan.'),
+    h('p', {}, h('b', {}, left.length === 1 ? 'Dit is 1 screenshot. Wil je hem weglaten?' : `Dit zijn ${left.length} screenshots. Wil je ze weglaten?`),
+      ' Ze staan in ‘Schermafbeeldingen’. Weglaten betekent dat ze niet in de nieuwe mappen komen. Je originelen blijven staan.'),
     shotPreviews(),
-    button(left.length === 1 ? 'Verwijder hem' : 'Verwijder ze', () => takeOut(left), 'btn sm danger'),
+    button(left.length === 1 ? 'Laat hem weg' : 'Laat ze weg', () => takeOut(left), 'btn sm danger'),
     button(left.length === 1 ? 'Bewaar hem' : 'Bewaar ze', () => { app.screenshotChoice = 'keep'; emit(); }, 'btn sm')) : null;
   const undoBar = view.undo ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
     h('p', {}, h('b', {}, view.undo.length === 1 ? '1 bestand uit de sortering gehaald.' : `${view.undo.length} bestanden uit de sortering gehaald.`),
@@ -187,7 +188,7 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('b', {}, count(view.selected.size, 'bestand geselecteerd', 'bestanden geselecteerd')),
     moveInput, h('datalist', { id: 'cats' }, ...allCats.map((c) => h('option', { value: c }))),
     h('button', { class: 'btn sm primary', type: 'submit' }, 'Verplaats'),
-    button('Verwijderen', () => takeOut([...view.selected]), 'btn sm danger'));
+    button('Niet meenemen', () => takeOut([...view.selected]), 'btn sm danger'));
   moveBar.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = moveInput.value.trim();
@@ -304,8 +305,8 @@ export async function stepControleren(): Promise<HTMLElement> {
           h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Shift selecteert een reeks, Ctrl+A alles in de map.'),
           h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes verplaats je foto’s naar een andere map.'))),
       h('div', { class: 'row tight actions' },
-        button('Opnieuw beginnen', () => {
-          if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;
+        button('Opnieuw beginnen', async () => {
+          if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
           discardBatch(); app.result = null; go('kiezen');
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),

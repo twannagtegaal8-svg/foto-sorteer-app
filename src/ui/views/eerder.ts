@@ -2,6 +2,7 @@ import type { Sorting } from '../../history/history';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { folderWith } from '../miniFolder';
+import { askConfirm } from '../confirm';
 import { continueFromEarlier } from '../discard';
 import { app, emit } from '../store';
 import { when } from '../when';
@@ -19,7 +20,7 @@ function card(s: Sorting): HTMLElement {
 
   const addTo = button('Nieuwe foto’s hierbij sorteren', () => { void continueFromEarlier(s); }, 'btn primary');
   const forget = button('Verwijder uit geschiedenis', async () => {
-    if (!confirm('Alleen deze regel in de geschiedenis verdwijnt. Je foto’s en mappen op je computer blijven gewoon staan. Doorgaan?')) return;
+    if (!(await askConfirm({ title: 'Uit de geschiedenis halen?', text: 'Alleen deze regel in de geschiedenis verdwijnt. Je foto’s en mappen op je computer blijven gewoon staan.', cancel: 'Annuleren', ok: 'Uit geschiedenis halen' }))) return;
     await app.history.remove(s.id);
     if (app.continueFrom?.id === s.id) app.continueFrom = null;
     emit();

@@ -11,13 +11,11 @@ const { continueFromEarlier } = await import('../../src/ui/discard');
 const earlier = { id: 's1', savedAt: 1, mode: 'zip', count: 3, folders: [] } as unknown as Sorting;
 const oldResult = () => ({ items: [], entries: [] }) as never;
 
-beforeEach(() => { resetAll(); ask.mockReset(); location.hash = ''; vi.stubGlobal('confirm', vi.fn(() => true)); });
-afterEach(() => { vi.unstubAllGlobals(); });
+beforeEach(() => { resetAll(); ask.mockReset(); location.hash = ''; });
 
 test('zonder lopende analyse en zonder onbewaard werk gebeurt er geen vraag', async () => {
   await continueFromEarlier(earlier);
   expect(ask).not.toHaveBeenCalled();
-  expect(confirm).not.toHaveBeenCalled();
   expect(app.continueFrom).toBe(earlier);
   expect(location.hash).toBe('#sorteren');
 });
@@ -57,21 +55,23 @@ test('Doorgaan breekt de analyse af en laat geen controller of oude bestanden ac
 });
 test('is de analyse klaar terwijl het venster openstaat, dan wordt het onbewaarde resultaat niet zonder vraag weggegooid', async () => {
   const run = beginRun();
-  ask.mockImplementation(async () => { run.finish(); app.result = oldResult(); return true; }); // finished while the person was reading
-  vi.stubGlobal('confirm', vi.fn(() => false));
+  // “abort and continue” is answered just as the analysis finishes; the follow-up question about the unsaved result gets a no
+  ask.mockImplementationOnce(async () => { run.finish(); app.result = oldResult(); return true; });
+  ask.mockResolvedValueOnce(false);
   await continueFromEarlier(earlier);
-  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(ask).toHaveBeenCalledTimes(2);
+  expect(ask.mock.calls[1][0].title).toBe('Sortering sluiten?');
   expect(app.result).not.toBeNull(); // the person said no to losing it
   expect(app.continueFrom).toBeNull();
 });
 test('bestaand gedrag: onbewaard resultaat zonder analyse vraagt nog steeds om bevestiging', async () => {
   app.result = oldResult();
-  vi.stubGlobal('confirm', vi.fn(() => false));
+  ask.mockResolvedValueOnce(false);
   await continueFromEarlier(earlier);
-  expect(ask).not.toHaveBeenCalled();
-  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(ask.mock.calls[0][0].title).toBe('Sortering sluiten?');
   expect(app.continueFrom).toBeNull();
-  vi.stubGlobal('confirm', vi.fn(() => true));
+  ask.mockResolvedValueOnce(true);
   await continueFromEarlier(earlier);
   expect(app.continueFrom).toBe(earlier);
   expect(app.result).toBeNull();
