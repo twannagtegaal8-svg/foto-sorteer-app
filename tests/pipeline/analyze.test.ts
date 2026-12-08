@@ -63,6 +63,13 @@ test('datum valt terug op bestandsdatum; EXIF wint', async () => {
   const r = await analyzeAll([withExif, plain], { labeler, faces: noFaces, memory: mem(), decode: async () => bmp }, {});
   expect(r.items[0].takenAt?.getFullYear()).toBe(2020);
   expect(r.items[1].takenAt?.getFullYear()).toBe(2019);
+  expect(r.warnings.dateFromFile).toBe(1); // only the photo without a taken date is counted, so the person can be told
+});
+test('een datum in de bestandsnaam is geen gok en wordt niet als “zonder opnamedatum” geteld', async () => {
+  const named = new File([plainJpeg()], 'IMG_20190615_101010.jpg', { type: 'image/jpeg', lastModified: Date.UTC(2024, 0, 1) });
+  const r = await analyzeAll([named], { labeler, faces: noFaces, memory: mem(), decode: async () => bmp }, {});
+  expect(r.items[0].takenAt?.getFullYear()).toBe(2019);
+  expect(r.warnings.dateFromFile).toBe(0);
 });
 
 test('buildPlanInputs: familie wint van nee, onbeantwoorde groepen tellen niet', async () => {
@@ -128,7 +135,7 @@ test('waarschuwingen: niet-decodeerbare bestanden en uitgeschakelde herkenning',
   const facesOff: FaceDetector = { faces: async () => [], isDisabled: () => true };
   const decode = async (f: File) => (f.name.endsWith('heic') ? null : bmp);
   const r = await analyzeAll([file('a.heic', 'image/heic'), file('b.jpg')], { labeler: off, faces: facesOff, memory: mem(), decode }, {});
-  expect(r.warnings).toEqual({ undecodable: 1, contentOff: true, facesOff: true });
+  expect(r.warnings).toEqual({ undecodable: 1, contentOff: true, facesOff: true, dateFromFile: 2 });
 });
 
 test('geleerde mappen gaan voor op de ingebouwde onderwerpen, en vingerafdrukken worden bewaard', async () => {

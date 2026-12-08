@@ -16,7 +16,8 @@ import type { Gps, MediaItem, MediaKind, PersonRecord, PlanInput, Relation, Trip
 
 /** `size` is the biggest face's width as a fraction of its image width (used to ask about prominent people first). */
 export interface FaceGroup { embedding: number[]; itemIds: string[]; known: PersonRecord | null; thumb: string | null; size?: number }
-export interface Warnings { undecodable: number; contentOff: boolean; facesOff: boolean }
+/** `dateFromFile`: files with no taken date and none in their name; they are filed under the date the file was last changed, which can be a copy date. */
+export interface Warnings { undecodable: number; contentOff: boolean; facesOff: boolean; dateFromFile: number }
 export interface AnalysisResult {
   items: MediaItem[]; trips: Trip[]; contentLabels: Map<string, string | null>; faceGroups: FaceGroup[]; warnings: Warnings;
   /** Image fingerprints per item, used to learn folders and to find look-alikes while reviewing. */
@@ -76,7 +77,7 @@ async function describeItem(bitmaps: ImageBitmap[], labeler: ContentLabeler): Pr
 const mean = (vs: number[][]) => vs[0].map((_, i) => vs.reduce((s, v) => s + v[i], 0) / vs.length);
 interface FaceHit { embedding: number[]; itemId: string; box: Box | null; rel: number; thumb: string | null; file: File | null; width: number }
 /** `seen` is null for a file that was recognised as a screenshot by its name alone. */
-interface Looked { item: MediaItem; shot: boolean; seen: Seen | null; hits: FaceHit[] }
+interface Looked { item: MediaItem; shot: boolean; seen: Seen | null; hits: FaceHit[]; dateFromFile: boolean }
 
 export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise<AnalysisResult> {
   const { labeler, faces, memory } = deps;
@@ -92,19 +93,21 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const screenshots = new Set<string>();
   const learned = (await memory.loadCategories()).filter((c) => c.examples.length);
   const faceHits: FaceHit[] = [];
-  let undecodable = 0;
+  let undecodable = 0, datesFromFile = 0;
 
   /** Everything that can be found out about one file on its own, so several files can be looked at side by side. */
   const look = async (file: File, index: number): Promise<Looked> => {
     const kind = kindOf(file)!;
     const meta = kind === 'photo' ? await readPhotoMetadata(file) : await readVideoMetadata(file);
     const fileDate = file.lastModified > 0 ? new Date(file.lastModified) : null;
+    const known = meta.takenAt ?? dateFromName(file.name);
+    const dateFromFile = !known && !!fileDate;
     const item: MediaItem = {
-      id: `m${index}`, kind, name: file.name, file, takenAt: meta.takenAt ?? dateFromName(file.name) ?? fileDate, gps: meta.gps,
+      id: `m${index}`, kind, name: file.name, file, takenAt: known ?? fileDate, gps: meta.gps,
     };
 
     // A file name that says "screenshot" settles it at once: no need to decode it, look at it or search it for faces.
-    if (isScreenshot({ name: file.name, label: null })) return { item, shot: true, seen: null, hits: [] };
+    if (isScreenshot({ name: file.name, label: null })) return { item, shot: true, seen: null, hits: [], dateFromFile };
 
     // The same photo looked at before (a restart, or the same photos again): reuse what was found.
     const key = kind === 'photo' && deps.cache ? cacheKey(file) : null;
@@ -141,12 +144,13 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
       // Only keep results from a model that actually worked: a failed model gives empty ones that would stick.
       if (key && !labeler.isDisabled?.() && !faces.isDisabled?.()) deps.cache!.set(key, seen);
     }
-    return { item, shot, seen, hits };
+    return { item, shot, seen, hits, dateFromFile };
   };
 
   /** Adds one file to the result. Always called in the order the files came in. */
-  const add = ({ item, shot, seen, hits }: Looked) => {
+  const add = ({ item, shot, seen, hits, dateFromFile }: Looked) => {
     items.push(item);
+    if (dateFromFile) datesFromFile++;
     if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
     if (!seen) { contentLabels.set(item.id, SCREENSHOT_LABEL); return; }
     if (seen.undecodable) undecodable++;
@@ -211,7 +215,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const home = saved ?? estimateHome(items);
   return {
     items, trips: detectTrips(items, home), home, homeKnown: !!saved, contentLabels, faceGroups, embeddings, screenshots,
-    warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.() },
+    warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.(), dateFromFile: datesFromFile },
   };
 }
 

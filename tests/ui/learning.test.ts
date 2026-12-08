@@ -13,7 +13,7 @@ function setup(embeds: Record<string, number[]>, labels: Record<string, string |
   const ids = Object.keys(embeds);
   const result: AnalysisResult = {
     items: ids.map(item), trips: [], contentLabels: new Map(Object.entries(labels)), faceGroups: [],
-    warnings: { undecodable: 0, contentOff: false, facesOff: false }, embeddings: new Map(Object.entries(embeds)), screenshots: new Set(),
+    warnings: { undecodable: 0, contentOff: false, facesOff: false, dateFromFile: 0 }, embeddings: new Map(Object.entries(embeds)), screenshots: new Set(),
     home: null, homeKnown: false,
   };
   app.memory = new MemoryStore(`t-${Math.random()}`);

@@ -34,27 +34,42 @@ export async function decodeImage(file: File, create: Create = openImage): Promi
   }
 }
 
-/** Still frames evenly spread over a video; empty list when the video cannot be read. */
-export async function extractFrames(file: File, count = 3): Promise<ImageBitmap[]> {
+/** How long a video may take to open or to jump to a moment before it is given up on. */
+const VIDEO_WAIT_MS = 15_000;
+
+/** Resolves when `wait` calls its callback; rejects after `ms` so a video that never answers cannot stall the whole batch. */
+function within(ms: number, wait: (done: () => void, fail: () => void) => void): Promise<void> {
+  return new Promise<void>((res, rej) => {
+    const timer = setTimeout(() => rej(new Error('video time-out')), ms);
+    wait(() => { clearTimeout(timer); res(); }, () => { clearTimeout(timer); rej(new Error('video')); });
+  });
+}
+
+/**
+ * Still frames evenly spread over a video; empty list when the video cannot be read. A video that stops answering gives
+ * the frames that were ready by then (or none) instead of holding up the batch.
+ */
+export async function extractFrames(file: File, count = 3, waitMs = VIDEO_WAIT_MS): Promise<ImageBitmap[]> {
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true; video.preload = 'auto'; video.src = url;
+  const frames: ImageBitmap[] = [];
   try {
-    await new Promise<void>((res, rej) => { video.onloadeddata = () => res(); video.onerror = () => rej(new Error('video')); });
-    const frames: ImageBitmap[] = [];
+    await within(waitMs, (done, fail) => { video.onloadeddata = done; video.onerror = fail; });
     const scale = Math.min(1, MAX_WIDTH / (video.videoWidth || MAX_WIDTH));
     const canvas = new OffscreenCanvas(Math.round(video.videoWidth * scale), Math.round(video.videoHeight * scale));
     const ctx = canvas.getContext('2d')!;
     for (let i = 0; i < count; i++) {
       video.currentTime = (video.duration * (i + 1)) / (count + 1);
-      await new Promise<void>((res) => { video.onseeked = () => res(); });
+      await within(waitMs, (done) => { video.onseeked = done; });
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       frames.push(await createImageBitmap(canvas));
     }
     return frames;
   } catch {
-    return [];
+    return frames; // what was ready: nothing when the video never opened
   } finally {
+    video.onloadeddata = video.onerror = video.onseeked = null;
     URL.revokeObjectURL(url);
     video.removeAttribute('src');
   }
