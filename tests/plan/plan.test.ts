@@ -23,7 +23,9 @@ test('reis wint van familie, familie van vrienden, vrienden van inhoud', () => {
   expect(buildPlan([input({ tripLabel: 'Vakantie Spanje', relation: 'familie' })])[0].dirs[1]).toBe("Foto's Vakantie Spanje");
   expect(buildPlan([input({ relation: 'familie', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Familie");
   expect(buildPlan([input({ relation: 'vriend', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Vrienden");
-  expect(buildPlan([input({ relation: 'nee', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Strand");
+  // “geen familie” decides nothing: the photo is sorted by subject exactly like a photo without a person
+  expect(buildPlan([input({ relation: 'nee', contentLabel: 'Strand' })])[0].dirs[1])
+    .toBe(buildPlan([input({ contentLabel: 'Strand' })])[0].dirs[1]);
 });
 test('foto van jezelf komt in de map Ik, tenzij er een reis of familie bij staat', () => {
   expect(buildPlan([input({ relation: 'ik', contentLabel: 'Strand' })])[0].dirs[1]).toBe("Foto's Ik");
@@ -114,4 +116,15 @@ test('mappen uit een eerdere sortering blijven bestaan, ook met weinig nieuwe fo
   expect(new Set(without.map((e) => e.dirs[1]))).not.toContain("Foto's Katten");
   const known = new Set(["Foto's 2026/Foto's Katten"]);
   expect(new Set(buildPlan(inputs, { known }).map((e) => e.dirs[1]))).toContain("Foto's Katten");
+});
+test('foto’s met een persoon die als “geen familie” is gemarkeerd volgen dezelfde mapregels als foto’s zonder persoon', () => {
+  const firsts = [...new Map(LABELS.map((l) => [l.group, l.nl]))].slice(0, 14).map(([, nl]) => nl);
+  const folders = (relation: 'nee' | null) =>
+    new Set(buildPlan(firsts.flatMap((l, k) => many(l, 5 + k).map((i) => ({ ...i, relation })))).map((e) => e.dirs[1]));
+  expect(folders('nee')).toEqual(folders(null));
+  expect(folders('nee').size).toBeLessThanOrEqual(10);
+});
+test('één foto met “geen familie” krijgt geen eigen map als het onderwerp te klein is', () => {
+  const es = buildPlan([...many('Honden', 30), input({ relation: 'nee', contentLabel: 'Katten' })]);
+  expect(es.at(-1)!.dirs[1]).not.toBe("Foto's Katten");
 });

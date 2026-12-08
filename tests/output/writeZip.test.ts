@@ -42,3 +42,14 @@ test('stoppen werkt ook midden in een zipbestand, niet pas na het hele deel', as
   await expect(run).rejects.toThrow(expect.objectContaining({ name: 'AbortError' }) as never);
   expect(seen).toEqual([1]);
 });
+test.each([0, -1, 315532799000, 4102444800000])('bestand met ongeldige wijzigingsdatum (%s) wordt toch gezipt', async (lastModified) => {
+  const f = new File([new Uint8Array(5).fill(1)], 'a.jpg', { lastModified });
+  const [z] = await collect(writeZips([entry('a')], new Map([['a', f]])));
+  expect(await names(z.blob)).toEqual(["Foto's 2026/Foto's Familie/a.jpg"]);
+});
+test('bestand met geldige wijzigingsdatum behoudt zijn jaar in de zip', async () => {
+  const f = new File([new Uint8Array(5)], 'a.jpg', { lastModified: new Date(2020, 5, 15, 12, 0, 0).getTime() });
+  const [z] = await collect(writeZips([entry('a')], new Map([['a', f]])));
+  const head = new DataView(await z.blob.arrayBuffer());
+  expect(((head.getUint16(12, true) >> 9) & 127) + 1980).toBe(2020); // DOS date of the first local file header
+});

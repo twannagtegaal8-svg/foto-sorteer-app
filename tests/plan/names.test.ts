@@ -22,3 +22,6 @@ test('uniqueName voegt (2) toe vóór de extensie, hoofdletterongevoelig', () =>
 test('sanitizeName vermijdt gereserveerde Windows-namen', () => {
   expect(sanitizeName('CON')).toBe('CON_');
 });
+test('sanitizeName verwijdert backslashes zodat er geen extra map ontstaat', () => {
+  expect(sanitizeName('Vakantie\\Spanje')).toBe('VakantieSpanje');
+});

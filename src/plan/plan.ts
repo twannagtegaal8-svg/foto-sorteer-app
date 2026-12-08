@@ -12,7 +12,8 @@ const MIN_GROUP = 2;
 const TINY = 6;
 
 const yearOf = (i: PlanInput) => (i.item.takenAt ? String(i.item.takenAt.getFullYear()) : 'Onbekend jaar');
-const hasOwnFolder = (i: PlanInput) => !i.tripLabel && !i.relation;
+/** A trip or a family/friend/me relation decides the folder. "nee" (not family) means the photo is sorted by subject like any other. */
+const hasOwnFolder = (i: PlanInput) => !i.tripLabel && (!i.relation || i.relation === 'nee');
 /** Names Mapjesmaker or the person chose themselves, which never get merged away. */
 const fixedName = (label: string) => label === SCREENSHOT_LABEL || !groupOf(label);
 

@@ -5,6 +5,10 @@ export const MAX_PART_BYTES = 500 * 1024 * 1024;
 /** A phone has far less room: smaller zip files, so the browser does not run out of memory. */
 export const PHONE_PART_BYTES = 200 * 1024 * 1024;
 
+/** Zip only stores dates from 1980 to 2099; a file without a real date gets the current time instead of failing the whole export. */
+const MIN_ZIP = Date.UTC(1980, 0, 2), MAX_ZIP = Date.UTC(2099, 11, 30);
+export const zipDate = (t: number): number => (Number.isFinite(t) && t >= MIN_ZIP && t <= MAX_ZIP ? t : Date.now());
+
 /** One zip per top-level folder (split into "deel N" past the size limit). Media is stored, not recompressed. */
 export async function* writeZips(
   entries: PlanEntry[], files: Map<string, File>,
@@ -33,7 +37,7 @@ export async function* writeZips(
       if (!src) throw new Error(`Bronbestand ontbreekt: ${e.fileName}`);
       if (count > 0 && size + src.size > maxPartBytes) { yield finish(); zip = newZip(); count = 0; }
       const f = new ZipPassThrough(`${e.dirs[0]}/${e.dirs[1]}/${e.fileName}`);
-      f.mtime = src.lastModified;
+      f.mtime = zipDate(src.lastModified);
       zip.add(f);
       const reader = src.stream().getReader();
       for (;;) {

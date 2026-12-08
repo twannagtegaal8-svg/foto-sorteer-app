@@ -4,7 +4,7 @@ import { deviceLanes } from '../../ai/pool';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
-import { app, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
+import { app, beginRun, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
 import { when } from '../when';
 import { plural } from '../words';
 import { startScene } from './startScene';
@@ -34,22 +34,26 @@ async function readEntry(entry: FileSystemEntry, out: File[]) {
 export async function startAnalysis(files: File[]) {
   discardBatch();
   app.labeler.retry?.(); app.faces.retry?.(); // a model that failed last time gets another chance
-  app.ctrl = new AbortController();
+  const run = beginRun();
   app.skipped.clear();
   app.files = files;
   go('bezig');
+  let result: Awaited<ReturnType<typeof analyzeAll>>;
   try {
-    app.result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory, cache: analysisCache }, {
-      parallel: deviceLanes().files, signal: app.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
+    result = await analyzeAll(files, { labeler: app.labeler, faces: app.faces, memory: app.memory, cache: analysisCache }, {
+      parallel: deviceLanes().files, signal: run.ctrl.signal, onProgress: (d, t) => app.onProgress?.(d, t), onScreenshots: (n) => app.onScreenshots?.(n),
       onStage: (stage) => app.onStage?.(stage),
     });
+    if (!run.current()) return; // reset while the last step was finishing: do not bring the old results back
   } catch (e) {
+    if (!run.current()) return; // reset or replaced by a newer run: the screen belongs to that one now
     const aborted = (e as Error).name === 'AbortError';
     go('kiezen', aborted
       ? { kind: 'info', text: 'Gestopt. Er is niets veranderd aan je bestanden.' }
       : { kind: 'error', text: `Het bekijken van je bestanden is mislukt: ${(e as Error).message}. Probeer het opnieuw.` });
     return;
-  } finally { app.ctrl = null; app.files = []; }
+  } finally { run.finish(); }
+  app.result = result;
   if (!app.result.items.length) {
     go('kiezen', { kind: 'warn', text: 'Ik vond geen foto’s of video’s. Kies bestanden van het type jpg, png, heic, mp4 of mov.' });
     return;

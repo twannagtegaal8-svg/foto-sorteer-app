@@ -99,7 +99,19 @@ export const onDiscard = (fn: () => void) => { discardHooks.add(fn); };
 /** Forget everything about the current batch of files: previews, selections, open folder. */
 export function discardBatch() { app.moves.clear(); app.removed.clear(); app.screenshotChoice = null; app.onScreenshots = null; clearThumbs(); discardHooks.forEach((fn) => fn()); }
 
+/**
+ * Start looking at files. A run that is still going is stopped first. `current()` tells whether this run is still the one the
+ * screen waits for: after a reset it is not, and the old run must then leave the screen and `app` alone.
+ */
+export function beginRun() {
+  app.ctrl?.abort();
+  const ctrl = new AbortController();
+  app.ctrl = ctrl;
+  return { ctrl, current: () => app.ctrl === ctrl, finish: () => { if (app.ctrl === ctrl) { app.ctrl = null; app.files = []; } } };
+}
+
 export function resetAll() {
+  app.ctrl?.abort(); app.ctrl = null; app.files = [];
   discardBatch();
   app.result = null; app.entries = []; app.continueFrom = null; app.skipped.clear(); app.notice = null; app.step = 'kiezen';
   emit();
