@@ -26,6 +26,8 @@ export interface AnalysisResult {
   screenshots: Set<string>;
   /** Where trips start: what the person said (`homeKnown`), or the place where most photos were taken. */
   home: Gps | null; homeKnown: boolean;
+  /** Files whose date is only the date the file was last changed. The person can move them to "Onbekend jaar" instead. */
+  guessedDates?: Set<string>;
 }
 export interface Deps {
   labeler: ContentLabeler; faces: FaceDetector; memory: MemoryStore;
@@ -94,6 +96,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   const learned = (await memory.loadCategories()).filter((c) => c.examples.length);
   const faceHits: FaceHit[] = [];
   let undecodable = 0, datesFromFile = 0;
+  const guessedDates = new Set<string>();
 
   /** Everything that can be found out about one file on its own, so several files can be looked at side by side. */
   const look = async (file: File, index: number): Promise<Looked> => {
@@ -152,7 +155,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   /** Adds one file to the result. Always called in the order the files came in. */
   const add = ({ item, shot, seen, hits, dateFromFile }: Looked) => {
     items.push(item);
-    if (dateFromFile) datesFromFile++;
+    if (dateFromFile) { datesFromFile++; guessedDates.add(item.id); }
     if (shot) { screenshots.add(item.id); opts.onScreenshots?.(screenshots.size); }
     if (!seen) { contentLabels.set(item.id, SCREENSHOT_LABEL); return; }
     if (seen.undecodable) undecodable++;
@@ -218,6 +221,7 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
   return {
     items, trips: detectTrips(items, home), home, homeKnown: !!saved, contentLabels, faceGroups, embeddings, screenshots,
     warnings: { undecodable, contentOff: !!labeler.isDisabled?.(), facesOff: !!faces.isDisabled?.(), dateFromFile: datesFromFile },
+    guessedDates,
   };
 }
 

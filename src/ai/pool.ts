@@ -78,13 +78,17 @@ export function lanes({ cores, memory = 8, phone }: Device): { models: number; f
   return { models, files: models * 2 + 1 };
 }
 
+/** Whether this page runs on a phone or tablet. An iPad says it is a Mac, so touch gives it away. */
+export function isPhone(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+}
+
 /** `lanes` for the device this page runs on. */
 export function deviceLanes() {
   if (typeof navigator === 'undefined') return lanes({ cores: 1, phone: false });
   const n = navigator as Navigator & { deviceMemory?: number };
-  // An iPad says it is a Mac, so touch gives it away.
-  const phone = /Android|iPhone|iPad|iPod|Mobi/i.test(n.userAgent) || (/Mac/.test(n.userAgent) && n.maxTouchPoints > 1);
-  return lanes({ cores: n.hardwareConcurrency || 4, memory: n.deviceMemory, phone });
+  return lanes({ cores: n.hardwareConcurrency || 4, memory: n.deviceMemory, phone: isPhone() });
 }
 
 /**

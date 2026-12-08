@@ -67,13 +67,13 @@ export function openLightbox(o: LightboxOptions) {
     status.textContent = `Verplaatst naar ${name}.`;
   };
 
-  const del = h('button', { class: 'btn danger', type: 'button', title: 'Haal deze foto uit de sortering. Je origineel blijft staan.' }, 'Verwijderen');
+  const del = h('button', { class: 'btn danger', type: 'button', title: 'Haal deze foto uit de sortering. Je origineel blijft staan.' }, 'Niet meenemen');
   del.addEventListener('click', () => {
     const item = o.list()[index];
     if (!item || !o.remove) return;
     o.remove(item.itemId);
     show();
-    status.textContent = 'Verwijderd uit de sortering.';
+    status.textContent = 'Uit de sortering gehaald.';
   });
   del.hidden = !o.remove;
   const form = h('form', { class: 'lb-move' }, input, options, h('button', { class: 'btn primary', type: 'submit' }, 'Verplaats'));

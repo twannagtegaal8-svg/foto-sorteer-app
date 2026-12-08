@@ -1,6 +1,7 @@
 import { supportsFolderWrite } from '../../output/writeFolder';
 import { analyzeAll } from '../../pipeline/analyze';
-import { deviceLanes } from '../../ai/pool';
+import { deviceLanes, isPhone } from '../../ai/pool';
+import { saveHint } from '../device';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
@@ -48,6 +49,7 @@ export async function startAnalysis(files: File[]) {
   } catch (e) {
     if (!run.current()) return; // reset or replaced by a newer run: the screen belongs to that one now
     const aborted = (e as Error).name === 'AbortError';
+    if (!aborted) app.lastError = { name: (e as Error).name, message: (e as Error).message };
     go('kiezen', aborted
       ? { kind: 'info', text: 'Gestopt. Er is niets veranderd aan je bestanden.' }
       : { kind: 'error', text: `Het bekijken van je bestanden is mislukt: ${(e as Error).message}. Probeer het opnieuw.` });
@@ -131,7 +133,8 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
           h('h1', {}, ...['Van schoenendoos ', 'naar mapjes.'].map((t) => h('span', { class: 'line' }, h('span', {}, t)))),
           h('p', { class: 'lead' }, 'Mapjesmaker zet je foto’s en video’s per jaar, reis, persoon en onderwerp in mappen. Die bewaar je op je computer of harde schijf.'),
           upload,
-          h('p', { class: 'safe' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.')),
+          h('p', { class: 'safe' }, icon('check'), 'Niets wordt geüpload. Alles gebeurt in je eigen browser.'),
+          h('p', { class: 'safe' }, icon('check'), saveHint({ folder: supportsFolderWrite(), phone: isPhone() }))),
         startScene()));
   hero.addEventListener('dragover', (e) => { e.preventDefault(); hero.classList.add('over'); warm(); });
   hero.addEventListener('dragleave', (e) => { if (!hero.contains(e.relatedTarget as Node | null)) hero.classList.remove('over'); });

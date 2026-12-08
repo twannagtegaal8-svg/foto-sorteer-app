@@ -54,12 +54,12 @@ export async function stepBezig(): Promise<HTMLElement> {
 
   // Mapjesmaker comes with suggestions while it looks: screenshots rarely belong in a photo collection.
   const shotText = h('p', {});
-  const shotYes = button('Ja, verwijder ze', () => choose('remove'), 'btn sm danger');
+  const shotYes = button('Ja, laat ze weg', () => choose('remove'), 'btn sm danger');
   const shotNo = button('Nee, laat ze staan', () => choose('keep'), 'btn sm');
   /** Words that differ between one screenshot and more of them. */
   const words = () => (found === 1
-    ? { gone: 'De screenshot wordt verwijderd', stays: 'De screenshot blijft staan.', ask: ' Wil je hem verwijderen? Hij komt dan niet in de nieuwe mappen.', yes: 'Ja, verwijder hem', no: 'Nee, laat hem staan' }
-    : { gone: 'De screenshots worden verwijderd', stays: 'De screenshots blijven staan.', ask: ' Wil je ze verwijderen? Ze komen dan niet in de nieuwe mappen.', yes: 'Ja, verwijder ze', no: 'Nee, laat ze staan' });
+    ? { gone: 'De screenshot wordt weggelaten', stays: 'De screenshot blijft staan.', ask: ' Wil je hem weglaten? Hij komt dan niet in de nieuwe mappen.', yes: 'Ja, laat hem weg', no: 'Nee, laat hem staan' }
+    : { gone: 'De screenshots worden weggelaten', stays: 'De screenshots blijven staan.', ask: ' Wil je ze weglaten? Ze komen dan niet in de nieuwe mappen.', yes: 'Ja, laat ze weg', no: 'Nee, laat ze staan' });
   const shotCard = h('div', { class: 'suggest', role: 'status', hidden: '' }, icon('info'), shotText, shotYes, shotNo);
   let found = 0;
   const paint = () => {

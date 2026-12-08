@@ -1,11 +1,12 @@
 import type { PlanEntry } from '../../types';
+import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
 import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
-import { app, discardBatch, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
+import { app, discardBatch, useUnknownYear, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 import { homeCard } from './homeCard';
@@ -109,10 +110,10 @@ export async function stepControleren(): Promise<HTMLElement> {
     return strip;
   };
   const shotBar = app.screenshotChoice !== 'keep' && left.length ? h('div', { class: 'suggest shots', role: 'status' }, icon('info'),
-    h('p', {}, h('b', {}, left.length === 1 ? 'Dit is 1 screenshot. Wil je hem verwijderen?' : `Dit zijn ${left.length} screenshots. Wil je ze verwijderen?`),
-      ' Ze staan in ‘Schermafbeeldingen’. Verwijderen betekent dat ze niet in de nieuwe mappen komen. Je originelen blijven staan.'),
+    h('p', {}, h('b', {}, left.length === 1 ? 'Dit is 1 screenshot. Wil je hem weglaten?' : `Dit zijn ${left.length} screenshots. Wil je ze weglaten?`),
+      ' Ze staan in ‘Schermafbeeldingen’. Weglaten betekent dat ze niet in de nieuwe mappen komen. Je originelen blijven staan.'),
     shotPreviews(),
-    button(left.length === 1 ? 'Verwijder hem' : 'Verwijder ze', () => takeOut(left), 'btn sm danger'),
+    button(left.length === 1 ? 'Laat hem weg' : 'Laat ze weg', () => takeOut(left), 'btn sm danger'),
     button(left.length === 1 ? 'Bewaar hem' : 'Bewaar ze', () => { app.screenshotChoice = 'keep'; emit(); }, 'btn sm')) : null;
   const undoBar = view.undo ? h('div', { class: 'suggest', role: 'status' }, icon('info'),
     h('p', {}, h('b', {}, view.undo.length === 1 ? '1 bestand uit de sortering gehaald.' : `${view.undo.length} bestanden uit de sortering gehaald.`),
@@ -187,7 +188,7 @@ export async function stepControleren(): Promise<HTMLElement> {
     h('b', {}, count(view.selected.size, 'bestand geselecteerd', 'bestanden geselecteerd')),
     moveInput, h('datalist', { id: 'cats' }, ...allCats.map((c) => h('option', { value: c }))),
     h('button', { class: 'btn sm primary', type: 'submit' }, 'Verplaats'),
-    button('Verwijderen', () => takeOut([...view.selected]), 'btn sm danger'));
+    button('Niet meenemen', () => takeOut([...view.selected]), 'btn sm danger'));
   moveBar.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = moveInput.value.trim();
@@ -292,7 +293,8 @@ export async function stepControleren(): Promise<HTMLElement> {
   const warnings: HTMLElement[] = [];
   if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang of haperde te vaak. Bestanden die niet herkend zijn, staan in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
   if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang of haperde te vaak, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
-  if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`));
+  if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`,
+    button('Zet ze in Onbekend jaar', () => { void useUnknownYear(); }, 'btn sm')));
   if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats, maar hebben hier geen voorbeeld.`));
 
   return h('div', { class: 'review' },
@@ -304,8 +306,8 @@ export async function stepControleren(): Promise<HTMLElement> {
           h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Shift selecteert een reeks, Ctrl+A alles in de map.'),
           h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes verplaats je foto’s naar een andere map.'))),
       h('div', { class: 'row tight actions' },
-        button('Opnieuw beginnen', () => {
-          if (!confirm('Opnieuw beginnen? Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.')) return;
+        button('Opnieuw beginnen', async () => {
+          if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
           discardBatch(); app.result = null; go('kiezen');
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),

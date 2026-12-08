@@ -56,6 +56,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       confetti(from);
       void recordSaved('map', dir).then(afterSave);
     } catch (e) {
+      app.lastError = { name: (e as Error).name, message: (e as Error).message };
       status.textContent = e instanceof WriteInterruptedError ? `Gestopt. ${e.message}` : `Bewaren is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
   };
@@ -90,6 +91,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       confetti(toZip);
       void recordSaved('zip').then(afterSave);
     } catch (e) {
+      if ((e as Error).name !== 'AbortError') app.lastError = { name: (e as Error).name, message: (e as Error).message };
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
     } finally { busy(false); }
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
