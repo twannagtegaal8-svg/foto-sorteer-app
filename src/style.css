@@ -140,6 +140,10 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 .banner.warn { background: var(--warn); border-color: var(--warn-line); }
 .banner.error { background: #fdeceb; border-color: #efb9b5; }
 .banner p { margin: 0; max-width: none; }
+.banner > .btn, .banner > .diag-wrap { margin-left: auto; flex: none; }
+@media (max-width: 600px) { .banner { flex-wrap: wrap; } .banner > .btn, .banner > .diag-wrap { margin-left: 0; } }
+.diag { width: 100%; font: .85rem/1.4 ui-monospace, monospace; margin-top: .5rem; }
+.diag-wrap .muted { margin: .4rem 0 0; }
 .banner svg { margin-top: .15rem; }
 
 /* progress */

@@ -49,6 +49,7 @@ export async function startAnalysis(files: File[]) {
   } catch (e) {
     if (!run.current()) return; // reset or replaced by a newer run: the screen belongs to that one now
     const aborted = (e as Error).name === 'AbortError';
+    if (!aborted) app.lastError = { name: (e as Error).name, message: (e as Error).message };
     go('kiezen', aborted
       ? { kind: 'info', text: 'Gestopt. Er is niets veranderd aan je bestanden.' }
       : { kind: 'error', text: `Het bekijken van je bestanden is mislukt: ${(e as Error).message}. Probeer het opnieuw.` });

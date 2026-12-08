@@ -6,7 +6,7 @@ import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { banner } from '../shell';
 import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
-import { app, discardBatch, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
+import { app, discardBatch, useUnknownYear, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
 import { flyTo } from '../fly';
 import { loadThumb, thumbNow } from '../thumbs';
 import { homeCard } from './homeCard';
@@ -293,7 +293,8 @@ export async function stepControleren(): Promise<HTMLElement> {
   const warnings: HTMLElement[] = [];
   if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang of haperde te vaak. Bestanden die niet herkend zijn, staan in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
   if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang of haperde te vaak, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
-  if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`));
+  if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`,
+    button('Zet ze in Onbekend jaar', () => { void useUnknownYear(); }, 'btn sm')));
   if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats, maar hebben hier geen voorbeeld.`));
 
   return h('div', { class: 'review' },

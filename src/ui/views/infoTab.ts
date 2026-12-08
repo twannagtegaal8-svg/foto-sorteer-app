@@ -1,3 +1,4 @@
+import { diagnoseButton } from '../diagnose';
 import { h } from '../dom';
 
 const faq = (q: string, a: string) => h('details', { class: 'faq' }, h('summary', {}, q), h('p', {}, a));
@@ -20,7 +21,11 @@ export function infoTab(): HTMLElement {
         h('p', {}, 'Mapjesmaker verandert of verwijdert je originele bestanden nooit. Het maakt alleen kopieën in nieuwe mappen.'),
         h('h2', {}, 'Welke apparaten?'),
         h('p', {}, 'Op een computer met Chrome of Edge kun je rechtstreeks naar een map bewaren. In andere browsers en op telefoons bewaar je zipbestanden.'))),
-    faqSection());
+    faqSection(),
+    h('section', { class: 'card' },
+      h('h2', {}, 'Iets werkt niet?'),
+      h('p', {}, 'Kopieer hier een korte samenvatting van je apparaat en wat er gebeurde. Zo kunnen we sneller helpen. Er staan geen foto’s, gezichten of bestandsnamen in.'),
+      diagnoseButton('btn')));
 }
 
 const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

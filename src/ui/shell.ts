@@ -10,6 +10,7 @@ import { peopleTab } from './views/peopleTab';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
+import { diagnoseButton } from './diagnose';
 import { contactEnabled, contactTab } from './views/contactTab';
 import { plural } from './words';
 
@@ -35,9 +36,9 @@ function showCurrentStep(root: HTMLElement) {
   if (list && cur && list.scrollWidth > list.clientWidth) list.scrollLeft = cur.offsetLeft - list.clientWidth / 2 + cur.offsetWidth / 2;
 }
 
-export function banner(kind: 'info' | 'warn' | 'error', text: string): HTMLElement {
+export function banner(kind: 'info' | 'warn' | 'error', text: string, ...actions: HTMLElement[]): HTMLElement {
   return h('div', { class: `banner ${kind}`, role: kind === 'info' ? 'status' : 'alert' },
-    icon(kind === 'info' ? 'info' : 'warn'), h('p', {}, text));
+    icon(kind === 'info' ? 'info' : 'warn'), h('p', {}, text), ...actions);
 }
 
 export function startApp(root: HTMLElement) {
@@ -79,7 +80,7 @@ export function startApp(root: HTMLElement) {
     if (r === 'info') return [infoTab()];
     if (r === 'contact') return [contactTab()];
     // The step bar only helps once there is something to do, so the start page goes without it.
-    const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text)] : [])];
+    const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text, ...(app.notice.kind === 'error' ? [diagnoseButton()] : []))] : [])];
     if (app.step === 'kiezen') return [await stepKiezen(lead)]; // the start page shows these inside its dark top band
     const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
     return [...lead, await view()];

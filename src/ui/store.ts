@@ -37,6 +37,8 @@ export const app = {
   onScreenshots: null as ((count: number) => void) | null,
   skipped: new Set<FaceGroup>(),
   notice: null as Notice | null,
+  /** The last thing that went wrong, for the diagnose report. */
+  lastError: null as { name: string; message: string } | null,
   ctrl: null as AbortController | null,
   onProgress: null as ((done: number, total: number) => void) | null,
   onStage: null as ((stage: 'gezichten') => void) | null,
@@ -73,6 +75,16 @@ export function continueSorting(sorting: Sorting) {
 }
 
 /** Take files out of the sorting (they are not copied later). Returns what was removed so it can be undone. */
+/** Files that only have the date they were last changed go to "Onbekend jaar" instead of a year that may just be the copy date. */
+export async function useUnknownYear() {
+  const { result } = app;
+  if (!result?.guessedDates?.size) return;
+  for (const item of result.items) if (result.guessedDates.has(item.id)) item.takenAt = null;
+  result.guessedDates.clear();
+  result.warnings = { ...result.warnings, dateFromFile: 0 };
+  await rebuildEntries();
+  emit();
+}
 export function removeItems(ids: string[]): string[] {
   const gone = ids.filter((id) => !app.removed.has(id));
   for (const id of gone) { app.removed.add(id); app.moves.delete(id); }
