@@ -4,3 +4,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-07 | 0 Chat-verhaal | 0 herkenbare pijn | nee | "Kun je die foto's van Barcelona even sturen?" | 18 s
 2026-12-08-0 | 2 Satisfying/ASMR (klik-sorteren, papier-look) | 0 herkenbare pijn | nee | "Rommel in je camerarol?" / "Klik. Klik. Klik." | 14,5 s
 2026-12-08-1 | 7 Papier-collage/stop-motion (donker avond-plakboek) | 3 sorteren per reis/jaar/persoon/onderwerp | nee | "Alles op één hoop?" | 18,4 s
+2026-12-08-1 (tweede) | 8 Retro-computer/Y2K-bureaublad | 3 sorteren per jaar/reis/persoon/onderwerp | nee | "Waar is die ene strandfoto?" | 19,8 s
