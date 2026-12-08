@@ -543,7 +543,7 @@ h1.saved { animation: enter .7s var(--ease); }
 .card > :last-child, .card > :last-child.row { margin-bottom: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.1rem; align-items: start; margin-bottom: 1.1rem; }
 .cards > .card { margin: 0; height: 100%; }
-.cards.loose > .card { height: auto; }
+.cards.natural > .card { height: auto; }
 .page > h2.group { font-size: 1.35rem; margin: 2rem 0 .8rem; }
 .faq-find { display: block; width: 100%; max-width: 26rem; margin: 0 0 .8rem; }
 .faq-none { color: var(--muted); }

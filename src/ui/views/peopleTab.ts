@@ -73,7 +73,7 @@ export async function peopleTab(): Promise<HTMLElement> {
           h('p', { class: 'muted' }, 'Zodra je foto’s sorteert, vraagt Mapjesmaker één keer per persoon of het familie is. Je antwoorden komen hier te staan.'),
           h('a', { class: 'btn primary', href: '#sorteren' }, 'Foto’s sorteren')),
     h('h2', { class: 'group' }, 'Wat Mapjesmaker van je weet'),
-    h('div', { class: 'cards loose' },
+    h('div', { class: 'cards natural' },
       card_('Je woonplaats',
         h('p', { class: 'muted' }, home
           ? `Je woont bij ${home.name}. Foto’s die ver hiervandaan zijn genomen, komen in een vakantiemap.`
@@ -90,7 +90,7 @@ export async function peopleTab(): Promise<HTMLElement> {
           : h('p', { class: 'muted' }, 'Nog niets geleerd.'),
         addForm)),
     h('h2', { class: 'group' }, 'Geheugen beheren'),
-    h('div', { class: 'cards loose' },
+    h('div', { class: 'cards natural' },
       card_('Fotogeheugen',
         h('p', { class: 'muted' }, 'Om een volgende keer sneller te zijn onthoudt Mapjesmaker per foto wat erop staat: het onderwerp en kenmerken van de gezichten, ook van mensen die geen familie zijn. Niet de foto’s zelf.'),
         h('div', { class: 'row' }, wipe),
