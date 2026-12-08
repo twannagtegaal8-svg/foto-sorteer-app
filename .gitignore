@@ -1,0 +1,4 @@
+work/*/fr/
+work/*/*.wav
+work/*/*.mp4
+__pycache__/
