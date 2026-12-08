@@ -2,8 +2,8 @@ import type { Sorting } from '../../history/history';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { folderWith } from '../miniFolder';
-import { batchSaved } from '../saved';
-import { app, continueSorting, emit } from '../store';
+import { continueFromEarlier } from '../discard';
+import { app, emit } from '../store';
 import { when } from '../when';
 import { plural } from '../words';
 
@@ -17,11 +17,7 @@ function card(s: Sorting): HTMLElement {
     h('ul', { class: 'shelf', 'aria-label': `Mappen in ${top}` }, ...subs.map((f) =>
       h('li', {}, folderWith(f.thumbs), h('b', {}, f.dirs[1]), h('span', { class: 'muted' }, plural(f.count, 'bestand', 'bestanden')))))));
 
-  const addTo = button('Nieuwe foto’s hierbij sorteren', () => {
-    if (app.result && !batchSaved() && !confirm('Je huidige sortering wordt gesloten en is dan weg als je haar niet hebt bewaard. Doorgaan?')) return;
-    continueSorting(s);
-    location.hash = '#sorteren';
-  }, 'btn primary');
+  const addTo = button('Nieuwe foto’s hierbij sorteren', () => { void continueFromEarlier(s); }, 'btn primary');
   const forget = button('Verwijder uit geschiedenis', async () => {
     if (!confirm('Alleen deze regel in de geschiedenis verdwijnt. Je foto’s en mappen op je computer blijven gewoon staan. Doorgaan?')) return;
     await app.history.remove(s.id);
