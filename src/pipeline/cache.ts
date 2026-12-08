@@ -8,7 +8,7 @@ export interface Seen {
 }
 export interface AnalysisCache { get(key: string): Promise<Seen | undefined>; set(key: string, value: Seen): void; flush(): Promise<void> }
 
-const VERSION = 1; // raise when the models or the way photos are looked at change, so old results are not reused
+const VERSION = 2; // 2: face search changed (several photos at once, no dependence on the photo before). Raise when the models or the way photos are looked at change, so old results are not reused
 const MAX_ENTRIES = 15_000;
 export const cacheKey = (f: File) => `v${VERSION}|${f.name}|${f.size}|${f.lastModified}`;
 
