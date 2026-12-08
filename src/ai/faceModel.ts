@@ -1,12 +1,14 @@
 import { createPool, deviceLanes, workerHand } from './pool';
-import { TIMED_OUT, withTimeout } from './timeout';
+import { TIMED_OUT, createStrikes, withTimeout } from './timeout';
 
 export type Box = [number, number, number, number]; // x, y, width, height in image pixels
 export interface DetectedFace { embedding: number[]; box: Box | null }
 export interface FaceDetector {
   faces(image: ImageBitmap): Promise<DetectedFace[]>;
-  /** True once recognition was switched off (model failed or hung). */
+  /** True once recognition was switched off (model failed, or hung several times in a row). */
   isDisabled?(): boolean;
+  /** How many photos so far came back empty because the model was too slow; a result made during such a hiccup must not be kept. */
+  issues?(): number;
   /** Start loading the models already, e.g. while the person is still picking files. Never throws. */
   warm?(): void;
   /** Try again after an earlier failure or time-out (called when a new batch starts). */
@@ -73,15 +75,17 @@ export async function loadFaces(workers: () => Promise<HumanLike> = inWorkers, p
 }
 
 /**
- * Lazy in-browser face detection + embedding. If the models fail to load or hang, face recognition is switched
- * off for the rest of the run so sorting still finishes (faces just are not recognised).
+ * Lazy in-browser face detection + embedding. If the models fail to load, or hang several times in a row, face recognition
+ * is switched off for the rest of the run so sorting still finishes (faces just are not recognised). One slow photo only skips that photo.
  */
 export function createFaceDetector(factory: () => Promise<HumanLike> = loadFaces, detectTimeoutMs = DETECT_TIMEOUT_MS): FaceDetector {
   let human: Promise<HumanLike> | null = null;
   let disabled = false;
+  const strikes = createStrikes();
   return {
     isDisabled: () => disabled,
-    retry() { if (disabled) { disabled = false; void human?.then((h) => h.close?.(), () => {}); human = null; } },
+    issues: strikes.total,
+    retry() { strikes.reset(); if (disabled) { disabled = false; void human?.then((h) => h.close?.(), () => {}); human = null; } },
     rest() { void human?.then((h) => h.rest?.(), () => {}); },
     warm() { if (!disabled) { human ??= factory(); human.catch(() => {}); } },
     async faces(image) {
@@ -91,7 +95,8 @@ export function createFaceDetector(factory: () => Promise<HumanLike> = loadFaces
         const h = await withTimeout(human, Math.max(LOAD_TIMEOUT_MS, detectTimeoutMs));
         if (h === TIMED_OUT) { disabled = true; return []; }
         const res = await withTimeout(h.detect(image), detectTimeoutMs);
-        if (res === TIMED_OUT) { disabled = true; return []; }
+        if (res === TIMED_OUT) { if (strikes.hit()) disabled = true; return []; }
+        strikes.ok();
         return res.face
           .filter((f) => f.embedding && f.score >= MIN_FACE_SCORE && Math.min(f.size[0], f.size[1]) >= MIN_FACE_PX)
           .map((f) => ({ embedding: f.embedding as number[], box: f.box as Box }));

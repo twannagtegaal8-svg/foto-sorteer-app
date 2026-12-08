@@ -1,14 +1,16 @@
 import { LABELS, NOTHING_SPECIAL } from './labels';
 import { createPool, deviceLanes, workerHand } from './pool';
-import { TIMED_OUT, withTimeout } from './timeout';
+import { TIMED_OUT, createStrikes, withTimeout } from './timeout';
 
 export interface Described { label: string | null; /** Normalised fingerprint of the image, when the model can give one. */ embedding: number[] | null }
 export interface ContentLabeler {
   label(image: ImageBitmap): Promise<string | null>;
   /** Like `label`, plus the image's fingerprint (used to recognise folders the person taught Mapjesmaker). */
   describe?(image: ImageBitmap): Promise<Described>;
-  /** True once labelling was switched off (model failed or hung). */
+  /** True once labelling was switched off (model failed, or hung several times in a row). */
   isDisabled?(): boolean;
+  /** How many photos so far came back empty because the model was too slow; a result made during such a hiccup must not be kept. */
+  issues?(): number;
   /** Start loading the model already, e.g. while the person is still picking files. Never throws. */
   warm?(): void;
   /** Try again after an earlier failure or time-out (called when a new batch starts). */
@@ -74,13 +76,15 @@ export const clipFactory: ClassifierFactory = async (prompts) => {
 const LOAD_TIMEOUT_MS = 600_000; // first run downloads the model (about 100 MB: a slow phone connection needs time)
 const CLASSIFY_TIMEOUT_MS = 30_000;
 
-/** If the model hangs or fails, labelling is switched off for the rest of the run (files land in Overig). */
+/** If the model fails to load, or hangs several times in a row, labelling is switched off for the rest of the run (files land in Overig). One slow photo only skips that photo. */
 export function createClipLabeler(factory: ClassifierFactory = clipFactory, classifyTimeoutMs = CLASSIFY_TIMEOUT_MS): ContentLabeler {
   let scorer: ReturnType<ClassifierFactory> | null = null;
   let disabled = false;
+  const strikes = createStrikes();
   return {
     isDisabled: () => disabled,
-    retry() { if (disabled) { disabled = false; void scorer?.then((s) => s.close?.(), () => {}); scorer = null; } },
+    issues: strikes.total,
+    retry() { strikes.reset(); if (disabled) { disabled = false; void scorer?.then((s) => s.close?.(), () => {}); scorer = null; } },
     rest() { void scorer?.then((s) => s.rest?.(), () => {}); },
     warm() { if (!disabled) { scorer ??= factory(ALL_PROMPTS); scorer.catch(() => {}); } },
     async describe(image) {
@@ -91,7 +95,8 @@ export function createClipLabeler(factory: ClassifierFactory = clipFactory, clas
         const score = await withTimeout(scorer, Math.max(LOAD_TIMEOUT_MS, classifyTimeoutMs));
         if (score === TIMED_OUT) { disabled = true; return none; }
         const out = await withTimeout(score(image), classifyTimeoutMs);
-        if (out === TIMED_OUT) { disabled = true; return none; }
+        if (out === TIMED_OUT) { if (strikes.hit()) disabled = true; return none; }
+        strikes.ok();
         const logits = Array.isArray(out) ? out : out.logits;
         return { label: pickLabel(logits), embedding: Array.isArray(out) ? null : out.embedding };
       } catch {

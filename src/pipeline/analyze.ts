@@ -112,6 +112,8 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
     // The same photo looked at before (a restart, or the same photos again): reuse what was found.
     const key = kind === 'photo' && deps.cache ? cacheKey(file) : null;
     const cached = key ? await deps.cache!.get(key) : undefined;
+    const hiccups = () => (labeler.issues?.() ?? 0) + (faces.issues?.() ?? 0);
+    const hiccupsBefore = hiccups();
     let seen: Seen;
     let bitmaps: ImageBitmap[] = [];
     if (cached) seen = cached;
@@ -141,8 +143,8 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
         }
         b.close?.();
       }
-      // Only keep results from a model that actually worked: a failed model gives empty ones that would stick.
-      if (key && !labeler.isDisabled?.() && !faces.isDisabled?.()) deps.cache!.set(key, seen);
+      // Only keep results from a model that actually worked: a failed or too slow model gives empty ones that would stick.
+      if (key && !labeler.isDisabled?.() && !faces.isDisabled?.() && hiccups() === hiccupsBefore) deps.cache!.set(key, seen);
     }
     return { item, shot, seen, hits, dateFromFile };
   };

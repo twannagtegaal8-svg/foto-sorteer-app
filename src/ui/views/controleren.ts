@@ -290,8 +290,8 @@ export async function stepControleren(): Promise<HTMLElement> {
     button('Bekijk deze map', () => select(overigKey), 'btn sm')) : null;
 
   const warnings: HTMLElement[] = [];
-  if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang. Die bestanden staan nu in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
-  if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang, dus familie en vrienden zijn niet apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
+  if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang of haperde te vaak. Bestanden die niet herkend zijn, staan in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
+  if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang of haperde te vaak, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
   if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`));
   if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats, maar hebben hier geen voorbeeld.`));
 

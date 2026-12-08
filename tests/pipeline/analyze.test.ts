@@ -230,6 +230,19 @@ test('een model dat uitviel vult de cache niet met lege uitkomsten', async () =>
   expect(decoded).toBe(1);
 });
 
+test('een foto waarbij het model net te traag was komt niet in de cache; de volgende keer wordt hij opnieuw bekeken', async () => {
+  const { idbCache } = await import('../../src/pipeline/cache');
+  const cache = idbCache(`c-${Math.random()}`);
+  let slow = 0;
+  const hiccup: ContentLabeler = { label: async () => null, describe: async () => ({ label: null, embedding: null }), issues: () => slow };
+  const same = () => new File([plainJpeg()], 'a.jpg', { type: 'image/jpeg', lastModified: 1_700_000_000_000 });
+  const slowDecode = async () => { slow++; return bmp; }; // the model was too slow while this photo was looked at
+  await analyzeAll([same()], { labeler: hiccup, faces: noFaces, memory: mem(), cache, decode: slowDecode }, {});
+  let decoded = 0;
+  await analyzeAll([same()], { labeler, faces: noFaces, memory: mem(), cache, decode: async () => { decoded++; return bmp; } }, {});
+  expect(decoded).toBe(1);
+});
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test('meerdere bestanden tegelijk: zelfde uitkomst en volgorde als een voor een', async () => {

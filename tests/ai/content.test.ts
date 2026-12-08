@@ -62,15 +62,41 @@ test('decodeImage geeft null voor een bestand dat niet decodeert', async () => {
   expect(await decodeImage(new File([new Uint8Array([1])], 'x.heic'), create as never)).toBeNull();
 });
 
-test('hangend model geeft null na de tijdslimiet en wordt daarna overgeslagen', async () => {
+test('hangend model geeft null na de tijdslimiet en wordt na drie keer achter elkaar overgeslagen', async () => {
   let calls = 0;
   const hang = async () => async () => { calls++; return new Promise<never>(() => {}); };
   const l = createClipLabeler(hang, 30);
   const t0 = Date.now();
   expect(await l.label(bmp)).toBeNull();
   expect(Date.now() - t0).toBeLessThan(500);
+  expect(l.isDisabled?.()).toBe(false);
+  await l.label(bmp); await l.label(bmp);
+  expect(l.isDisabled?.()).toBe(true);
   expect(await l.label(bmp)).toBeNull();
-  expect(calls).toBe(1);
+  expect(calls).toBe(3); // no fourth try
+});
+test('één time-out zet het herkennen van onderwerpen niet uit: de volgende foto wordt gewoon herkend', async () => {
+  let calls = 0;
+  const l = createClipLabeler(async () => async () => (++calls === 1 ? new Promise<never>(() => {}) : logits({ 'a photo of a car': 30 })), 30);
+  expect(await l.label(bmp)).toBeNull();
+  expect(l.isDisabled?.()).toBe(false);
+  expect(await l.label(bmp)).toBe('Auto’s');
+});
+test('een geslaagde foto tussendoor zet de telling van time-outs weer op nul', async () => {
+  const plan = ['hang', 'hang', 'ok', 'hang', 'hang', 'ok'];
+  let i = 0;
+  const l = createClipLabeler(async () => async () => (plan[i++] === 'hang' ? new Promise<never>(() => {}) : logits({})), 30);
+  for (let n = 0; n < plan.length; n++) await l.label(bmp);
+  expect(l.isDisabled?.()).toBe(false);
+});
+test('issues telt de time-outs, zodat een foto die door een haperend model is gegaan niet in de cache belandt', async () => {
+  let calls = 0;
+  const l = createClipLabeler(async () => async () => (++calls === 1 ? new Promise<never>(() => {}) : logits({})), 30);
+  expect(l.issues?.()).toBe(0);
+  await l.label(bmp);
+  expect(l.issues?.()).toBe(1);
+  await l.label(bmp);
+  expect(l.issues?.()).toBe(1);
 });
 
 test('pickLabel: Sinterklaas en Feest moeten met ruime marge winnen, anders blijft het label leeg', () => {
