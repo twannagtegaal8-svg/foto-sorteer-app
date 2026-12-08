@@ -5,7 +5,7 @@ import { h } from '../dom';
 export const contactEnabled = () => !!CONTACT_ACCESS_KEY;
 
 export function contactTab(): HTMLElement {
-  if (!contactEnabled()) return h('div', { class: 'page' }, h('h1', {}, 'Contact'), h('p', { class: 'muted' }, 'Contact opnemen kan hier binnenkort.'));
+  if (!contactEnabled()) return h('div', { class: 'page tabpage' }, h('h1', {}, 'Contact'), h('p', { class: 'muted' }, 'Contact opnemen kan hier binnenkort.'));
   const name = h('input', { type: 'text', id: 'c-name', autocomplete: 'name', maxlength: '80' });
   const email = h('input', { type: 'text', id: 'c-mail', inputmode: 'email', autocomplete: 'email', maxlength: '120', autocapitalize: 'off' });
   const text = h('textarea', { id: 'c-text', rows: '7', maxlength: '3000', required: 'true' });
@@ -24,7 +24,7 @@ export function contactTab(): HTMLElement {
     if (r.ok) { text.value = ''; status.className = 'form-status ok'; status.textContent = 'Bedankt! Je bericht is verstuurd.'; }
     else { status.className = 'form-status bad'; status.textContent = r.hint; }
   });
-  return h('div', { class: 'page' },
+  return h('div', { class: 'page tabpage' },
     h('h1', {}, 'Contact'),
     h('p', { class: 'lead' }, 'Een vraag, een foutje of een idee? Laat hier een bericht achter. Het wordt gelezen en je krijgt antwoord als je een e-mailadres invult.'),
     h('div', { class: 'banner' }, h('p', {}, 'Alleen wat je hier typt wordt verstuurd. Je foto’s, video’s en sorteringen blijven op je eigen apparaat.')),

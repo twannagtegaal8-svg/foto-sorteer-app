@@ -35,7 +35,7 @@ function card(s: Sorting): HTMLElement {
 
 export async function eerderTab(): Promise<HTMLElement> {
   const all = await app.history.list().catch(() => []);
-  return h('div', { class: 'page' },
+  return h('div', { class: 'page tabpage' },
     h('h1', {}, 'Eerdere sorteringen'),
     ...(all.length
       ? [

@@ -3,7 +3,7 @@ import { h } from '../dom';
 const faq = (q: string, a: string) => h('details', { class: 'faq' }, h('summary', {}, q), h('p', {}, a));
 
 export function infoTab(): HTMLElement {
-  return h('div', { class: 'page' },
+  return h('div', { class: 'page tabpage' },
     h('h1', {}, 'Uitleg'),
     h('p', { class: 'lead' }, 'Zo werkt Mapjesmaker, en dit gebeurt er met je foto’s.'),
     h('div', { class: 'cards' },
@@ -20,8 +20,13 @@ export function infoTab(): HTMLElement {
         h('p', {}, 'Mapjesmaker verandert of verwijdert je originele bestanden nooit. Het maakt alleen kopieën in nieuwe mappen.'),
         h('h2', {}, 'Welke apparaten?'),
         h('p', {}, 'Op een computer met Chrome of Edge kun je rechtstreeks naar een map bewaren. In andere browsers en op telefoons bewaar je zipbestanden.'))),
-    h('section', { class: 'card' },
-    h('h2', {}, 'Veelgestelde vragen'),
+    faqSection());
+}
+
+const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+function faqSection(): HTMLElement {
+  const items = [
     faq('Hoe weet Mapjesmaker dat het een vakantie is?', 'Mapjesmaker zoekt de plek waar je de meeste foto’s maakt en ziet dat als thuis. Foto’s van twee of meer dagen achter elkaar op meer dan 50 kilometer van huis zijn een reis. Dat werkt alleen als de foto’s een locatie hebben.'),
     faq('Waarom staan sommige foto’s in Overig?', 'Dat zijn foto’s zonder herkenbaar onderwerp, zonder bekende personen en zonder reis. Foto’s die je via WhatsApp kreeg, hebben meestal geen locatie of opnamedatum meer.'),
     faq('Waarom is er geen map voor een onderwerp met maar één foto?', 'Een map met één of twee foto’s is zonde van een map. Mapjesmaker voegt zulke kleine mappen samen met verwante onderwerpen, bijvoorbeeld Honden bij Dieren. Wil je het anders, verplaats de foto in het controleren-scherm naar een map met een eigen naam.'),
@@ -35,5 +40,16 @@ export function infoTab(): HTMLElement {
     faq('Wat doet Mapjesmaker met screenshots?', 'Mapjesmaker herkent screenshots aan de bestandsnaam en aan wat erop staat, als de foto niet met een camera is gemaakt. Ze krijgen geen vragen over de mensen die erop staan en Mapjesmaker biedt aan ze weg te laten, al tijdens het bekijken.'),
     faq('Wat wordt er van mijn foto’s onthouden?', 'Per foto het onderwerp en kenmerken van de gezichten erop, ook van mensen die geen familie zijn, zodat dezelfde foto’s een volgende keer sneller gaan. De foto’s zelf worden niet bewaard en niets verlaat je apparaat. Wissen doe je onder Mensen, bij Fotogeheugen.'),
     faq('Blijft alles bewaard als ik de website sluit?', 'Mensen en geleerde mappen wel. Een sortering die je nog niet hebt opgeslagen niet: bewaar die eerst. Een browser kan opgeslagen gegevens opruimen als de schijf bijna vol is. Bewaar het geheugen daarom ook als bestand onder Mensen.'),
-    faq('Kan ik Mapjesmaker op mijn telefoon gebruiken?', 'Ja, kies je foto’s en bewaar de zipbestanden. Een hele fotobibliotheek in één keer is voor een telefoon zwaar; doe het dan in delen.')));
+    faq('Kan ik Mapjesmaker op mijn telefoon gebruiken?', 'Ja, kies je foto’s en bewaar de zipbestanden. Een hele fotobibliotheek in één keer is voor een telefoon zwaar; doe het dan in delen.'),
+  ];
+  const none = h('p', { class: 'faq-none', hidden: '' }, 'Geen vragen gevonden. Probeer een ander woord.');
+  none.hidden = true;
+  const find = h('input', { type: 'search', class: 'faq-find', placeholder: 'Zoek in de vragen', 'aria-label': 'Zoek in de veelgestelde vragen' });
+  find.addEventListener('input', () => {
+    const q = norm(find.value.trim());
+    let shown = 0;
+    for (const d of items) { d.hidden = !!q && !norm(d.textContent ?? '').includes(q); if (!d.hidden) shown++; }
+    none.hidden = shown > 0;
+  });
+  return h('section', { class: 'card' }, h('h2', {}, 'Veelgestelde vragen'), find, ...items, none);
 }

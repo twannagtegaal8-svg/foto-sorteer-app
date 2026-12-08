@@ -17,7 +17,9 @@ type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact'];
 /** The main menu: route, label and what the number behind it counts (one, more). */
 const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', ['sortering', 'sorteringen']], ['mensen', 'Mensen', ['persoon', 'personen']], ['info', 'Uitleg']];
-const route = (): Route => ROUTES.find((r) => location.hash === `#${r}`) ?? 'sorteren';
+/** The page for an address; Contact only exists once the form works, so its address leads to the start page until then. */
+export const routeFor = (hash: string, contactOn: boolean): Route => ROUTES.find((r) => hash === `#${r}` && (r !== 'contact' || contactOn)) ?? 'sorteren';
+const route = (): Route => routeFor(location.hash, contactEnabled());
 
 function stepper(): HTMLElement {
   const now = STEPS.findIndex((s) => s.id === app.step);
