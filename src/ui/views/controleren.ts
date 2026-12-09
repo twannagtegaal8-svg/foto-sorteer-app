@@ -1,4 +1,5 @@
 import type { PlanEntry } from '../../types';
+import { attention } from '../attention';
 import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
@@ -20,8 +21,8 @@ const DRAG = 'application/x-mapjes-ids';
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { visible: [] as string[], anchor: null as string | null, dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null };
-onDiscard(() => { view.visible = []; view.anchor = null; view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+const view = { visible: [] as string[], anchor: null as string | null, dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null, attentionOpen: undefined as boolean | undefined };
+onDiscard(() => { view.visible = []; view.anchor = null; view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; view.attentionOpen = undefined; });
 
 /** Ctrl/Cmd+A selects every file in the open folder, Escape clears the selection. */
 document.addEventListener('keydown', (ev) => {
@@ -294,8 +295,8 @@ export async function stepControleren(): Promise<HTMLElement> {
     button('Bekijk deze map', () => select(overigKey), 'btn sm')) : null;
 
   const warnings: HTMLElement[] = [];
-  if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang of haperde te vaak. Bestanden die niet herkend zijn, staan in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
-  if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang of haperde te vaak, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
+  if (w.contentOff) warnings.push(banner('warn', 'Onderwerpen herkennen (strand, eten, auto’s…) haperde. Wat niet herkend is, staat in Overig. Probeer het later opnieuw met een goede verbinding.'));
+  if (w.facesOff) warnings.push(banner('warn', 'Gezichten herkennen haperde, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede verbinding.'));
   if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`,
     button('Zet ze in Onbekend jaar', () => { void useUnknownYear(); }, 'btn sm')));
   if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats, maar hebben hier geen voorbeeld.`));
@@ -314,8 +315,7 @@ export async function stepControleren(): Promise<HTMLElement> {
           discardBatch(); app.result = null; go('kiezen');
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
-    ...warnings,
-    homeCard(), shotBar, overigBar,
+    attention([...warnings, homeCard(), shotBar, overigBar], { open: view.attentionOpen ?? !matchMedia('(max-width: 600px)').matches, onToggle: (o) => { view.attentionOpen = o; } }),
     h('div', { class: 'fm' }, sidebar,
       h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, undoBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
 }

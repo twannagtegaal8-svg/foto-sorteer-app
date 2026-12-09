@@ -368,7 +368,17 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
 }
 .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .btn.danger:hover { background: #8f1d17; border-color: #8f1d17; }
-.review > .suggest { margin: 0 0 1rem; }
+/* the questions and remarks about a sorting: one block, rows divided by hairlines, a coloured edge only where it matters */
+.attention { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 1rem; }
+.attention > summary { display: flex; align-items: center; gap: .55rem; padding: .6rem .9rem; cursor: pointer; list-style: none; min-height: 44px; }
+.attention > summary::-webkit-details-marker { display: none; }
+.attention > summary::after { content: ''; margin-left: auto; width: .55rem; height: .55rem; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s var(--ease); }
+.attention[open] > summary::after { transform: rotate(-135deg); }
+.attention > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+.attention .count { background: var(--folder-soft); color: var(--ink); font-weight: 700; font-size: .8rem; min-width: 1.4rem; text-align: center; border-radius: 999px; padding: .05rem .45rem; }
+.attention-list > .banner, .attention-list > .suggest { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; animation: none; }
+.attention-list > .banner.warn { box-shadow: inset 3px 0 0 var(--warn-line); }
+.attention-list > .suggest > svg.i { display: none; }
 .lb-foot .btn.danger { margin-left: .8rem; }
 
 /* Eerder: earlier sortings */
