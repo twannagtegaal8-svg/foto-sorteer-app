@@ -1,0 +1,194 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bric;src:url(../../assets/fonts/bricolage.woff2);font-weight:200 800}
+@font-face{font-family:Fig;src:url(../../assets/fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#0f1e3a;font-family:Fig,sans-serif}
+#stage{position:absolute;inset:0;width:1080px;height:1920px;overflow:hidden;background:#0f1e3a}
+.abs{position:absolute}
+.layer{position:absolute;inset:0;overflow:hidden}
+/* BEFORE */
+#before{background:#0b172e}
+#wall{position:absolute;inset:0;filter:saturate(.55) brightness(.8)}
+.col{position:absolute;top:0;width:340px;will-change:transform}
+.tile{position:absolute;left:0;width:340px;height:440px}
+.tile img{display:block;width:340px;height:440px;object-fit:cover;border-radius:24px}
+.ring{position:absolute;inset:-10px;border:10px solid #ffc233;border-radius:32px;opacity:0;box-shadow:0 0 40px rgba(255,194,51,.55)}
+.qm{position:absolute;right:-22px;top:-22px;width:84px;height:84px;border-radius:42px;background:#ffc233;color:#0f1e3a;font:800 56px/84px Bric;text-align:center;opacity:0}
+#bTop{position:absolute;left:0;top:0;width:1080px;height:760px;background:linear-gradient(180deg,rgba(11,23,46,.96) 0,rgba(11,23,46,.9) 45%,rgba(11,23,46,0) 100%)}
+#bDim{position:absolute;inset:0;background:rgba(8,16,36,.72);opacity:0}
+.cap{position:absolute;left:40px;width:1000px;text-align:center;font-family:Bric;font-weight:800;font-size:108px;line-height:1.04;letter-spacing:-.03em;color:#fff}
+.cap .l{display:block;white-space:nowrap}
+.cap .w{display:inline-block;will-change:transform,opacity}
+.cap .y{color:#ffc233}
+.cap.dk{color:#0f1e3a}
+.cap.dk .y{color:#0f1e3a;background:#ffc233;border-radius:20px;padding:0 20px}
+.sub{position:absolute;left:60px;width:960px;text-align:center;font:600 54px/1.2 Fig;color:#37466b}
+.tag{position:absolute;left:40px;top:150px;height:64px;padding:0 28px;border-radius:32px;font:800 34px/64px Bric;letter-spacing:.06em}
+/* card panel */
+#panel{position:absolute;left:150px;top:520px;width:780px;height:960px;border-radius:44px;overflow:hidden;background:#f1f4f9 url(../../assets/app/s3-mensen.jpg) 0 -300px/780px 1688px no-repeat;box-shadow:0 50px 100px rgba(0,0,0,.55);will-change:transform,opacity}
+#hl{position:absolute;left:0;top:856px;width:780px;height:88px;border:8px solid #ffc233;border-radius:20px;opacity:0}
+#finger{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgba(255,255,255,.6);border:4px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:40;display:none}
+#ripple{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;border:6px solid rgba(255,194,51,.95);z-index:39;display:none}
+/* AFTER */
+#after{background:#f1f4f9}
+#aA,#aB{position:absolute;border-radius:50%}
+#aA{width:1100px;height:1100px;left:380px;top:-300px;background:radial-gradient(circle,rgba(255,194,51,.45) 0,rgba(255,194,51,0) 62%)}
+#aB{width:1100px;height:1100px;left:-520px;top:900px;background:radial-gradient(circle,rgba(43,92,255,.22) 0,rgba(43,92,255,0) 62%)}
+.fback,.ffront{position:absolute;left:0;top:0;width:440px;height:300px;transform-origin:0 0;will-change:transform,opacity}
+.fback i{position:absolute;left:0;top:26px;width:440px;height:274px;border-radius:26px;background:#eba90e}
+.fback b{position:absolute;left:0;top:0;width:170px;height:60px;border-radius:20px 20px 0 0;background:#eba90e}
+.ffront i{position:absolute;left:0;top:134px;width:440px;height:166px;border-radius:24px 24px 26px 26px;background:linear-gradient(180deg,#ffd45c 0%,#ffc233 100%);box-shadow:0 -6px 18px rgba(0,0,0,.15)}
+.ffront span{position:absolute;left:0;right:0;top:196px;text-align:center;font:800 50px/1 Bric;color:#0f1e3a}
+.badge{position:absolute;right:-16px;top:6px;min-width:64px;height:64px;padding:0 14px;border-radius:32px;background:#2b5cff;color:#fff;font:800 34px/64px Bric;text-align:center;border:5px solid #f1f4f9}
+.card{position:absolute;left:0;top:0;width:255px;height:350px;border-radius:22px;background:#fff;padding:12px;box-shadow:0 18px 36px rgba(15,30,58,.28);will-change:transform}
+.card img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
+#priv{position:absolute;left:150px;top:1370px;width:780px;height:116px;border-radius:58px;background:#0f1e3a;color:#fff;font:800 46px/116px Bric;text-align:left;padding-left:140px;box-shadow:0 20px 40px rgba(15,30,58,.3)}
+#priv svg{position:absolute;left:34px;top:20px}
+/* wipe line */
+#wline{position:absolute;top:0;width:14px;height:1920px;margin-left:-7px;background:#ffc233;box-shadow:0 0 30px rgba(255,194,51,.8);display:none;z-index:60}
+#whandle{position:absolute;top:960px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:60px;background:#ffc233;box-shadow:0 14px 40px rgba(0,0,0,.4);display:none;z-index:61}
+/* OUTRO */
+#yel{position:absolute;left:540px;top:960px;width:100px;height:100px;margin:-50px 0 0 -50px;border-radius:50%;background:#ffc233;will-change:transform}
+#scG{position:absolute;inset:0}
+.big{position:absolute;left:0;width:1080px;text-align:center;font-family:Bric;font-weight:800;letter-spacing:-.03em;will-change:transform,opacity}
+#pill{position:absolute;left:190px;top:1400px;width:700px;height:150px;border-radius:75px;background:#0f1e3a;color:#fff;font:800 70px/150px Bric;text-align:center;box-shadow:0 24px 50px rgba(15,30,58,.35)}
+</style>
+<div id="stage">
+ <!-- BEFORE -->
+ <div class="layer" id="before">
+  <div id="wall"></div>
+  <div id="bTop"></div><div id="bDim"></div>
+  <div class="tag" id="tagB" style="background:#ffc233;color:#0f1e3a">VOOR</div>
+  <div class="cap" id="cA1" style="top:250px"></div>
+  <div class="cap" id="cA2" style="top:250px"></div>
+  <div class="cap" id="cB" style="top:170px"></div>
+  <div id="panel"><div id="hl"></div></div>
+ </div>
+ <!-- AFTER -->
+ <div class="layer" id="after">
+  <div id="aA"></div><div id="aB"></div>
+  <div class="tag" id="tagA" style="background:#0f1e3a;color:#ffc233">NA</div>
+  <div class="cap dk" id="cC" style="top:290px"></div>
+  <div class="cap dk" id="cD" style="top:290px"></div>
+  <div class="sub" id="sD" style="top:430px">Jij bepaalt wie wie is.</div>
+  <div id="fbL"></div><div id="cdL"></div><div id="ffL"></div>
+  <div id="priv"><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="34" fill="#ffc233"/><path d="M22 39l11 11 22-24" fill="none" stroke="#0f1e3a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>Niets wordt geüpload.</div>
+ </div>
+ <div id="wline"></div><div id="whandle"><svg width="120" height="120" viewBox="0 0 120 120"><path d="M48 40L28 60l20 20M72 40l20 20-20 20" fill="none" stroke="#0f1e3a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+ <div id="finger"></div><div id="ripple"></div>
+ <div id="yel"></div>
+ <div id="scG">
+  <div id="logo" class="abs" style="left:370px;top:400px;width:340px;height:340px;border-radius:92px;background:#0f1e3a;box-shadow:0 30px 60px rgba(15,30,58,.35)"><img src="../../assets/logo/icon.svg" style="position:absolute;left:45px;top:45px;width:250px;height:250px"></div>
+  <div class="big" id="gw" style="top:830px;font-size:148px;line-height:1;color:#0f1e3a">Mapjesmaker</div>
+  <div class="big" id="gt" style="top:1020px;font-size:70px;line-height:1.12;color:#0f1e3a;font-weight:700">Van schoenendoos<br>naar mapjes.</div>
+  <div id="pill">mapjesmaker.nl</div>
+ </div>
+</div>
+<script>
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const eOut=t=>1-Math.pow(1-t,3),eIO=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+const eBack=t=>{const c=2.2;return 1+c*Math.pow(t-1,3)+(c-1)*Math.pow(t-1,2)};
+const q=(t,a,b)=>clamp((t-a)/(b-a));
+const $=id=>document.getElementById(id);
+function show(el,o){el.style.opacity=o;el.style.display=o<=0.001?'none':'block'}
+function build(el,lines,hi){el.innerHTML='';el._w=[];lines.forEach(ln=>{const l=document.createElement('span');l.className='l';ln.split(' ').forEach((w,i)=>{const s=document.createElement('span');s.className='w'+(hi&&hi.includes(w)?' y':'');s.textContent=w;l.appendChild(s);if(i<ln.split(' ').length-1)l.appendChild(document.createTextNode(' '));el._w.push(s)});el.appendChild(l)})}
+function capAnim(el,t,t0,t1){const out=q(t,t1,t1+.28);if(t<t0||t>t1+.3){show(el,0);return}show(el,1);
+ el._w.forEach((s,i)=>{const u=eOut(q(t,t0+i*.07,t0+i*.07+.5));s.style.opacity=u*(1-out);s.style.transform=`translateY(${(1-u)*70-out*30}px)`})}
+function fadeEl(el,t,a,b,c,d,dy=40){const i=eOut(q(t,a,b)),o=1-q(t,c,d);const v=Math.min(i,o);if(v<=0.001){show(el,0);return}show(el,v);el.style.transform=`translateY(${(1-i)*dy-(1-o)*20}px)`}
+build($('cA1'),['Waar zijn alle','familiefoto’s?'],['familiefoto’s?']);
+build($('cA2'),['Gezichten overal,','nergens een map.'],['nergens','een','map.']);
+build($('cB'),['Jij zegt','wie het is.'],['wie','het','is.']);
+build($('cC'),['Alle familiefoto’s','in één map.'],['één','map.']);
+build($('cD'),['Zonder zoeken.'],['zoeken.']);
+// wall
+const sets=[['strand1','family0','eten1','hond1','stad1','beach1','food1','family3'],
+['hond2','beach2','stad2','family1','strand2','food2','eten2','beach4'],
+['family2','stad3','strand3','food3','hond3','family4','eten3','family5']];
+const OFF=[0,-4500,-300],VEL=[-430,470,-380];
+const cols=[],rings=[];
+sets.forEach((s,i)=>{const d=document.createElement('div');d.className='col';d.style.left=(20+i*350)+'px';
+ [...s,...s,...s].forEach((n,k)=>{const w=document.createElement('div');w.className='tile';w.style.top=(k*460)+'px';
+  w.innerHTML='<img src="../../assets/p/'+n+'.jpg">';
+  if(n.startsWith('family')){const r=document.createElement('div');r.className='ring';const m=document.createElement('div');m.className='qm';m.textContent='?';w.appendChild(r);w.appendChild(m);rings.push({r,m,col:i,k})}
+  d.appendChild(w)});$('wall').appendChild(d);cols.push(d)});
+// folder + cards
+const K=1.7,FX=540-220*K,FY=700;
+const fb=document.createElement('div');fb.className='fback';fb.innerHTML='<b></b><i></i>';$('fbL').appendChild(fb);
+const ff=document.createElement('div');ff.className='ffront';ff.innerHTML='<i></i><span>Familie</span><div class="badge">0</div>';$('ffL').appendChild(ff);
+const bd=ff.querySelector('.badge');
+const FACES=['family0','family1','family2','family3','family4','family5'];
+const GX=[147,432,717],GY=[600,948]; // grid left/top (card 255x350 -> use 250 wide look)
+const cards=FACES.map((n,k)=>{const c=document.createElement('div');c.className='card';c.innerHTML='<img src="../../assets/p/'+n+'.jpg">';$('cdL').appendChild(c);
+ const d=k-2.5,lc=145+d*56,tc=14+Math.abs(d)*10;
+ const tx=FX+lc*K,ty=FY+tc*K,rot=d*8;
+ const sx=540-127+d*70,sy=1700,cx=(sx+tx)/2+(k%2?220:-220),cy=Math.min(sy,ty)-200;
+ const gx=GX[k%3]-6,gy=GY[Math.floor(k/3)]-6;
+ return {c,k,t0:10.35+k*.27,dur:.75,tx,ty,rot,sx,sy,cx,cy,sr:d*22,gx,gy}});
+const LAND=cards.map(c=>c.t0+c.dur);
+function foldT(t){return [eBack(q(t,9.5,10.1)), eIO(q(t,13.3,14.3))]} // pop, leave
+function render(t){
+ // ---------- before wall
+ cols.forEach((c,i)=>{c.style.transform=`translateY(${OFF[i]+VEL[i]*t}px)`});
+ rings.forEach(o=>{const yc=OFF[o.col]+VEL[o.col]*t+o.k*460+220;const v=clamp(1-Math.abs(yc-960)/360);const u=eOut(v);
+  o.r.style.opacity=u;o.m.style.opacity=u;o.m.style.transform=`scale(${.6+.4*u})`});
+ $('bDim').style.opacity=.9*eIO(q(t,4.5,5.2));
+ $('bTop').style.opacity=1-eIO(q(t,4.5,5.2));
+ capAnim($('cA1'),t,-1,2.6);
+ capAnim($('cA2'),t,2.95,4.55);
+ capAnim($('cB'),t,5.7,8.0);
+ // panel
+ const pin=eBack(q(t,4.75,5.45)),pout=eIO(q(t,8.0,8.6));
+ const pOn=t>=4.7&&t<8.7;show($('panel'),pOn?1:0);
+ if(pOn){$('panel').style.transform=`translateY(${(1-pin)*1500+pout*-90}px) scale(${1-pout*.1})`;$('panel').style.opacity=1-pout;
+  const hp=q(t,7.35,7.5)*(1-q(t,7.9,8.1));$('hl').style.opacity=hp}
+ // finger + ripple (canvas coords, button center 540,1300)
+ const TP=7.35,fa=eOut(q(t,6.5,7.25)),gone=q(t,7.75,8.2);
+ if(t>=6.5&&t<8.25){const fx=lerp(760,540,fa),fy=lerp(1680,1420,fa)+gone*140,fo=Math.min(1,fa*2)*(1-gone);
+  const sc=1-.18*Math.sin(Math.PI*clamp((t-(TP-.1))/.4));
+  const f=$('finger');f.style.display='block';f.style.opacity=fo;f.style.transform=`translate(${fx}px,${fy}px) scale(${sc})`}else $('finger').style.display='none';
+ if(t>=TP&&t<TP+.5){const r=q(t,TP,TP+.5);const p=$('ripple');p.style.display='block';p.style.opacity=1-r;p.style.transform=`translate(540px,1420px) scale(${.6+r*2.2})`}else $('ripple').style.display='none';
+ // ---------- wipe
+ const w=eIO(q(t,8.3,10.0));const lx=lerp(1110,-40,w);
+ const wOn=t>=8.3&&t<10.05;
+ $('after').style.clipPath=`inset(0 0 0 ${Math.max(0,lx)}px)`;
+ $('after').style.display=t>=8.3?'block':'none';
+ $('before').style.display=t<10.05?'block':'none';
+ ['wline','whandle'].forEach(id=>{const e=$(id);e.style.display=wOn?'block':'none';e.style.left=lx+'px'});
+ // ---------- after
+ const [pop,leave]=foldT(t);
+ const fOn=t>=9.4&&t<14.4;
+ const tr=`translate(${FX}px,${FY+(1-pop)*300+leave*320}px) scale(${K*(.8+.2*pop)})`;
+ [fb,ff].forEach(e=>{e.style.display=fOn?'block':'none';e.style.transform=tr;e.style.opacity=Math.min(1,pop*2)*(1-leave)});
+ const landed=LAND.filter(l=>t>=l).length;bd.textContent=landed;
+ const lastL=LAND.filter(l=>t>=l).pop();
+ bd.style.transform=`scale(${lastL?1+.35*Math.sin(Math.PI*clamp((t-lastL)/.3)):1})`;bd.style.display=landed?'block':'none';
+ capAnim($('cC'),t,10.15,13.0);
+ capAnim($('cD'),t,13.5,16.2);
+ fadeEl($('sD'),t,14.0,14.5,16.0,16.3,30);
+ cards.forEach(c=>{
+  if(t<c.t0){c.c.style.display='none';return}
+  c.c.style.display='block';
+  const u=eOut(q(t,c.t0,c.t0+c.dur)),v=1-u;
+  let x=v*v*c.sx+2*v*u*c.cx+u*u*c.tx,y=v*v*c.sy+2*v*u*c.cy+u*u*c.ty;
+  let rot=lerp(c.sr,c.rot,u),s=lerp(.55,1,eOut(q(u,0,.5)));
+  const g=eIO(q(t,13.3+c.k*.06,14.4+c.k*.06));
+  x=lerp(x,c.gx,g);y=lerp(y,c.gy,g);rot=lerp(rot,0,g);s=lerp(s,.98,g);
+  const bob=t>14.5?Math.sin(t*2.4+c.k*1.1)*7:0;
+  c.c.style.transform=`translate(${x}px,${y+bob}px) rotate(${rot}deg) scale(${s})`;
+ });
+ const pv=eBack(q(t,14.7,15.3));
+ $('priv').style.transform=`scale(${pv})`;$('priv').style.display=(pv>0.01&&t<16.4)?'block':'none';
+ // ---------- outro
+ const wp=eIO(q(t,16.4,17.2));
+ if(t>=16.4){show($('yel'),1);$('yel').style.transform=`scale(${.02+wp*30})`}else show($('yel'),0);
+ const gOn=t>=17.0;show($('scG'),gOn?1:0);
+ if(gOn){const lg=eBack(q(t,17.2,17.8));$('logo').style.transform=`scale(${lg}) rotate(${(1-lg)*-25}deg)`;
+  fadeEl($('gw'),t,17.6,18.1,99,100,50);fadeEl($('gt'),t,18.0,18.5,99,100,50);
+  const pu=eBack(q(t,18.4,18.9));const pulse=1+.035*Math.sin(Math.max(0,t-19.2)*7)*(t>19.2?1:0);
+  $('pill').style.transform=`scale(${pu*pulse})`;$('pill').style.opacity=clamp(pu*3);$('pill').style.display=pu>0.01?'block':'none'}
+ // tags
+ show($('tagB'),1-q(t,4.5,4.9));
+}
+render(0);
+</script>
