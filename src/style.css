@@ -152,7 +152,7 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 .big-n { font-size: 1.6rem; font-weight: 650; margin-bottom: .2rem; }
 
 /* person question */
-.who { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--folder); border-radius: 14px; padding: 1.2rem; max-width: 760px; }
+.who { display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: center; background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--folder); border-radius: var(--radius); padding: 1.2rem; max-width: 760px; }
 .face { width: clamp(110px, 22vw, 170px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; background: var(--bg); border: 4px solid var(--folder); }
 .face.empty { display: grid; place-items: center; color: var(--muted); }
 .strip { display: flex; gap: .4rem; flex-wrap: wrap; margin: .5rem 0 0; }
@@ -163,7 +163,7 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 /* review: file manager */
 .review-top { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; margin-bottom: 1rem; }
 .review-top p { margin: 0; }
-.fm { display: grid; grid-template-columns: 270px 1fr; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; min-height: 28rem; overflow: hidden; }
+.fm { display: grid; grid-template-columns: 270px 1fr; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); min-height: 28rem; overflow: hidden; }
 .fm-side { border-right: 1px solid var(--line); background: #f8f9fc; padding: .6rem .4rem 1rem; max-height: 78vh; overflow: auto; }
 .side-top + .side-top { margin-top: .8rem; }
 .side-head { display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem; font-weight: 650; font-size: .88rem; color: var(--muted); }
@@ -184,7 +184,7 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 .movebar { background: var(--accent-soft); border-color: var(--info-line); position: sticky; top: 0; z-index: 3; }
 .movebar input { min-width: 14rem; }
 
-.suggest { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center; padding: .7rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: .7rem; box-shadow: 0 1px 2px rgb(15 30 58 / .05), 0 10px 24px -20px rgb(15 30 58 / .3); }
+.suggest { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center; padding: .7rem .9rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: .7rem; box-shadow: 0 1px 2px rgb(15 30 58 / .06); }
 .suggest p { margin: 0; flex: 1 1 18rem; max-width: none; }
 .suggest svg { color: var(--folder-dark); }
 .suggest > svg.i { width: 32px; height: 32px; padding: 6px; border-radius: 50%; background: var(--folder-soft); color: var(--ink); }
@@ -207,7 +207,7 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 .tile.on img { opacity: .82; }
 
 /* question dialog */
-.confirm { border: 0; border-radius: 12px; padding: 1.4rem 1.5rem 1.1rem; max-width: min(30rem, calc(100vw - 2rem)); background: var(--surface); color: var(--text); box-shadow: 0 12px 40px rgb(15 30 58 / .3); }
+.confirm { border: 0; border-radius: var(--radius); padding: 1.4rem 1.5rem 1.1rem; max-width: min(30rem, calc(100vw - 2rem)); background: var(--surface); color: var(--text); box-shadow: 0 12px 40px rgb(15 30 58 / .3); }
 .confirm::backdrop { background: rgb(15 30 58 / .55); }
 .confirm h2 { font-size: 1.25rem; }
 .confirm p { margin: 0 0 .4rem; }
@@ -435,7 +435,7 @@ a.dl { display: inline-flex; padding: .45rem .9rem; background: var(--ink); bord
   .review { padding-bottom: 5rem; }
   .banner, .suggest { padding: .6rem .75rem; font-size: .95rem; }
   .suggest p { flex-basis: 100%; }
-  .fm { border-radius: 12px; min-height: 0; }
+  .fm { border-radius: var(--radius); min-height: 0; }
   .fm-side { display: flex; gap: .45rem; overflow-x: auto; padding: .6rem; max-height: none; scrollbar-width: none; }
   .fm-side::-webkit-scrollbar { display: none; }
   .side-top, .side-top + .side-top { display: contents; margin: 0; }
@@ -543,12 +543,11 @@ h1.saved { animation: enter .7s var(--ease); }
 @media (max-width: 600px) { .side-item { --mf: 36px; padding-left: .55rem; gap: .45rem; } }
 
 /* ---- one look for every page: a centred column with white cards ---- */
-.page { max-width: 920px; margin-inline: auto; }
-/* the tab pages (Eerder, Mensen, Uitleg, Contact) start at the same left edge as the logo and the start page */
-.page.tabpage { margin-inline: 0; }
+/* every page starts at the same left edge as the logo; only the loading screen is a centred card */
+.page { max-width: 920px; margin-inline: 0; }
 .page > h1 { margin-bottom: .35em; }
 .page > .lead { max-width: 62ch; margin-bottom: 1.6rem; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.4rem 1.5rem; margin: 0 0 1.1rem; box-shadow: 0 1px 2px rgb(15 30 58 / .05), 0 12px 28px -20px rgb(15 30 58 / .25); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem 1.5rem; margin: 0 0 1.1rem; box-shadow: 0 1px 2px rgb(15 30 58 / .06); }
 .card > h2 { font-size: 1.2rem; margin-bottom: .5em; }
 .card > :last-child, .card > :last-child.row { margin-bottom: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.1rem; align-items: start; margin-bottom: 1.1rem; }
@@ -607,7 +606,8 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* pages with a centred column: the step bar and notices line up with it */
 .page.card { margin-inline: auto; }
-.wrap:has(.page) .panel > .steps, .wrap:has(.page) .panel > .banner { max-width: 920px; margin-inline: auto; }
+.wrap:has(.page) .panel > .steps, .wrap:has(.page) .panel > .banner { max-width: 920px; }
+.wrap:has(.working) .panel > .steps, .wrap:has(.working) .panel > .banner { margin-inline: auto; }
 .wrap:has(.working) .panel > .steps { justify-content: center; }
 .page .who { max-width: none; }
 .foot-in > div { flex: 1 1 26rem; }
