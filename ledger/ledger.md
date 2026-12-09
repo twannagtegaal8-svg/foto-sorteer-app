@@ -6,3 +6,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-08-1 | 7 Papier-collage/stop-motion (donker avond-plakboek) | 3 sorteren per reis/jaar/persoon/onderwerp | nee | "Alles op één hoop?" | 18,4 s
 2026-12-08-1 (tweede) | 8 Retro-computer/Y2K-bureaublad | 3 sorteren per jaar/reis/persoon/onderwerp | nee | "Waar is die ene strandfoto?" | 19,8 s
 2026-12-09-0 | 14 Voor/na-wipe over camerarol | 6 familie-/gezichtenmap ("Wie is dit?") | nee | "Waar zijn alle familiefoto's?" / "Zonder zoeken." | 22 s
+2026-12-09-1 | 3 Alleen typografie (brutalistisch, blauw/crème/koraal) | 9 browser-app die niets installeert | ja | "Geen download." / "Je browser is genoeg." | 20,2 s
