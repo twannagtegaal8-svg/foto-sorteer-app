@@ -53,7 +53,11 @@ export const app = {
 
 const listeners = new Set<() => void>();
 export const onChange = (fn: () => void) => { listeners.add(fn); };
-export const emit = () => listeners.forEach((fn) => fn());
+/** Something the person changed that is worth saving, whether or not a screen needs to redraw for it. */
+const touched = new Set<() => void>();
+export const onTouch = (fn: () => void) => { touched.add(fn); };
+export const touch = () => touched.forEach((fn) => fn());
+export const emit = () => { listeners.forEach((fn) => fn()); touch(); };
 export const go = (step: Step, notice: Notice | null = null) => { app.step = step; app.notice = notice; emit(); };
 export const fileMap = () => new Map((app.result?.items ?? []).map((i) => [i.id, i.file]));
 
@@ -69,6 +73,7 @@ export async function rebuildEntries() {
   }
   const inputs = buildPlanInputs(result, await app.memory.load()).filter((i) => !app.removed.has(i.item.id));
   app.entries = moveMany(buildPlan(inputs, { known: app.continueFrom ? knownDirs(app.continueFrom) : undefined }), app.moves);
+  touch();
 }
 
 /** Folder names of the earlier sorting being added to, so they can be picked when moving photos. */
@@ -96,6 +101,7 @@ export function removeItems(ids: string[]): string[] {
   const gone = ids.filter((id) => !app.removed.has(id));
   for (const id of gone) { app.removed.add(id); app.moves.delete(id); }
   app.entries = app.entries.filter((e) => !app.removed.has(e.itemId));
+  touch();
   return gone;
 }
 export async function restoreItems(ids: string[]) {
@@ -110,6 +116,7 @@ export function moveItems(ids: string[], category: string) {
   const moves = new Map(ids.map((id) => [id, category] as const));
   for (const [id, c] of moves) app.moves.set(id, c);
   app.entries = moveMany(app.entries, moves);
+  touch();
 }
 
 const discardHooks = new Set<() => void>();
@@ -129,10 +136,16 @@ export function beginRun() {
   return { ctrl, current: () => app.ctrl === ctrl, finish: () => { if (app.ctrl === ctrl) { app.ctrl = null; app.files = []; } } };
 }
 
+const resetHooks = new Set<(hadSorting: boolean) => void>();
+/** Called when the person closes the sorting on screen for good (not when a new look at files starts). */
+export const onReset = (fn: (hadSorting: boolean) => void) => { resetHooks.add(fn); };
+
 export function resetAll() {
+  const had = !!app.result;
   app.ctrl?.abort(); app.ctrl = null; app.files = [];
   discardBatch();
   app.result = null; app.entries = []; app.continueFrom = null; app.skipped.clear(); app.notice = null; app.step = 'kiezen';
+  resetHooks.forEach((fn) => fn(had));
   emit();
 }
 

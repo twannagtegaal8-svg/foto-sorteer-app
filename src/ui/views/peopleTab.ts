@@ -7,6 +7,7 @@ import { homePicker } from './homeCard';
 import { clearCache } from '../../pipeline/cache';
 import { plural } from '../words';
 import { folderChanges } from '../correction';
+import { discardSaved } from '../session';
 import { itemsOfPerson } from '../../people/timeline';
 
 const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
@@ -67,7 +68,10 @@ export async function peopleTab(): Promise<HTMLElement> {
 
   const cacheMsg = h('p', { role: 'status', class: 'muted' });
   const wipe = button('Wis het fotogeheugen', async () => {
-    try { await clearCache(); cacheMsg.textContent = 'Gewist. Een volgende keer bekijkt Mapjesmaker je foto’s opnieuw.'; }
+    try {
+      await clearCache(); await discardSaved(); // the saved sorting holds face features and previews too
+      cacheMsg.textContent = app.result ? 'Gewist, ook de bewaarde sorteerstatus. De sortering die nu open staat wordt weer bewaard zodra je iets wijzigt.' : 'Gewist, ook een bewaarde sortering. Een volgende keer bekijkt Mapjesmaker je foto’s opnieuw.';
+    }
     catch { cacheMsg.textContent = 'Wissen lukte niet. Wis anders de sitegegevens in de instellingen van je browser.'; }
   }, 'btn');
   wipe.disabled = app.step === 'bezig'; // a running analysis would just write it again

@@ -4,6 +4,7 @@ import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
 import { backOnePerson } from '../correction';
+import { discardSaved } from '../session';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { startDuel } from './duel';
@@ -316,8 +317,8 @@ export async function stepControleren(): Promise<HTMLElement> {
           catch { go('controleren', { kind: 'error', text: 'Terugzetten lukte niet en er is niets veranderd. Probeer het nog eens.' }); }
         }, 'btn quiet prev') : null,
         button('Opnieuw beginnen', async () => {
-          if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
-          discardBatch(); app.result = null; go('kiezen');
+          if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je mapindeling en alle wijzigingen die je hier maakte worden verwijderd, ook de automatisch bewaarde kopie. Wat Mapjesmaker over personen heeft geleerd blijft staan, en je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
+          discardBatch(); app.result = null; await discardSaved(); go('kiezen');
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
     attention([...warnings, homeCard(), shotBar, overigBar], { open: view.attentionOpen ?? !matchMedia('(max-width: 600px)').matches, onToggle: (o) => { view.attentionOpen = o; } }),

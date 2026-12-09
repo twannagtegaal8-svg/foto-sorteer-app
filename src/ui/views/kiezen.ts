@@ -6,6 +6,10 @@ import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
 import { app, beginRun, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
+import { askConfirm } from '../confirm';
+import { beforeNewRun, session } from '../session';
+import { resumeCard } from './hervatten';
+import { whenShort } from '../when';
 import { when } from '../when';
 import { plural } from '../words';
 import { startScene } from './startScene';
@@ -14,7 +18,7 @@ import { idbCache, trimCache } from '../../pipeline/cache';
 const analysisCache = idbCache();
 void trimCache();
 
-async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
+export async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
   for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
     if (handle.kind === 'file') out.push(await (handle as FileSystemFileHandle).getFile());
     else await readDir(handle as FileSystemDirectoryHandle, out);
@@ -33,6 +37,12 @@ async function readEntry(entry: FileSystemEntry, out: File[]) {
 }
 
 export async function startAnalysis(files: File[]) {
+  // A sorting that was saved along the way is only replaced when the person says so.
+  if (session.saved && !(await beforeNewRun((s) => askConfirm({
+    title: 'Nieuwe sortering starten?',
+    text: `Je hebt nog een bewaarde sortering (${plural(s.count, 'bestand', 'bestanden')}, bewaard ${whenShort(s.savedAt)}). Een nieuwe sortering vervangt die.${s.live ? ' Hij staat nu open in een ander tabblad; dat tabblad kan daarna niets meer bewaren.' : ''} Wil je juist verder met de bewaarde? Kies dan “Annuleren” en daarna “Kies dezelfde foto’s”.`,
+    cancel: 'Annuleren', ok: 'Nieuwe sortering starten',
+  })))) return;
   discardBatch();
   app.labeler.retry?.(); app.faces.retry?.(); // a model that failed last time gets another chance
   const run = beginRun();
@@ -128,6 +138,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
   const hero = h('section', { class: 'hero' },
       ...lead,
       continueBanner(),
+      resumeCard(async (dir) => { const out: File[] = []; await readDir(dir, out); return out; }),
       h('div', { class: 'hero-grid' },
         h('div', { class: 'hero-text' },
           h('h1', {}, ...['Van schoenendoos ', 'naar mapjes.'].map((t) => h('span', { class: 'line' }, h('span', {}, t)))),

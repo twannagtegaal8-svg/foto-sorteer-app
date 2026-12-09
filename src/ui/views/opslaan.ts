@@ -4,6 +4,7 @@ import { button, h } from '../dom';
 import { confetti } from '../confetti';
 import { icon } from '../icons';
 import { app, continueSorting, fileMap, go, onDiscard, resetAll } from '../store';
+import { afterSave as sessionSaved } from '../session';
 import type { Sorting } from '../../history/history';
 import { batchSaved, recordSaved } from '../saved';
 import { askConfirm } from '../confirm';
@@ -35,6 +36,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   /** After saving: one click to add more photos to what was just saved. */
   const afterSave = (mode: 'map' | 'zip') => (s: Sorting | null) => {
     if (!s) return;
+    void sessionSaved(); // it is on disk now: the work file is not needed anymore
     status.textContent += ' Je vindt deze sortering terug onder Eerder.';
     // Saved as zips the downloads still have to be clicked, so adding more photos is the lesser step.
     links.append(h('p', {}, button('Nog foto’s erbij sorteren', () => continueSorting(s), mode === 'zip' ? 'btn' : 'btn primary')));

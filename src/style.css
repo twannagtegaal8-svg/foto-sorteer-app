@@ -715,3 +715,21 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .page > .prev { width: 100%; justify-content: flex-start; }
   .actions .prev { flex: 1 1 100%; }
 }
+
+/* Bewaarde sortering hervatten, en de opslagstatus */
+.resume { align-items: flex-start; }
+.resume h2 { margin: 0 0 .3rem; font-size: 1.1rem; }
+.resume .row { margin-top: .6rem; }
+.resume-problem:empty { display: none; }
+.resume-problem { color: var(--danger); margin-top: .5rem; }
+.resume-live { font-weight: 600; }
+.savestate { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 0 0 .8rem; font-size: .88rem; color: var(--muted); }
+.savestate .i { flex: none; color: var(--ok); }
+.savestate.error, .savestate.conflict { padding: .55rem .8rem; border-radius: var(--radius); background: var(--warn); border: 1px solid var(--warn-line); color: var(--text); }
+.savestate.error .i, .savestate.conflict .i { color: inherit; }
+.savestate span { max-width: 60ch; }
+.resume .row { justify-content: flex-start; }
+@media (max-width: 600px) {
+  .resume { flex-direction: column; gap: .4rem; }
+  .resume .row .btn { flex: 1 1 100%; min-height: 44px; }
+}

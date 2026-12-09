@@ -12,6 +12,8 @@ import { duelBack, duelPage } from './views/duel';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
+import { initSession, onSessionChange, session } from './session';
+import { saveStatus } from './saveStatus';
 import { diagnoseButton } from './diagnose';
 import { contactEnabled, contactTab } from './views/contactTab';
 import { plural } from './words';
@@ -51,8 +53,15 @@ export function startApp(root: HTMLElement) {
   // Ask the browser not to clear what Mapjesmaker has learned when the disk fills up.
   void navigator.storage?.persist?.().catch(() => undefined);
   // Closing the tab with a sorting nobody saved yet loses it: ask first.
+  // Work that is saved along the way survives closing; only changes that could not be saved (yet) are lost.
+  initSession();
   window.addEventListener('beforeunload', (ev) => {
-    if (app.result && app.entries.length && (app.step === 'controleren' || app.step === 'opslaan') && !batchSaved()) { ev.preventDefault(); ev.returnValue = ''; }
+    if (app.result && app.entries.length && (app.step === 'controleren' || app.step === 'opslaan') && !batchSaved() && session.status.kind !== 'saved') { ev.preventDefault(); ev.returnValue = ''; }
+  });
+  let shownSaved = '';
+  onSessionChange(() => { // the start page shows what can be resumed: redraw it when that is found or changes
+    const key = session.saved ? `${session.saved.savedAt}|${session.saved.live}` : session.unreadable ?? '';
+    if (key !== shownSaved && app.step === 'kiezen' && !app.result) { shownSaved = key; emit(); } else shownSaved = key;
   });
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
   // The tabs stay in place between screens, so the line under them can slide to the one you picked.
@@ -87,12 +96,13 @@ export function startApp(root: HTMLElement) {
     if (r === 'duel') return [await duelPage()];
     if (r === 'contact') return [contactTab()];
     // The step bar only helps once there is something to do, so the start page goes without it.
-    const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text, ...(app.notice.kind === 'error' ? [diagnoseButton()] : []))] : [])];
+    const lead = [...(app.step === 'kiezen' ? [] : [stepper(), saveEl]), ...(app.notice ? [banner(app.notice.kind, app.notice.text, ...(app.notice.kind === 'error' ? [diagnoseButton()] : []))] : [])];
     if (app.step === 'kiezen') return [await stepKiezen(lead)]; // the start page shows these inside its dark top band
     const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
     return [...lead, await view()];
   }
 
+  const saveEl = saveStatus();
   let token = 0;
   let lastScreen = '';
   async function render() {
