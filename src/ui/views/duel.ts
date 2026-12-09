@@ -20,6 +20,9 @@ let urls: string[] = [];
 const free = () => { urls.forEach((u) => URL.revokeObjectURL(u)); urls = []; };
 onDiscard(() => { session = null; free(); });
 
+/** Where the way back of the duel on screen leads, or null when no duel is open. */
+export const duelBack = (): string | null => session?.back ?? null;
+
 /** Start a duel between photos (a folder, a person…) and go to the duel page. `back` is where the way back leads. */
 export function startDuel(title: string, ids: string[], back: string) {
   const known = new Set(app.result?.items.filter((i) => i.kind === 'photo' && !app.removed.has(i.id)).map((i) => i.id));
@@ -29,8 +32,8 @@ export function startDuel(title: string, ids: string[], back: string) {
   if (location.hash === '#duel') emit(); else location.hash = '#duel';
 }
 
-const nothing = (text: string) => h('div', { class: 'page' },
-  h('section', { class: 'card empty' }, icon('image'), h('h2', {}, 'Foto-duel'), h('p', { class: 'muted' }, text),
+const nothing = (text: string) => h('div', { class: 'page' }, h('h1', {}, 'Foto-duel'),
+  h('section', { class: 'card empty' }, icon('image'), h('h2', {}, 'Nog geen duel'), h('p', { class: 'muted' }, text),
     h('a', { class: 'btn primary', href: '#sorteren' }, 'Naar de mappen')));
 
 /** What the arrow keys do on the duel on screen right now (one listener for the whole page, so old duels never answer). */
@@ -117,7 +120,7 @@ export async function duelPage(): Promise<HTMLElement> {
   const cardA = card(a, left.name, b), cardB = card(b, right.name, a);
   const arena = h('div', { class: 'arena' }, cardA, h('span', { class: 'or', 'aria-hidden': 'true' }, 'of'), cardB);
   const done = s.duel.rounds;
-  const enlarge = (id: string) => { const f = items.get(id)!; return button('Groter bekijken', () => openLightbox({ startAt: 0, readonly: true, list: () => [{ itemId: id, fileName: f.name, kind: 'photo', file: f.file }] }), 'btn sm quiet'); };
+  const enlarge = (id: string, wide: string, narrow: string) => { const f = items.get(id)!; const b = h('button', { class: 'btn sm quiet', type: 'button' }, h('span', { class: 'on-wide' }, `${wide} foto groter`), h('span', { class: 'on-narrow' }, `${narrow} foto groter`)); b.addEventListener('click', () => openLightbox({ startAt: 0, readonly: true, list: () => [{ itemId: id, fileName: f.name, kind: 'photo', file: f.file }] })); return b; };
   onKey = (e) => { if (e.key === 'ArrowLeft') choose(a, b); else if (e.key === 'ArrowRight') choose(b, a); };
 
   return h('div', { class: 'page duel' }, back,
@@ -127,7 +130,7 @@ export async function duelPage(): Promise<HTMLElement> {
       h('i', { style: `width:${Math.round((done / s.total) * 100)}%` }), h('span', {}, `Duel ${Math.min(done + 1, s.total)} van ${s.total}`)),
     arena,
     h('div', { class: 'row' },
-      enlarge(a), enlarge(b),
+      enlarge(a, 'Linker', 'Bovenste'), enlarge(b, 'Rechter', 'Onderste'),
       button('Allebei even mooi', () => choose(a, null), 'btn'),
       done >= 5 ? button('Toon mijn top', () => { s.showTop = true; emit(); }, 'btn') : null));
 }

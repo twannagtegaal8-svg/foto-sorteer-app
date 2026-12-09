@@ -5,7 +5,8 @@ import { confetti } from '../confetti';
 import { icon } from '../icons';
 import { app, continueSorting, fileMap, go, onDiscard, resetAll } from '../store';
 import type { Sorting } from '../../history/history';
-import { recordSaved } from '../saved';
+import { batchSaved, recordSaved } from '../saved';
+import { askConfirm } from '../confirm';
 import { when } from '../when';
 import { miniFolder, peeks } from '../miniFolder';
 import { plural } from '../words';
@@ -97,7 +98,11 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
   // Leaving or starting over halfway through a save would cut it off, so those wait too.
   const back = button('Terug naar controleren', () => go('controleren'), 'btn');
-  const anew = button('Nieuwe foto’s sorteren', resetAll, 'btn quiet');
+  const anew = button('Nieuwe foto’s sorteren', async () => {
+    // Not saved yet: the folders would be gone, so ask first.
+    if (!batchSaved() && !(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je sortering is nog niet bewaard en gaat dan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
+    resetAll();
+  }, 'btn quiet');
   buttons.push(...(sameFolder ? [sameFolder] : []), toFolder, toZip, back, anew);
 
   const tree = new Map<string, Map<string, string[]>>();
@@ -121,7 +126,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
     h('div', { class: 'row' }, ...(sameFolder ? [sameFolder] : []), ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,
     bar, status, links);
-  const el = h('div', { class: 'page' }, title, card, overview, h('div', { class: 'row' }, back, anew));
+  const el = h('div', { class: 'page' }, title, card, overview, h('div', { class: 'row end' }, back, anew));
   shown = { entries: app.entries, el };
   return el;
 }

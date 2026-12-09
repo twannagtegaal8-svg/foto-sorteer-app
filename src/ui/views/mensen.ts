@@ -61,5 +61,5 @@ export async function stepMensen(): Promise<HTMLElement> {
         button(`Iedereen op deze foto is familie (${peers.length + 1})`, everyone('familie'), 'btn'),
         button(`Iedereen op deze foto is vriend (${peers.length + 1})`, everyone('vriend'), 'btn'))
       : null,
-    button('Genoeg vragen, ga verder', () => { void finish(); }, 'btn quiet'));
+    button('Genoeg vragen, ga verder', () => { void finish(); }, 'btn'));
 }

@@ -8,7 +8,7 @@ import { stepControleren } from './views/controleren';
 import { stepOpslaan } from './views/opslaan';
 import { peopleTab } from './views/peopleTab';
 import { personPage } from './views/persoon';
-import { duelPage } from './views/duel';
+import { duelBack, duelPage } from './views/duel';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
@@ -24,6 +24,8 @@ const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['
 export const routeFor = (hash: string, contactOn: boolean): Route =>
   ROUTES.find((r) => (hash === `#${r}` || (r === 'mensen' && hash.startsWith('#mensen/'))) && (r !== 'contact' || contactOn)) ?? 'sorteren';
 const route = (): Route => routeFor(location.hash, contactEnabled());
+/** Which menu item is lit: the duel belongs to the place it was started from (a person, or the folders). */
+export const activeTab = (r: Route, duelBack: string | null): Route => (r !== 'duel' ? r : duelBack?.startsWith('#mensen') ? 'mensen' : 'sorteren');
 const personId = () => (location.hash.startsWith('#mensen/') ? decodeURIComponent(location.hash.slice('#mensen/'.length)) : null);
 
 function stepper(): HTMLElement {
@@ -102,7 +104,7 @@ export function startApp(root: HTMLElement) {
     const screen = r === 'sorteren' ? `sorteren:${app.step}` : r === 'mensen' && personId() ? `mensen/${personId()}` : r;
     const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: people.length };
     TABS.forEach(([id, label, what], i) => {
-      if (r === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
+      if (activeTab(r, duelBack()) === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
       const n = counts[id];
       tabs[i].replaceChildren(label, ...(n && what ? [h('span', { class: 'count', 'aria-label': plural(n, ...what) }, String(n))] : []));
     });

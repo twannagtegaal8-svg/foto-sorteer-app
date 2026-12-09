@@ -98,8 +98,8 @@ export async function peopleTab(): Promise<HTMLElement> {
               button('Vergeet', async () => { await app.memory.removeCategory(c.name); emit(); }, 'btn sm quiet'))))
           : h('p', { class: 'muted' }, 'Nog niets geleerd.'),
         addForm)),
-    h('h2', { class: 'group' }, 'Geheugen beheren'),
-    h('div', { class: 'cards natural' },
+    h('details', { class: 'manage' }, h('summary', {}, h('h2', { class: 'group' }, 'Geheugen beheren')),
+      h('div', { class: 'cards natural' },
       card_('Fotogeheugen',
         h('p', { class: 'muted' }, 'Om een volgende keer sneller te zijn onthoudt Mapjesmaker per foto wat erop staat: het onderwerp en kenmerken van de gezichten, ook van mensen die geen familie zijn. Niet de foto’s zelf.'),
         h('div', { class: 'row' }, wipe),
@@ -108,5 +108,5 @@ export async function peopleTab(): Promise<HTMLElement> {
         h('p', { class: 'muted' }, 'Op een ander apparaat of in een andere browser begin je opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
         h('p', { class: 'muted' }, kept ? 'Je browser bewaart dit zonder het automatisch op te ruimen.' : 'Een browser kan opgeslagen gegevens opruimen als de schijf vol raakt. Bewaar het geheugen daarom ook als bestand.'),
         h('div', { class: 'row' }, button('Geheugen bewaren als bestand', exportMem, 'btn'), button('Geheugen laden uit bestand', () => memFile.click(), 'btn')),
-        memMsg, memFile)));
+        memMsg, memFile))));
 }
