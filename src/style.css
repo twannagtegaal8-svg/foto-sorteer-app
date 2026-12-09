@@ -231,8 +231,9 @@ input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline
 .lb-fail { color: #cfd5db; text-align: center; }
 .lb-foot { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; padding: .7rem 1rem 1rem; justify-content: center; }
 .lb-foot label { color: #cfd5db; }
-.lb-move { display: flex; gap: .5rem; }
-.lb-move input { width: min(22rem, 60vw); }
+.lb-move { display: flex; gap: .5rem; width: min(100%, 30rem); }
+.lb-move input { flex: 1; min-width: 0; }
+.lb-move .btn { flex: none; }
 .lb-status { color: #9fe0b8; }
 
 /* people tab */

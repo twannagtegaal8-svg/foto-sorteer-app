@@ -18,6 +18,20 @@ function card(s: Sorting): HTMLElement {
     h('ul', { class: 'shelf', 'aria-label': `Mappen in ${top}` }, ...subs.map((f) =>
       h('li', {}, folderWith(f.thumbs), h('b', {}, f.dirs[1]), h('span', { class: 'muted' }, plural(f.count, 'bestand', 'bestanden')))))));
 
+  // A long sorting would push everything else off a phone: show the first folders, the rest on request.
+  const LIMIT = 6;
+  const tiles = folders.flatMap((sec) => [...sec.querySelectorAll<HTMLElement>('li')]);
+  const showTiles = (all: boolean) => {
+    tiles.forEach((li, i) => { li.hidden = !all && i >= LIMIT; });
+    folders.forEach((sec) => { sec.hidden = ![...sec.querySelectorAll('li')].some((li) => !li.hidden); });
+  };
+  let all = false;
+  const toggle = tiles.length > LIMIT ? button(`Toon alle ${tiles.length} mappen`, () => {
+    all = !all; showTiles(all);
+    toggle!.textContent = all ? 'Toon minder' : `Toon alle ${tiles.length} mappen`;
+  }, 'btn sm') : null;
+  showTiles(false);
+
   const addTo = button('Nieuwe foto’s hierbij sorteren', () => { void continueFromEarlier(s); }, 'btn primary');
   const forget = button('Verwijder uit geschiedenis', async () => {
     if (!(await askConfirm({ title: 'Uit de geschiedenis halen?', text: 'Alleen deze regel in de geschiedenis verdwijnt. Je foto’s en mappen op je computer blijven gewoon staan.', cancel: 'Annuleren', ok: 'Uit geschiedenis halen' }))) return;
@@ -29,7 +43,7 @@ function card(s: Sorting): HTMLElement {
   return h('article', { class: 'card sorting' },
     h('h2', {}, `Sortering van ${when(s.savedAt)}`),
     h('p', { class: 'muted' }, `${plural(s.count, 'bestand', 'bestanden')} in ${plural(s.folders.length, 'map', 'mappen')}, ${where}.`),
-    ...folders,
+    ...folders, ...(toggle ? [h('div', { class: 'row' }, toggle)] : []),
     h('div', { class: 'row' }, addTo, forget));
 }
 

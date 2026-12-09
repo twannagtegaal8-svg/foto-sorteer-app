@@ -33,10 +33,11 @@ export async function stepOpslaan(): Promise<HTMLElement> {
     overview.classList.add('done');
   };
   /** After saving: one click to add more photos to what was just saved. */
-  const afterSave = (s: Sorting | null) => {
+  const afterSave = (mode: 'map' | 'zip') => (s: Sorting | null) => {
     if (!s) return;
     status.textContent += ' Je vindt deze sortering terug onder Eerder.';
-    links.append(h('p', {}, button('Nog foto’s erbij sorteren', () => continueSorting(s), 'btn primary')));
+    // Saved as zips the downloads still have to be clicked, so adding more photos is the lesser step.
+    links.append(h('p', {}, button('Nog foto’s erbij sorteren', () => continueSorting(s), mode === 'zip' ? 'btn' : 'btn primary')));
   };
   let ctrl: AbortController | null = null;
   const stop = button('Stoppen', () => ctrl?.abort(), 'btn');
@@ -55,7 +56,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
         : `Klaar. ${plural(entries.length, 'bestand staat', 'bestanden staan')} in de gekozen map. Je originelen zijn niet aangeraakt.`;
       celebrate();
       confetti(from);
-      void recordSaved('map', dir).then(afterSave);
+      void recordSaved('map', dir).then(afterSave('map'));
     } catch (e) {
       app.lastError = { name: (e as Error).name, message: (e as Error).message };
       status.textContent = e instanceof WriteInterruptedError ? `Gestopt. ${e.message}` : `Bewaren is mislukt: ${(e as Error).message}`;
@@ -90,7 +91,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';
       celebrate();
       confetti(toZip);
-      void recordSaved('zip').then(afterSave);
+      void recordSaved('zip').then(afterSave('zip'));
     } catch (e) {
       if ((e as Error).name !== 'AbortError') app.lastError = { name: (e as Error).name, message: (e as Error).message };
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
