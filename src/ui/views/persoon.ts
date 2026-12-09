@@ -7,6 +7,8 @@ import { openLightbox } from '../lightbox';
 import { app, onDiscard } from '../store';
 import { loadThumb, thumbNow } from '../thumbs';
 import { plural } from '../words';
+import { thenNowCard } from './thenNow';
+import { startDuel } from './duel';
 
 export const RELATION_LABEL: Record<Relation, string> = { familie: 'Familie', vriend: 'Vriend', ik: 'Ik', nee: 'Geen familie' };
 const SHOWN_PER_YEAR = 9;
@@ -128,7 +130,13 @@ export async function personPage(id: string): Promise<HTMLElement> {
     } finally { zipBtn.disabled = false; bar.hidden = true; stop.hidden = true; }
   });
 
-  el = h('div', { class: 'page' }, back, head, timeline,
+  const photoIds = items.filter((i) => i.kind === 'photo').map((i) => i.id);
+  const duel = photoIds.length >= 4
+    ? h('section', { class: 'card' }, h('h2', {}, 'Foto-duel'),
+        h('p', { class: 'muted' }, 'Twee foto’s tegelijk: tik op de mooiste. Daarna zie je de beste foto’s van deze persoon op een rij.'),
+        h('div', { class: 'row' }, button('Start het duel', () => startDuel(label(), photoIds, location.hash), 'btn primary')))
+    : null;
+  el = h('div', { class: 'page' }, back, head, timeline, thenNowCard(person, items, () => name), duel,
     h('section', { class: 'card' },
       h('h2', {}, 'Alles van deze persoon bewaren'),
       h('p', { class: 'muted' }, 'Eén zipbestand met alleen de foto’s en video’s waar deze persoon op staat, per jaar in een eigen map. Handig om door te sturen. Het is een kopie: je originelen blijven staan en je sortering verandert niet.'),

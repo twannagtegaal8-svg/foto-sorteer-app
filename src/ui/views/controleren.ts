@@ -4,6 +4,7 @@ import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
+import { startDuel } from './duel';
 import { banner } from '../shell';
 import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
 import { app, discardBatch, useUnknownYear, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
@@ -177,6 +178,8 @@ export async function stepControleren(): Promise<HTMLElement> {
       h('p', { class: 'muted' }, `${count(list.length, 'bestand', 'bestanden')}. Zo komt deze map op je computer te staan.`)),
     h('div', { class: 'head-actions' },
       button('Naam wijzigen', () => { view.renaming = true; emit(); }, 'btn sm'),
+      ...(list.filter((e) => kind.get(e.itemId) !== 'video').length >= 4
+        ? [button('Foto-duel', () => startDuel(curSub, list.filter((e) => kind.get(e.itemId) !== 'video').map((e) => e.itemId), '#sorteren'), 'btn sm')] : []),
       button(allSelected ? 'Selectie wissen' : 'Alles selecteren', () => {
         if (allSelected) view.selected.clear(); else list.forEach((e) => view.selected.add(e.itemId));
         emit();

@@ -8,6 +8,7 @@ import { stepControleren } from './views/controleren';
 import { stepOpslaan } from './views/opslaan';
 import { peopleTab } from './views/peopleTab';
 import { personPage } from './views/persoon';
+import { duelPage } from './views/duel';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
@@ -15,8 +16,8 @@ import { diagnoseButton } from './diagnose';
 import { contactEnabled, contactTab } from './views/contactTab';
 import { plural } from './words';
 
-type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact';
-const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact'];
+type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact' | 'duel';
+const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact', 'duel'];
 /** The main menu: route, label and what the number behind it counts (one, more). */
 const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', ['sortering', 'sorteringen']], ['mensen', 'Mensen', ['persoon', 'personen']], ['info', 'Uitleg']];
 /** The page for an address; Contact only exists once the form works, so its address leads to the start page until then. The page of one person lives at #mensen/<id>. */
@@ -81,6 +82,7 @@ export function startApp(root: HTMLElement) {
     if (r === 'eerder') return [await eerderTab()];
     if (r === 'mensen') return [personId() ? await personPage(personId()!) : await peopleTab()];
     if (r === 'info') return [infoTab()];
+    if (r === 'duel') return [await duelPage()];
     if (r === 'contact') return [contactTab()];
     // The step bar only helps once there is something to do, so the start page goes without it.
     const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text, ...(app.notice.kind === 'error' ? [diagnoseButton()] : []))] : [])];
@@ -113,7 +115,7 @@ export function startApp(root: HTMLElement) {
     mount(main, ...nodes);
     if (fresh) { window.scrollTo(0, 0); main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
     showCurrentStep(main);
-    document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg', contact: 'Contact' }[r]} · Mapjesmaker`;
+    document.title = `${{ sorteren: 'Sorteren', eerder: 'Eerder', mensen: 'Mensen', info: 'Uitleg', contact: 'Contact', duel: 'Foto-duel' }[r]} · Mapjesmaker`;
   }
   onChange(render);
   window.addEventListener('hashchange', () => { render(); });
