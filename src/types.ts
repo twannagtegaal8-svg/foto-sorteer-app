@@ -12,7 +12,7 @@ export type Relation = 'familie' | 'vriend' | 'ik' | 'nee';
 /** A folder Mapjesmaker learned from the person: its name plus image fingerprints (CLIP embeddings) of photos that belong in it. */
 export interface LearnedCategory { name: string; examples: number[][] }
 /** `extra` holds more looks of the same person (older photos, other angles), so recognition keeps working as they change. */
-export interface PersonRecord { id: string; embedding: number[]; relation: Relation; thumb?: string; extra?: number[][] }
+export interface PersonRecord { id: string; embedding: number[]; relation: Relation; thumb?: string; extra?: number[][]; /** What the person calls them, e.g. "Oma". */ name?: string }
 export interface PlanInput {
   item: MediaItem; tripLabel: string | null; relation: Relation | null; contentLabel: string | null;
 }

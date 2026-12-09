@@ -100,3 +100,17 @@ test('woonplaats wordt bewaard, geëxporteerd, geïmporteerd en vergeten', async
 test('een geheugenbestand met een kapotte woonplaats wordt geweigerd', async () => {
   await expect(store.importJson(JSON.stringify({ personen: [], thuis: { name: 5 } }))).rejects.toThrow();
 });
+
+test('een naam bij een persoon wordt bewaard, aangepast en uit een geheugenbestand gelezen', async () => {
+  const m = new MemoryStore(`t-${Math.random()}`);
+  await m.save({ id: 'p', embedding: [1, 0], relation: 'familie', name: 'Oma' });
+  expect((await m.load())[0].name).toBe('Oma');
+  await m.rename('p', '  Oma Truus ');
+  expect((await m.load())[0].name).toBe('Oma Truus');
+  await m.rename('p', '   ');
+  expect((await m.load())[0].name).toBeUndefined();
+  const other = new MemoryStore(`t-${Math.random()}`);
+  await other.importJson(JSON.stringify({ personen: [{ id: 'q', embedding: [1], relation: 'vriend', name: 'Piet' }] }));
+  expect((await other.load())[0].name).toBe('Piet');
+  await expect(other.importJson(JSON.stringify({ personen: [{ id: 'r', embedding: [1], relation: 'vriend', name: 5 }] }))).rejects.toThrow();
+});

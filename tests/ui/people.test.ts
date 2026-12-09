@@ -75,3 +75,14 @@ test('hetzelfde type gezicht met een ander antwoord blijft een aparte persoon', 
   await answerGroup({ ...inFile(['b']), embedding: [9, 0, 0] }, 'nee', memory);
   expect(await memory.load()).toHaveLength(2);
 });
+
+test('een naam bij het antwoord wordt bij de persoon bewaard, ook als het een bekende persoon is', async () => {
+  const memory = new MemoryStore(`t-${Math.random()}`);
+  const first = await answerGroup(g(2), 'familie', memory, 'Oma');
+  expect(first.name).toBe('Oma');
+  const again = await answerGroup(g(2), 'familie', memory, 'Oma Truus');
+  expect(again.id).toBe(first.id);
+  expect((await memory.load())[0].name).toBe('Oma Truus');
+  const nameless = await answerGroup(g(2), 'familie', memory);
+  expect(nameless.name).toBe('Oma Truus'); // no name given: keep what is there
+});

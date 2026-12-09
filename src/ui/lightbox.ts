@@ -6,9 +6,11 @@ export interface LightboxItem { itemId: string; fileName: string; kind: 'photo' 
 export interface LightboxOptions {
   /** The files currently in the folder, recomputed after every move. */
   list: () => LightboxItem[];
-  folders: () => string[];
-  folderName: () => string;
-  move: (itemId: string, category: string) => void;
+  folders?: () => string[];
+  folderName?: () => string;
+  move?: (itemId: string, category: string) => void;
+  /** Only look: no "move to another folder" bar. */
+  readonly?: boolean;
   /** Take the file out of the sorting. */
   remove?: (itemId: string) => void;
   startAt: number;
@@ -44,8 +46,8 @@ export function openLightbox(o: LightboxOptions) {
     else media.addEventListener('error', fail);
     stage.replaceChildren(media);
     title.textContent = item.fileName;
-    where.textContent = `${index + 1} van ${list.length} in ${o.folderName()}`;
-    options.replaceChildren(...o.folders().map((f) => h('option', { value: f })));
+    where.textContent = o.readonly ? `${index + 1} van ${list.length}` : `${index + 1} van ${list.length} in ${o.folderName?.() ?? ''}`;
+    options.replaceChildren(...(o.folders?.() ?? []).map((f) => h('option', { value: f })));
     input.value = '';
     status.textContent = '';
   }
@@ -62,7 +64,7 @@ export function openLightbox(o: LightboxOptions) {
     const name = input.value.trim();
     const item = o.list()[index];
     if (!name || !item) return;
-    o.move(item.itemId, name);
+    o.move?.(item.itemId, name);
     show(); // the file left this folder, so the next one slides into its place
     status.textContent = `Verplaatst naar ${name}.`;
   };
@@ -88,7 +90,7 @@ export function openLightbox(o: LightboxOptions) {
   dlg.append(
     h('div', { class: 'lb-bar' }, h('div', {}, title, where), closeBtn),
     h('div', { class: 'lb-main' }, prev, stage, next),
-    h('div', { class: 'lb-foot' }, h('label', {}, 'Verplaats naar'), form, del, status));
+    ...(o.readonly ? [] : [h('div', { class: 'lb-foot' }, h('label', {}, 'Verplaats naar'), form, del, status)]));
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
   document.addEventListener('keydown', onKey);

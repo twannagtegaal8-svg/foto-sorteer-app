@@ -12,3 +12,8 @@ test('Contact bestaat pas als het formulier werkt: #contact toont anders de star
   expect(routeFor('#contact', false)).toBe('sorteren');
   expect(routeFor('#contact', true)).toBe('contact');
 });
+
+test('de pagina van één persoon hoort bij Mensen', () => {
+  expect(routeFor('#mensen/abc-123', false)).toBe('mensen');
+  expect(routeFor('#mensenx', false)).toBe('sorteren');
+});

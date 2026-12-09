@@ -7,6 +7,7 @@ import { stepMensen } from './views/mensen';
 import { stepControleren } from './views/controleren';
 import { stepOpslaan } from './views/opslaan';
 import { peopleTab } from './views/peopleTab';
+import { personPage } from './views/persoon';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
@@ -18,9 +19,11 @@ type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact'];
 /** The main menu: route, label and what the number behind it counts (one, more). */
 const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', ['sortering', 'sorteringen']], ['mensen', 'Mensen', ['persoon', 'personen']], ['info', 'Uitleg']];
-/** The page for an address; Contact only exists once the form works, so its address leads to the start page until then. */
-export const routeFor = (hash: string, contactOn: boolean): Route => ROUTES.find((r) => hash === `#${r}` && (r !== 'contact' || contactOn)) ?? 'sorteren';
+/** The page for an address; Contact only exists once the form works, so its address leads to the start page until then. The page of one person lives at #mensen/<id>. */
+export const routeFor = (hash: string, contactOn: boolean): Route =>
+  ROUTES.find((r) => (hash === `#${r}` || (r === 'mensen' && hash.startsWith('#mensen/'))) && (r !== 'contact' || contactOn)) ?? 'sorteren';
 const route = (): Route => routeFor(location.hash, contactEnabled());
+const personId = () => (location.hash.startsWith('#mensen/') ? decodeURIComponent(location.hash.slice('#mensen/'.length)) : null);
 
 function stepper(): HTMLElement {
   const now = STEPS.findIndex((s) => s.id === app.step);
@@ -76,7 +79,7 @@ export function startApp(root: HTMLElement) {
   /** Everything that goes on the page for a route. */
   async function build(r: Route): Promise<HTMLElement[]> {
     if (r === 'eerder') return [await eerderTab()];
-    if (r === 'mensen') return [await peopleTab()];
+    if (r === 'mensen') return [personId() ? await personPage(personId()!) : await peopleTab()];
     if (r === 'info') return [infoTab()];
     if (r === 'contact') return [contactTab()];
     // The step bar only helps once there is something to do, so the start page goes without it.
@@ -94,7 +97,7 @@ export function startApp(root: HTMLElement) {
     const people = await app.memory.load().catch(() => []);
     const earlier = await app.history.list().catch(() => []);
     if (my !== token) return;
-    const screen = r === 'sorteren' ? `sorteren:${app.step}` : r;
+    const screen = r === 'sorteren' ? `sorteren:${app.step}` : r === 'mensen' && personId() ? `mensen/${personId()}` : r;
     const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: people.length };
     TABS.forEach(([id, label, what], i) => {
       if (r === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');

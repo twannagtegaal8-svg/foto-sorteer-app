@@ -20,16 +20,18 @@ export async function answerMany(groups: FaceGroup[], relation: Relation, memory
   for (const g of groups) await answerGroup(g, relation, memory);
 }
 
-export async function answerGroup(group: FaceGroup, relation: Relation, memory: MemoryStore): Promise<PersonRecord> {
+export async function answerGroup(group: FaceGroup, relation: Relation, memory: MemoryStore, name = ''): Promise<PersonRecord> {
+  const given = name.trim().slice(0, 60);
   // Someone who looks a lot like a person already known with the same answer is that person in another look: add it to them.
   const near = nearestPerson(group.embedding, await memory.load(), relation);
   if (near) {
-    const updated = withLook(near, group.embedding);
+    const looked = withLook(near, group.embedding);
+    const updated = given ? { ...looked, name: given } : looked;
     if (updated !== near) await memory.save(updated);
     group.known = updated;
     return updated;
   }
-  const person: PersonRecord = { id: crypto.randomUUID(), embedding: group.embedding, relation, ...(group.thumb ? { thumb: group.thumb } : {}) };
+  const person: PersonRecord = { id: crypto.randomUUID(), embedding: group.embedding, relation, ...(group.thumb ? { thumb: group.thumb } : {}), ...(given ? { name: given } : {}) };
   await memory.save(person);
   group.known = person;
   return person;

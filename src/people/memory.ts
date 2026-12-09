@@ -21,7 +21,7 @@ function isPerson(p: unknown): p is PersonRecord {
   const r = p as PersonRecord;
   return !!r && typeof r.id === 'string' && Array.isArray(r.embedding) &&
     r.embedding.every((n) => typeof n === 'number') && RELATIONS.includes(r.relation) &&
-    (r.thumb === undefined || typeof r.thumb === 'string') &&
+    (r.thumb === undefined || typeof r.thumb === 'string') && (r.name === undefined || typeof r.name === 'string') &&
     (r.extra === undefined || (Array.isArray(r.extra) && r.extra.every((e) => Array.isArray(e) && e.every((n) => typeof n === 'number'))));
 }
 
@@ -43,6 +43,14 @@ export class MemoryStore {
     const p = await get<PersonRecord>(id, this.store);
     if (!p) throw new Error(`Onbekende persoon: ${id}`);
     await set(id, { ...p, relation }, this.store);
+  }
+  /** Give someone a name; an empty name takes it away again. */
+  async rename(id: string, name: string): Promise<void> {
+    const p = await get<PersonRecord>(id, this.store);
+    if (!p) throw new Error(`Onbekende persoon: ${id}`);
+    const { name: _old, ...rest } = p;
+    const clean = name.trim().slice(0, 60);
+    await set(id, clean ? { ...rest, name: clean } : rest, this.store);
   }
   async remove(id: string): Promise<void> { await del(id, this.store); }
 

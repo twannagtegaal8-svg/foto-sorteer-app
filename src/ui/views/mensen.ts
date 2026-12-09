@@ -34,7 +34,8 @@ export async function stepMensen(): Promise<HTMLElement> {
   const face = group.thumb
     ? h('img', { class: 'face', src: group.thumb, alt: 'Een gezicht dat vaker voorkomt' })
     : h('div', { class: 'face empty' }, icon('user', 'i', 56));
-  const answer = (r: Relation) => async () => { await answerGroup(group, r, app.memory); urls.forEach(URL.revokeObjectURL); go('mensen'); };
+  const name = h('input', { class: 'who-name', type: 'text', maxlength: '60', placeholder: 'Naam, bijvoorbeeld Oma (hoeft niet)', 'aria-label': 'Naam van deze persoon (hoeft niet)' });
+  const answer = (r: Relation) => async () => { await answerGroup(group, r, app.memory, name.value); urls.forEach(URL.revokeObjectURL); go('mensen'); };
   const peers = groupPeers(group, result.faceGroups, app.skipped);
   const everyone = (r: Relation) => async () => {
     await answerMany([group, ...peers], r, app.memory); urls.forEach(URL.revokeObjectURL); go('mensen');
@@ -46,7 +47,8 @@ export async function stepMensen(): Promise<HTMLElement> {
     h('div', { class: 'who' }, face,
       h('div', {},
         h('p', {}, h('b', {}, `Dit gezicht komt voor in ${plural(group.itemIds.length, 'bestand', 'bestanden')}.`), ' Is dit familie, een vriend, of ben jij dit?'),
-        samples.length ? h('div', { class: 'strip', 'aria-label': 'Voorbeelden' }, ...samples) : null)),
+        samples.length ? h('div', { class: 'strip', 'aria-label': 'Voorbeelden' }, ...samples) : null,
+        name)),
     h('div', { class: 'choices' },
       button('Ja, familie', answer('familie'), 'btn primary'),
       button('Een vriend of vriendin', answer('vriend'), 'btn'),

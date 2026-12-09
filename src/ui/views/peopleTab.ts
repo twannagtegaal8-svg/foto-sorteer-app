@@ -6,6 +6,7 @@ import { ensurePlaces } from '../../places/lookup';
 import { homePicker } from './homeCard';
 import { clearCache } from '../../pipeline/cache';
 import { plural } from '../words';
+import { itemsOfPerson } from '../../people/timeline';
 
 const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
 
@@ -47,8 +48,16 @@ export async function peopleTab(): Promise<HTMLElement> {
     emit();
   });
 
+  /** Their name (or an invitation to give one) and the way to their page: photos on a timeline and one zip. */
+  const personLink = (p: PersonRecord) => {
+    const n = app.result ? itemsOfPerson(app.result, p.id, app.removed).length : 0;
+    return h('a', { class: 'pname', href: `#mensen/${encodeURIComponent(p.id)}` },
+      h('b', {}, p.name || 'Naam geven'),
+      h('span', { class: 'muted' }, n ? `${plural(n, 'bestand', 'bestanden')} in deze sortering. Bekijk en bewaar` : 'Naam en foto’s'));
+  };
   const card = (p: PersonRecord) => h('li', { class: 'pcard' },
     p.thumb ? h('img', { class: 'face', src: p.thumb, alt: 'Gezicht van een herkende persoon' }) : h('div', { class: 'face empty' }, icon('user', 'i', 40)),
+    personLink(p),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Relatie' }, ...LABELS.map(([r, l]) =>
       h('button', { type: 'button', 'aria-pressed': String(p.relation === r), onClick: async () => { await app.memory.setRelation(p.id, r); await afterChange(); } }, l))),
     button('Vergeet deze persoon', async () => { await app.memory.remove(p.id); await afterChange(); }, 'btn sm quiet'));
