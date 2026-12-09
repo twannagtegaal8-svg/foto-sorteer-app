@@ -3,6 +3,7 @@ import { attention } from '../attention';
 import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
+import { backOnePerson } from '../correction';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { startDuel } from './duel';
@@ -310,6 +311,10 @@ export async function stepControleren(): Promise<HTMLElement> {
           h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Shift selecteert een reeks, Ctrl+A alles in de map.'),
           h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes verplaats je foto’s naar een andere map.'))),
       h('div', { class: 'row tight actions' },
+        app.answers.length ? button('Vorige persoon', async () => {
+          try { if (await backOnePerson('controleren')) go('mensen'); }
+          catch { go('controleren', { kind: 'error', text: 'Terugzetten lukte niet en er is niets veranderd. Probeer het nog eens.' }); }
+        }, 'btn quiet prev') : null,
         button('Opnieuw beginnen', async () => {
           if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
           discardBatch(); app.result = null; go('kiezen');

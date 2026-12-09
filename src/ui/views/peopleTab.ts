@@ -6,6 +6,7 @@ import { ensurePlaces } from '../../places/lookup';
 import { homePicker } from './homeCard';
 import { clearCache } from '../../pipeline/cache';
 import { plural } from '../words';
+import { folderChanges } from '../correction';
 import { itemsOfPerson } from '../../people/timeline';
 
 const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
@@ -18,9 +19,11 @@ export async function peopleTab(): Promise<HTMLElement> {
   const kept = await navigator.storage?.persisted?.().catch(() => false);
   const afterChange = async (what = 'Je hebt iemand aangepast.') => {
     if (app.result && (app.step === 'controleren' || app.step === 'opslaan')) {
+      const base = app.entries;
       await rebuildEntries();
       app.step = 'controleren';
-      app.notice = { kind: 'info', text: `${what} De mapjes zijn opnieuw ingedeeld; eerdere naamwijzigingen zijn daarbij vervallen.` };
+      const n = folderChanges(base, app.entries);
+      app.notice = { kind: 'info', text: `${what} ${n ? `${plural(n, 'bestand staat', 'bestanden staan')} nu in een andere map.` : 'Er is geen enkel bestand van map veranderd.'} Je mapnamen en handmatige verplaatsingen zijn bewaard.` };
     }
     emit();
   };

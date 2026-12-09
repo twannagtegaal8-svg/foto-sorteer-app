@@ -7,6 +7,7 @@ import { HistoryStore, folderNames, knownDirs, type Sorting } from '../history/h
 import { buildPlan } from '../plan/plan';
 import { detectTrips } from '../trips/trips';
 import type { Home, PlanEntry } from '../types';
+import type { Revisiting, Step as AnswerStep } from '../people/answerLog';
 import { clearThumbs } from './thumbs';
 
 export type Step = 'kiezen' | 'bezig' | 'mensen' | 'controleren' | 'opslaan';
@@ -36,6 +37,12 @@ export const app = {
   screenshotChoice: null as 'remove' | 'keep' | null,
   onScreenshots: null as ((count: number) => void) | null,
   skipped: new Set<FaceGroup>(),
+  /** The answers given in the "Wie is dit?" step, newest last, each with what it takes to take it back (see people/answerLog). */
+  answers: [] as AnswerStep[],
+  /** Answers taken back with "Vorige persoon" and not given again yet, the last one taken back is asked first. They give the previous answer back as a suggestion. */
+  undone: [] as Revisiting[],
+  /** The folders as they were when the person went back from the review, to tell afterwards what a correction moved. */
+  correctionBase: null as PlanEntry[] | null,
   notice: null as Notice | null,
   /** The last thing that went wrong, for the diagnose report. */
   lastError: null as { name: string; message: string } | null,
@@ -50,7 +57,7 @@ export const emit = () => listeners.forEach((fn) => fn());
 export const go = (step: Step, notice: Notice | null = null) => { app.step = step; app.notice = notice; emit(); };
 export const fileMap = () => new Map((app.result?.items ?? []).map((i) => [i.id, i.file]));
 
-/** Recompute folders from the analysis and the current people answers (drops manual renames/moves). */
+/** Recompute folders from the analysis and the current people answers. Folders chosen or renamed by hand (`app.moves`) and removed files stay as they are. */
 export async function rebuildEntries() {
   if (!app.result) return;
   const { result } = app;
@@ -109,7 +116,7 @@ const discardHooks = new Set<() => void>();
 /** Views with their own remembered state (selection, open folder) register here so they forget it with the results. */
 export const onDiscard = (fn: () => void) => { discardHooks.add(fn); };
 /** Forget everything about the current batch of files: previews, selections, open folder. */
-export function discardBatch() { app.moves.clear(); app.removed.clear(); app.screenshotChoice = null; app.onScreenshots = null; clearThumbs(); discardHooks.forEach((fn) => fn()); }
+export function discardBatch() { app.answers.length = 0; app.undone.length = 0; app.correctionBase = null; app.moves.clear(); app.removed.clear(); app.screenshotChoice = null; app.onScreenshots = null; clearThumbs(); discardHooks.forEach((fn) => fn()); }
 
 /**
  * Start looking at files. A run that is still going is stopped first. `current()` tells whether this run is still the one the

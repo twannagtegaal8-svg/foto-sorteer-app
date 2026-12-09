@@ -703,3 +703,15 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   .duel-card { height: min(28vh, 260px); }
   .podium { gap: .4rem; }
 }
+
+/* Vorige persoon */
+.prev { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; }
+.page > .prev { margin: 0 0 .4rem; padding-left: 0; }
+.revisit { margin: .2rem 0 .8rem; padding: .6rem .8rem; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: var(--radius); }
+.choices .btn.chosen { box-shadow: inset 0 0 0 2px var(--accent); }
+.who-problem:empty { display: none; }
+.who-problem { margin: .2rem 0 .6rem; color: var(--danger); }
+@media (max-width: 600px) {
+  .page > .prev { width: 100%; justify-content: flex-start; }
+  .actions .prev { flex: 1 1 100%; }
+}
