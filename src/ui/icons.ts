@@ -12,6 +12,7 @@ const P: Record<string, string> = {
   prev: `<path ${S} d="M15 5l-7 7 7 7"/>`,
   next: `<path ${S} d="M9 5l7 7-7 7"/>`,
   pencil: `<path ${S} d="M4 20l4-1 11-11-3-3L5 16z"/>`,
+  zoom: `<circle ${S} cx="11" cy="11" r="6.5"/><path ${S} d="M16 16l4 4M11 8.5v5M8.5 11h5"/>`,
   upload: `<path ${S} d="M12 16V5M7 9l5-5 5 5M5 19h14"/>`,
 };
 

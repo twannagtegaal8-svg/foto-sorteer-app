@@ -60,6 +60,8 @@ export type ClassifierFactory = (prompts: string[]) => Promise<Scorer>;
  */
 /** Where our own copy of the onnx runtime lives (public/ort), as an absolute address a worker can use. */
 const runtimeBase = () => new URL('ort/', document.baseURI).href;
+/** Measured with 100 large photos: a third copy of this model costs about 2 GB of memory and does not make sorting any faster. */
+const MAX_COPIES = 2;
 
 export const clipFactory: ClassifierFactory = async (prompts) => {
   if (typeof Worker === 'undefined') return (await (await import('./clipModel')).buildClipScorer(prompts, runtimeBase())).score;
@@ -69,7 +71,7 @@ export const clipFactory: ClassifierFactory = async (prompts) => {
     const hand = await workerHand<ImageBitmap, Scored>(worker, { prompts, runtime: runtimeBase(), texts });
     texts ??= hand.ready;
     return hand;
-  }, deviceLanes().models);
+  }, Math.min(MAX_COPIES, deviceLanes().models));
   return Object.assign((image: ImageBitmap) => pool.run(image), { rest: pool.rest, close: pool.close });
 };
 

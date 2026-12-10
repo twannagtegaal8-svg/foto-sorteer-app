@@ -1,4 +1,4 @@
-import { createStore, del, entries, set, get, type UseStore } from 'idb-keyval';
+import { keepIn, type Keep } from './keep';
 import type { Home, LearnedCategory, PersonRecord, Relation } from '../types';
 
 const RELATIONS: Relation[] = ['familie', 'vriend', 'ik', 'nee'];
@@ -26,60 +26,58 @@ function isPerson(p: unknown): p is PersonRecord {
 }
 
 export class MemoryStore {
-  private store: UseStore;
-  private cats: UseStore;
-  private settings: UseStore;
+  private store: Keep<PersonRecord>;
+  private cats: Keep<LearnedCategory>;
+  private settings: Keep<Home>;
   constructor(dbName = 'foto-sorteer-geheugen') {
-    this.store = createStore(dbName, 'personen');
-    this.cats = createStore(`${dbName}-mappen`, 'mappen'); // a second database: one store per database keeps old data untouched
-    this.settings = createStore(`${dbName}-instellingen`, 'instellingen');
+    this.store = keepIn(dbName, 'personen');
+    this.cats = keepIn(`${dbName}-mappen`, 'mappen'); // a second database: one store per database keeps old data untouched
+    this.settings = keepIn(`${dbName}-instellingen`, 'instellingen');
   }
 
-  async load(): Promise<PersonRecord[]> {
-    return (await entries<string, PersonRecord>(this.store)).map(([, v]) => v);
-  }
-  async save(p: PersonRecord): Promise<void> { await set(p.id, p, this.store); }
+  async load(): Promise<PersonRecord[]> { return this.store.values(); }
+  async save(p: PersonRecord): Promise<void> { await this.store.set(p.id, p); }
   async setRelation(id: string, relation: Relation): Promise<void> {
-    const p = await get<PersonRecord>(id, this.store);
+    const p = await this.store.get(id);
     if (!p) throw new Error(`Onbekende persoon: ${id}`);
-    await set(id, { ...p, relation }, this.store);
+    await this.store.set(id, { ...p, relation });
   }
   /** Give someone a name; an empty name takes it away again. */
   async rename(id: string, name: string): Promise<void> {
-    const p = await get<PersonRecord>(id, this.store);
+    const p = await this.store.get(id);
     if (!p) throw new Error(`Onbekende persoon: ${id}`);
     const { name: _old, ...rest } = p;
     const clean = name.trim().slice(0, 60);
-    await set(id, clean ? { ...rest, name: clean } : rest, this.store);
+    await this.store.set(id, clean ? { ...rest, name: clean } : rest);
   }
-  async remove(id: string): Promise<void> { await del(id, this.store); }
+  async remove(id: string): Promise<void> { await this.store.del(id); }
 
   /** Folders Mapjesmaker has learned, or that the person added by hand (those have no examples yet). */
   async loadCategories(): Promise<LearnedCategory[]> {
-    return (await entries<string, LearnedCategory>(this.cats)).map(([, v]) => v).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
+    return (await this.cats.values()).sort((a, b) => a.name.localeCompare(b.name, 'nl'));
   }
   async addCategory(name: string): Promise<void> {
     const key = name.trim();
-    if (key && !(await get(key, this.cats))) await set(key, { name: key, examples: [] }, this.cats);
+    if (key && !(await this.cats.get(key))) await this.cats.set(key, { name: key, examples: [] });
   }
   /** Teach a folder what belongs in it. Near-identical fingerprints are skipped; the oldest are dropped past the limit. */
   async addExamples(name: string, embeddings: number[][]): Promise<void> {
     const key = name.trim();
     if (!key) return;
-    const cur = (await get<LearnedCategory>(key, this.cats)) ?? { name: key, examples: [] };
+    const cur = (await this.cats.get(key)) ?? { name: key, examples: [] };
     const examples = [...cur.examples];
     for (const e of embeddings) if (!examples.some((x) => cosine(x, e) > DUPLICATE)) examples.push(e);
-    await set(key, { name: key, examples: examples.slice(-MAX_EXAMPLES) }, this.cats);
+    await this.cats.set(key, { name: key, examples: examples.slice(-MAX_EXAMPLES) });
   }
-  async removeCategory(name: string): Promise<void> { await del(name, this.cats); }
+  async removeCategory(name: string): Promise<void> { await this.cats.del(name); }
 
   /** Where the person lives (chosen once), so trips are found even when a batch holds only holiday photos. */
   async loadHome(): Promise<Home | null> {
-    const h = await get<Home>('thuis', this.settings);
+    const h = await this.settings.get('thuis');
     return isHome(h) ? h : null;
   }
-  async saveHome(home: Home): Promise<void> { await set('thuis', { name: home.name, lat: home.lat, lon: home.lon }, this.settings); }
-  async clearHome(): Promise<void> { await del('thuis', this.settings); }
+  async saveHome(home: Home): Promise<void> { await this.settings.set('thuis', { name: home.name, lat: home.lat, lon: home.lon }); }
+  async clearHome(): Promise<void> { await this.settings.del('thuis'); }
 
   async exportJson(): Promise<string> {
     return JSON.stringify({ versie: 3, personen: await this.load(), mappen: await this.loadCategories(), thuis: await this.loadHome() });

@@ -22,7 +22,7 @@ export function idbCache(dbName = 'mapjesmaker-analyse'): AnalysisCache {
     try { await setMany(batch, st()); } catch { /* storage full or blocked: the cache is a bonus, not a requirement */ }
   };
   return {
-    get: (key) => get<Seen>(key, st()).catch(() => undefined),
+    get: async (key) => { try { return await get<Seen>(key, st()); } catch { return undefined; } }, // blocked storage throws at once
     set(key, value) { pending.push([key, value]); if (pending.length >= 50) void flush(); },
     flush,
   };

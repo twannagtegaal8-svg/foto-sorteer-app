@@ -54,6 +54,7 @@ const PHOTO_EXT = /\.(jpe?g|png|heic|heif|webp|gif|avif|tiff?)$/i;
 const VIDEO_EXT = /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i;
 const MAX_THUMBS = 3000; // keeps memory small on huge libraries
 const MAX_SHARP_CROPS = 150; // full-size decodes are slow, so only the most frequent people get one
+const CROPS_AT_ONCE = 3; // each one holds a full-size photo in memory
 
 export function kindOf(file: File): MediaKind | null {
   if (file.type.startsWith('image/') || PHOTO_EXT.test(file.name)) return 'photo';
@@ -208,12 +209,16 @@ export async function analyzeAll(files: File[], deps: Deps, opts: Opts): Promise
     };
   });
   const frequent = faceGroups.map((g, i) => i).sort((a, b) => faceGroups[b].itemIds.length - faceGroups[a].itemIds.length).slice(0, MAX_SHARP_CROPS);
-  for (const i of frequent) {
-    const best = bests[i];
-    if (!best.file || !best.box) continue;
-    opts.signal?.throwIfAborted();
-    faceGroups[i].thumb = await cropOriginal(best.file, best.box, best.width);
-  }
+  let at = 0;
+  const cutOut = async () => {
+    while (at < frequent.length) {
+      const i = frequent[at++], best = bests[i];
+      if (!best.file || !best.box) continue;
+      opts.signal?.throwIfAborted();
+      faceGroups[i].thumb = await cropOriginal(best.file, best.box, best.width);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(opts.parallel ?? 1, CROPS_AT_ONCE) }, cutOut));
 
   await ensurePlaces();
   const saved = await memory.loadHome?.().catch(() => null) ?? null;

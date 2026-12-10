@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { MemoryStore } from '../../src/people/memory';
-import { learnFrom, isLearnable } from '../../src/ui/learning';
+import { findDiscoveries, learnFrom, isLearnable } from '../../src/ui/learning';
 import { app, liveScreenshots, moveItems, rebuildEntries, removeItems, restoreItems } from '../../src/ui/store';
 import type { AnalysisResult } from '../../src/pipeline/analyze';
 import type { MediaItem } from '../../src/types';
@@ -75,4 +75,14 @@ test('verwijderen haalt bestanden uit de sortering en ongedaan maken zet ze teru
   await restoreItems(['b', 'c']);
   expect(app.entries).toHaveLength(3);
   app.removed.clear();
+});
+
+test('findDiscoveries rekent alleen opnieuw als Overig verandert', async () => {
+  setup({ a: at(0), b: at(1), c: at(2), d: at(90) }, { a: null, b: null, c: null, d: null });
+  await rebuildEntries();
+  const first = findDiscoveries();
+  expect(first).toEqual([['a', 'b', 'c']]);
+  expect(findDiscoveries()).toBe(first); // asked on every redraw of the folder view: not worked out again
+  moveItems(['c'], 'Hobby');
+  expect(findDiscoveries()).toEqual([]); // two alike photos left in Overig is not enough
 });

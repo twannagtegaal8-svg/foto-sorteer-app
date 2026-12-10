@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { MemoryStore } from '../../src/people/memory';
+import { storageBlocked } from '../../src/people/keep';
 
 let store: MemoryStore;
 beforeEach(() => { store = new MemoryStore(`t-${Math.random()}`); });
@@ -113,4 +114,26 @@ test('een naam bij een persoon wordt bewaard, aangepast en uit een geheugenbesta
   await other.importJson(JSON.stringify({ personen: [{ id: 'q', embedding: [1], relation: 'vriend', name: 'Piet' }] }));
   expect((await other.load())[0].name).toBe('Piet');
   await expect(other.importJson(JSON.stringify({ personen: [{ id: 'r', embedding: [1], relation: 'vriend', name: 5 }] }))).rejects.toThrow();
+});
+
+test('mag de browser niets bewaren, dan onthoudt het geheugen alles zolang de pagina open is', async () => {
+  const open = indexedDB.open;
+  indexedDB.open = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
+  try {
+    const m = new MemoryStore(`t-${Math.random()}`);
+    await m.save({ id: 'a', embedding: [1], relation: 'familie' });
+    await m.rename('a', 'Oma');
+    expect(await m.load()).toEqual([{ id: 'a', embedding: [1], relation: 'familie', name: 'Oma' }]);
+    expect(await m.loadHome()).toBeNull();
+    expect(await m.loadCategories()).toEqual([]);
+    expect(storageBlocked()).toBe(true);
+  } finally { indexedDB.open = open; }
+});
+
+test('hapert de opslag later even, dan is dat een fout en geen lege lijst met mensen', async () => {
+  await store.save({ id: 'a', embedding: [1], relation: 'familie' });
+  const once = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => { throw new DOMException('Connection to Indexed Database server lost', 'UnknownError'); });
+  await expect(store.load()).rejects.toThrow(/server lost/);
+  once.mockRestore();
+  expect(await store.load()).toHaveLength(1);
 });

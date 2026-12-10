@@ -17,10 +17,10 @@ export async function createPool<I, O>(make: () => Promise<Hand<I, O>>, size: nu
   const first = await make();
   let extras: Hand<I, O>[] = [];
   let idle: Hand<I, O>[] = [first];
-  const waiting: ((h: Hand<I, O>) => void)[] = [];
+  const waiting: { res: (h: Hand<I, O>) => void; rej: (e: Error) => void }[] = [];
   let growing = false, full = false, round = 0, closed = false;
 
-  const free = (h: Hand<I, O>) => { const next = waiting.shift(); if (next) next(h); else idle.push(h); };
+  const free = (h: Hand<I, O>) => { const next = waiting.shift(); if (next) next.res(h); else idle.push(h); };
   /** A copy that was sent away while it was busy is stopped as soon as it is done. */
   const done = (h: Hand<I, O>) => { if (!closed && (h === first || extras.includes(h))) free(h); else h.stop?.(); };
 
@@ -46,8 +46,9 @@ export async function createPool<I, O>(make: () => Promise<Hand<I, O>>, size: nu
   };
 
   const run = async (input: I): Promise<O> => {
+    if (closed) throw new Error('closed');
     void grow();
-    const h = idle.pop() ?? await new Promise<Hand<I, O>>((res) => waiting.push(res));
+    const h = idle.pop() ?? await new Promise<Hand<I, O>>((res, rej) => waiting.push({ res, rej }));
     try {
       const out = await h.run(input);
       done(h);
@@ -65,7 +66,10 @@ export async function createPool<I, O>(make: () => Promise<Hand<I, O>>, size: nu
   return {
     run,
     rest: sendAway,
-    close() { closed = true; sendAway(); idle.forEach((h) => h.stop?.()); idle = []; },
+    close() {
+      closed = true; sendAway(); idle.forEach((h) => h.stop?.()); idle = [];
+      waiting.splice(0).forEach((w) => w.rej(new Error('closed'))); // nobody may be left waiting for a copy that never comes
+    },
   };
 }
 

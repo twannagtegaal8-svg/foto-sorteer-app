@@ -1,3 +1,5 @@
+import { decodeHeic } from './heic';
+
 type Create = (file: Blob, opts?: ImageBitmapOptions) => Promise<ImageBitmap>;
 const MAX_WIDTH = 1024;
 
@@ -6,16 +8,15 @@ const HEIC = /\.(heic|heif)$/i;
 export const looksHeic = (f: Blob & { name?: string }) => HEIC.test(f.name ?? '') || /^image\/(heic|heif)/i.test(f.type);
 
 /**
- * Opens a picture as a bitmap. When the browser cannot read a HEIC file itself, a small converter is fetched (only then)
- * and does the job on this device, so iPhone photos also get a preview, a subject and faces on a PC.
+ * Opens a picture as a bitmap. When the browser cannot read a HEIC file itself, a converter is fetched (only then) and
+ * does the job on this device, so iPhone photos also get a preview, a subject and faces on a PC.
  */
 export async function openImage(file: Blob & { name?: string }, opts?: ImageBitmapOptions): Promise<ImageBitmap> {
   try {
     return await createImageBitmap(file, opts);
   } catch (e) {
     if (!looksHeic(file)) throw e;
-    const { heicTo } = await import('heic-to/csp');
-    return heicTo({ blob: file, type: 'bitmap', options: opts });
+    return decodeHeic(file, opts);
   }
 }
 

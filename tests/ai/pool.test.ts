@@ -89,3 +89,14 @@ test('aantallen: telefoon en zwakke computer rustig aan, sterke computer drie te
   expect(lanes({ cores: 12, memory: 4, phone: false })).toEqual({ models: 2, files: 5 });
   expect(lanes({ cores: 12, memory: 8, phone: false })).toEqual({ models: 3, files: 7 });
 });
+
+test('sluiten laat wachtende klussen niet hangen, en daarna ook geen nieuwe', async () => {
+  const c = copies();
+  const pool = await createPool(c.make, 1);
+  pool.run(1).catch(() => {}); // busy
+  const waiting = pool.run(2);
+  await tick();
+  pool.close();
+  await expect(waiting).rejects.toThrow();
+  await expect(pool.run(3)).rejects.toThrow();
+});
