@@ -108,11 +108,11 @@ export function startApp(root: HTMLElement) {
   async function render() {
     const my = ++token;
     const r = route();
-    const people = await app.memory.load().catch(() => []);
+    const peopleCount = await app.memory.count().catch(() => 0);
     const earlier = await app.history.list().catch(() => []);
     if (my !== token) return;
     const screen = r === 'sorteren' ? `sorteren:${app.step}` : r === 'mensen' && personId() ? `mensen/${personId()}` : r;
-    const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: people.length };
+    const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: peopleCount };
     TABS.forEach(([id, label, what], i) => {
       if (activeTab(r, duelBack()) === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
       const n = counts[id];

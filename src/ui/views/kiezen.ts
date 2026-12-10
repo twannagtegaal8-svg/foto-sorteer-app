@@ -18,14 +18,22 @@ import { idbCache, trimCache } from '../../pipeline/cache';
 const analysisCache = idbCache();
 void trimCache();
 
+/** How many files of a folder are opened at the same time: one by one costs seconds per thousand files, all at once floods the browser. */
+const READ_AHEAD = 24;
 export async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
-  for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-    if (handle.kind === 'file') out.push(await (handle as FileSystemFileHandle).getFile());
-    else await readDir(handle as FileSystemDirectoryHandle, out);
+  const handles: FileSystemHandle[] = [];
+  for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) handles.push(handle);
+  for (let i = 0; i < handles.length; i += READ_AHEAD) {
+    const got = await Promise.all(handles.slice(i, i + READ_AHEAD).map(async (handle) => {
+      if (handle.kind !== 'file') { const inner: File[] = []; await readDir(handle as FileSystemDirectoryHandle, inner); return inner; }
+      try { return [await (handle as FileSystemFileHandle).getFile()]; }
+      catch { return []; } // moved or deleted while the folder was being read: the rest still gets sorted
+    }));
+    for (const files of got) for (const f of files) out.push(f); // no spread: a subfolder can hold more files than a call can take as arguments
   }
 }
 async function readEntry(entry: FileSystemEntry, out: File[]) {
-  if (entry.isFile) out.push(await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej)));
+  if (entry.isFile) { try { out.push(await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej))); } catch { /* gone while dropping: skip it */ } }
   else {
     const reader = (entry as FileSystemDirectoryEntry).createReader();
     for (;;) {

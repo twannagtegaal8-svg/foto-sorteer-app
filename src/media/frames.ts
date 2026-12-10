@@ -28,14 +28,34 @@ export async function jpegFor(file: Blob): Promise<Blob> {
 /** Decode a photo, downscaled so big photos stay light. Returns null when it cannot be decoded at all. */
 export async function decodeImage(file: File, create: Create = openImage): Promise<ImageBitmap | null> {
   try {
-    return await create(file, { resizeWidth: MAX_WIDTH, resizeQuality: 'medium' });
+    const bitmap = await create(file, { resizeWidth: MAX_WIDTH, resizeQuality: 'medium' });
+    return bitmap.width > MAX_WIDTH ? await shrink(bitmap) : bitmap;
   } catch {
     return null;
   }
 }
 
+/** Some browsers (Safari for one) ignore `resizeWidth` and hand back the full-size photo: scale it down here so a 12 MP photo does not stay in memory. */
+async function shrink(big: ImageBitmap): Promise<ImageBitmap> {
+  const scale = MAX_WIDTH / big.width;
+  const canvas = new OffscreenCanvas(MAX_WIDTH, Math.max(1, Math.round(big.height * scale)));
+  canvas.getContext('2d')!.drawImage(big, 0, 0, canvas.width, canvas.height);
+  const small = await createImageBitmap(canvas);
+  big.close();
+  return small;
+}
+
 /** How long a video may take to open or to jump to a moment before it is given up on. */
 const VIDEO_WAIT_MS = 15_000;
+
+/**
+ * Some browsers never load a video that is not on screen (iOS Safari holds back `preload` for one). Every such video would
+ * cost the full wait, so after a few time-outs in a row the following videos only get a short wait, until one works again.
+ */
+const STALLS_BEFORE_SHORT_WAIT = 3;
+const SHORT_WAIT_MS = 3_000;
+let stalls = 0;
+export const resetVideoStalls = () => { stalls = 0; };
 
 /** Resolves when `wait` calls its callback; rejects after `ms` so a video that never answers cannot stall the whole batch. */
 function within(ms: number, wait: (done: () => void, fail: () => void) => void): Promise<void> {
@@ -50,9 +70,10 @@ function within(ms: number, wait: (done: () => void, fail: () => void) => void):
  * the frames that were ready by then (or none) instead of holding up the batch.
  */
 export async function extractFrames(file: File, count = 3, waitMs = VIDEO_WAIT_MS): Promise<ImageBitmap[]> {
+  if (stalls >= STALLS_BEFORE_SHORT_WAIT) waitMs = Math.min(waitMs, SHORT_WAIT_MS);
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
-  video.muted = true; video.preload = 'auto'; video.src = url;
+  video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url;
   const frames: ImageBitmap[] = [];
   try {
     await within(waitMs, (done, fail) => { video.onloadeddata = done; video.onerror = fail; });
@@ -65,8 +86,10 @@ export async function extractFrames(file: File, count = 3, waitMs = VIDEO_WAIT_M
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       frames.push(await createImageBitmap(canvas));
     }
+    stalls = 0;
     return frames;
-  } catch {
+  } catch (e) {
+    if (!frames.length && e instanceof Error && e.message === 'video time-out') stalls++;
     return frames; // what was ready: nothing when the video never opened
   } finally {
     video.onloadeddata = video.onerror = video.onseeked = null;

@@ -1,4 +1,4 @@
-import { createStore, del, entries, set, get, type UseStore } from 'idb-keyval';
+import { createStore, del, entries, keys, set, get, type UseStore } from 'idb-keyval';
 import type { Home, LearnedCategory, PersonRecord, Relation } from '../types';
 
 const RELATIONS: Relation[] = ['familie', 'vriend', 'ik', 'nee'];
@@ -38,6 +38,8 @@ export class MemoryStore {
   async load(): Promise<PersonRecord[]> {
     return (await entries<string, PersonRecord>(this.store)).map(([, v]) => v);
   }
+  /** How many people are remembered; reads only the keys, so it stays cheap with hundreds of people. */
+  async count(): Promise<number> { return (await keys(this.store)).length; }
   async save(p: PersonRecord): Promise<void> { await set(p.id, p, this.store); }
   async setRelation(id: string, relation: Relation): Promise<void> {
     const p = await get<PersonRecord>(id, this.store);
