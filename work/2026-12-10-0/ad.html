@@ -1,0 +1,137 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bric;src:url(../../assets/fonts/bricolage.woff2);font-weight:200 800}
+@font-face{font-family:Fig;src:url(../../assets/fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#ffc233;font-family:Fig,sans-serif;color:#0f1e3a}
+div,img,svg{position:absolute}
+.mono{font-family:'DejaVu Sans Mono',monospace}
+#s1,#s2,#s3{left:0;top:0;width:1080px;height:1920px;overflow:hidden}
+#s1{background:#ffc233}
+#dots{inset:0;background-image:radial-gradient(rgba(15,30,58,.10) 3px,transparent 4px);background-size:54px 54px}
+.head{left:0;width:1080px;top:165px;height:270px;text-align:center;font-family:Bric;font-weight:800;letter-spacing:-.03em}
+.head div{left:0;width:1080px;white-space:nowrap;will-change:transform,opacity}
+.head .a{top:0;font-size:92px;line-height:116px}
+.head .b{top:136px;font-size:84px;line-height:120px}
+.head .b span{display:inline-block;background:#0f1e3a;color:#ffc233;padding:0 32px 6px;border-radius:28px}
+#clip{left:0;top:460px;width:1080px;height:1022px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34px)}
+#paper{left:150px;width:780px;height:1500px;background:#fffdf7;box-shadow:0 0 60px rgba(120,70,0,.32)}
+#zig{left:0;top:-17px;width:780px;height:18px}
+#hd{left:0;top:16px;width:780px;text-align:center;font-weight:700;font-size:46px;letter-spacing:.14em}
+#rule{left:34px;top:100px;width:712px;border-top:5px dashed #0f1e3a;opacity:.55}
+.row{left:18px;width:744px;height:128px;border-radius:20px}
+.row img{left:14px;top:12px;width:104px;height:104px;object-fit:cover;border-radius:16px}
+.row .f{left:142px;top:20px;font-size:29px;color:#5b6780;white-space:nowrap}
+.row .t{left:142px;top:62px;font:800 47px/56px Bric;white-space:nowrap;letter-spacing:-.01em}
+.row .t b{color:#2b5cff;font-weight:800}
+.row .ok{right:22px;top:40px;width:48px;height:48px}
+#btn{left:40px;width:700px;height:122px;border-radius:61px;background:#2b5cff;color:#fff;font:800 54px/118px Bric;text-align:center;box-shadow:0 14px 30px rgba(43,92,255,.4)}
+#stamp{left:190px;top:800px;width:700px;height:230px;border:14px solid #e0453a;border-radius:34px;color:#e0453a;background:rgba(255,253,247,.94);font:800 76px/200px Bric;white-space:nowrap;text-align:center;letter-spacing:.01em}
+#printer{left:60px;top:1470px;width:960px;height:520px;border-radius:60px 60px 0 0;background:linear-gradient(180deg,#1b2f57,#0f1e3a 40%)}
+#slot{left:100px;top:1470px;width:880px;height:24px;border-radius:12px;background:#050b18}
+#status{left:290px;top:1545px;width:500px;height:80px;border-radius:40px;background:#050b18;color:#7ef0a8;font:700 32px/80px 'DejaVu Sans Mono';text-align:center;white-space:nowrap}
+.finger{width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:rgba(15,30,58,.28);border:7px solid #0f1e3a}
+.ripple{width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:8px solid #2b5cff}
+#loose{left:0;top:0}
+.pol{width:250px;height:270px;margin:-135px 0 0 -125px;background:#fff;border-radius:18px;box-shadow:0 20px 40px rgba(120,70,0,.3)}
+.pol img{left:12px;top:12px;width:226px;height:246px;object-fit:cover;border-radius:10px}
+#s2{background:#0f1e3a;color:#fff}
+#s2 .head .b span{background:#ffc233;color:#0f1e3a}
+#s2 .head .b{font-size:70px}
+.folder{width:390px;height:330px;will-change:transform}
+.folder .bk{left:0;top:34px;width:390px;height:296px;border-radius:28px;background:#eba90e}
+.folder .tab{left:0;top:0;width:170px;height:90px;border-radius:24px 24px 0 0;background:#eba90e}
+.folder .fr{left:0;top:166px;width:390px;height:164px;border-radius:26px;background:linear-gradient(180deg,#ffd45c,#ffc233);box-shadow:0 -8px 20px rgba(0,0,0,.2);color:#0f1e3a;text-align:center;font:800 52px/164px Bric;white-space:nowrap}
+.card{width:164px;height:196px;background:#fff;padding:9px;border-radius:16px;box-shadow:0 14px 28px rgba(0,0,0,.35)}
+.card img{left:9px;top:9px;width:146px;height:178px;object-fit:cover;border-radius:9px}
+#s3{background:#f1f4f9;text-align:center}
+#tile{left:370px;top:400px;width:340px;height:340px;border-radius:80px;background:#0f1e3a;box-shadow:0 30px 60px rgba(15,30,58,.3)}
+#tile img{left:55px;top:55px;width:230px;height:230px}
+#nm{left:0;top:800px;width:1080px;font:800 132px/150px Bric;letter-spacing:-.035em}
+#tg{left:0;top:975px;width:1080px;font:700 54px/70px Fig;white-space:nowrap}
+#pill{left:180px;top:1100px;width:720px;height:148px;border-radius:74px;background:#ffc233;font:800 68px/144px Bric;box-shadow:0 20px 44px rgba(235,169,14,.45)}
+#nu{left:0;top:1305px;width:1080px;font:600 42px/60px Fig;color:#4a5876}
+</style>
+<div id="s1"><div id="dots"></div>
+ <div id="clip"><div id="paper">
+  <svg id="zig" viewBox="0 0 780 18"></svg>
+  <div id="hd" class="mono">SORTEERLOG</div><div id="rule"></div>
+  <div id="rows"></div>
+  <div id="btn">Ja, maak de mapjes</div>
+ </div></div>
+ <div id="loose"></div>
+ <div id="printer"></div><div id="slot"></div><div id="status"></div>
+ <div id="stamp">WACHT OP JOU</div>
+ <div class="head" id="h0"><div class="a">Er verandert niets.</div><div class="b"><span>Tot jij ja zegt.</span></div></div>
+ <div class="head" id="h1"><div class="a">Eerst een voorstel.</div><div class="b"><span>Per foto.</span></div></div>
+ <div class="head" id="h2"><div class="a">Dan kijk jij</div><div class="b"><span>alles na.</span></div></div>
+ <div class="head" id="h3"><div class="a">Liever anders?</div><div class="b"><span>Geef zelf een naam.</span></div></div>
+ <div class="head" id="h4"><div class="a">Klopt alles?</div><div class="b"><span>Dan zeg je ja.</span></div></div>
+ <div class="ripple" id="rp"></div><div class="finger" id="fg"></div>
+</div>
+<div id="s2">
+ <div class="head" id="h5"><div class="a">Nu pas: mapjes.</div><div class="b"><span>Je originelen blijven staan.</span></div></div>
+ <div id="folders"></div>
+</div>
+<div id="s3">
+ <div id="tile"><img src="../../assets/logo/icon.svg"></div>
+ <div id="nm">Mapjesmaker</div>
+ <div id="tg">Sorteren met jou aan het stuur.</div>
+ <div id="pill">mapjesmaker.nl</div>
+ <div id="nu">Niets wordt geüpload. Alles in je browser.</div>
+</div>
+<script>
+const $=id=>document.getElementById(id), cl=x=>Math.max(0,Math.min(1,x)), P=(t,a,d)=>cl((t-a)/d);
+const eO=x=>1-Math.pow(1-x,3), eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, eB=x=>{const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+let z='M0 18';for(let i=0;i<26;i++)z+=` L${i*30+15} 0 L${i*30+30} 18`; $('zig').innerHTML=`<path d="${z}Z" fill="#fffdf7"/>`;
+const R=[['beach2','IMG_4821.JPG','Strand'],['family0','IMG_4822.JPG','Familie'],['stad1','VID_184412.mp4','Stad'],['food4','IMG_0007 (2).jpg','Eten'],['hond2','DSC01934.JPG','Hond'],['beach0','IMG-WA0007.jpg','Strand']];
+const FIX=3;
+$('rows').innerHTML=R.map((r,i)=>`<div class="row" id="r${i}" style="top:${118+i*128}px"><img src="../../assets/p/${r[0]}.jpg"><div class="f mono">${r[1]}</div><div class="t">naar <b id="m${i}">${r[2]}</b></div><svg class="ok" viewBox="0 0 48 48" id="k${i}"><circle cx="24" cy="24" r="23" fill="#1fb464"/><path d="M13 25l8 8 15-17" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`).join('');
+const LINE=[null,null,null,.35,1.45,2.55];
+const BTN=118+6*128+8; $('btn').style.top=BTN+'px';
+function fed(t){let h=118+3*128+10; for(let i=3;i<6;i++){const p=P(t,LINE[i],.45); h+=128*(Math.floor(p*8)/8*.5+eO(p)*.5);} h+=18*eO(P(t,3.9,.3)); h+=150*eIO(P(t,9.35,.55)); return h;}
+function head(id,t,a,b){const el=$(id).children;
+ [0,1].forEach(k=>{const i=a<0?1:eB(P(t,a+k*.12,.35)), o=b>90?0:P(t,b-.22,.2); const op=(a<0?1:P(t,a+k*.12,.15))*(1-o); el[k].style.opacity=op; el[k].style.transform=`translateY(${(1-i)*60-o*40}px) scale(${a<0&&k==1?1+.05*Math.sin(Math.PI*P(t,.55,.4)):1})`;});}
+const PO=[[225,650,-9],[540,690,5],[850,620,10]];
+$('loose').innerHTML=PO.map((p,i)=>`<div class="pol" id="L${i}"><img src="../../assets/p/${R[3+i][0]}.jpg"></div>`).join('');
+// folders
+const FD=[['Strand',['beach2','beach0','beach4'],90,640],['Familie',['family0','family3','family5'],520,640],['Zondagontbijt',['food4','food2','food0'],90,1080],['Hond',['hond2','hond1','hond3'],520,1080]];
+$('folders').innerHTML=FD.map((f,i)=>`<div class="folder" id="F${i}" style="left:${f[2]}px;top:${f[3]}px"><div class="tab"></div><div class="bk"></div>${f[1].map((p,j)=>`<div class="card" id="C${i}_${j}" style="left:${36+j*76}px;top:44px"><img src="../../assets/p/${p}.jpg"></div>`).join('')}<div class="fr" style="${f[0].length>8?'font-size:46px':''}">${f[0]}</div></div>`).join('');
+function finger(t,x,y,tap){const a=P(t,tap-.55,.4), o=P(t,tap+.3,.22); const f=$('fg'),r=$('rp');
+ if(a>0&&o<1){f.style.display='block';const s=1-.2*Math.sin(Math.PI*P(t,tap-.08,.2));f.style.left=x+(1-eO(a))*210+'px';f.style.top=y+(1-eO(a))*260+'px';f.style.opacity=P(t,tap-.55,.15)*(1-o);f.style.transform=`scale(${s})`;}
+ const q=P(t,tap,.45); if(q>0&&q<1){r.style.display='block';r.style.left=x+'px';r.style.top=y+'px';r.style.opacity=1-q;r.style.transform=`scale(${1+q*1.8})`;}}
+window.render=function(t){
+ const h=fed(t), up=eIO(P(t,11.05,.5)), top=1482-460-h - up*1300;
+ const shake=[...LINE.slice(3),5.0].reduce((s,a)=>{const p=P(t,a,a==5?.3:.45);return s+(p>0&&p<1?Math.sin(t*90)*(a==5?9:2.5)*(1-p):0)},0);
+ $('paper').style.top=top+'px'; $('paper').style.transform=`translateX(${shake}px)`;
+ R.forEach((r,i)=>{const k=$('k'+i); const s=eB(P(t,9.25+i*.07,.3)); k.style.transform=`scale(${s})`; k.style.opacity=t>=9.25+i*.07?1:0;});
+ PO.forEach((p,i)=>{const q=P(t,LINE[3+i]-.3,.45), e=q*q, el=$('L'+i); el.style.display=q<1?'block':'none'; el.style.left=p[0]+(540-p[0])*e+'px'; el.style.top=p[1]+(1600-p[1])*e+Math.sin(t*5+i*2)*10*(1-q)+'px'; el.style.transform=`rotate(${p[2]*(1-e)+Math.sin(t*3+i)*2}deg) scale(${1-.5*e})`;});
+ // correction
+ const hl=P(t,6.9,.2)*(1-P(t,9.0,.25));
+ $('r'+FIX).style.background=`rgba(255,194,51,${.45*hl})`;
+ const m=$('m'+FIX), W='Zondagontbijt';
+ if(t<7.75){m.textContent='Eten';m.style.color='#2b5cff';}else{const n=Math.floor(P(t,7.8,1.0)*W.length);m.textContent=W.slice(0,n)+(t<8.9&&Math.floor(t*6)%2==0?'|':'');m.style.color='#c0392f';if(t>8.9)m.style.color='#2b5cff';}
+ // stamp
+ const si=P(t,4.95,.22), so=P(t,6.5,.25); const st=$('stamp'); st.style.display=si>0&&so<1?'block':'none';
+ st.style.opacity=si*(1-so); st.style.transform=`rotate(-7deg) scale(${2-eO(si)+.015*Math.sin(t*9)*(si>=1)-so*.15})`;
+ $('btn').style.opacity=P(t,9.3,.2); const btnP=1-.07*Math.sin(Math.PI*P(t,10.6,.25)); $('btn').style.transform=`scale(${btnP*(t>9.9&&t<10.5?1+.025*Math.sin((t-9.9)*10):1)})`; $('btn').style.background=t>10.68?'#1fb464':'#2b5cff'; $('btn').textContent=t>10.68?'Ja!':'Ja, maak de mapjes';
+ const sx=$('status'); sx.textContent=t<3.3?'BEZIG'+'.'.repeat(1+Math.floor(t*4)%3):t<10.68?'WACHT OP JOU':'AKKOORD'; sx.style.color=t<3.3?'#7ef0a8':t<10.68?'#ffc233':'#7ef0a8';
+ head('h0',t,-1,2.95); head('h1',t,2.97,4.85); head('h2',t,4.9,6.85); head('h3',t,6.9,9.2); head('h4',t,9.25,99);
+ $('h4').style.opacity=1-P(t,11.05,.2);
+ $('fg').style.display='none'; $('rp').style.display='none';
+ const rowY=460+top+118+FIX*128+64;
+ if(t<9.3) finger(t,150+18+560,rowY,7.7); else finger(t,150+40+520,460+(1482-460-fed(10.6))+BTN+66,10.6);
+ // folders scene
+ const w=eIO(P(t,11.3,.45)); $('s2').style.display=w>0&&t<16?'block':'none'; $('s2').style.clipPath=`circle(${w*1700}px at 540px 1500px)`;
+ head('h5',t,11.75,99);
+ FD.forEach((f,i)=>{const a=11.65+i*.13; const s=eB(P(t,a,.4)); const bump=[0,1,2].reduce((q,j)=>q+Math.sin(Math.PI*P(t,12.55+j*.42+i*.1,.2)),0);
+  $('F'+i).style.transform=`translateY(${(1-s)*220+Math.sin(t*2+i)*5}px) scale(${.7+.3*s+bump*.035})`; $('F'+i).style.opacity=P(t,a,.15);
+  [0,1,2].forEach(j=>{const c=$(`C${i}_${j}`), p=P(t,12.15+j*.42+i*.1,.45), e=eO(p); c.style.opacity=p>0?1:0;
+   c.style.transform=`translate(${(1-e)*(i%2?-90:90)}px,${(1-e)*-300+Math.abs(j-1)*18}px) rotate(${(j-1)*9+(1-e)*30*(i%2?-1:1)}deg) scale(${1.35-.35*e})`;});});
+ // outro
+ const o=eIO(P(t,15.2,.5)); $('s3').style.display=o>0?'block':'none'; $('s3').style.clipPath=`circle(${o*1500}px at 540px 960px)`;
+ const pop=(id,a,extra)=>{const p=P(t,a,.45);$(id).style.opacity=P(t,a,.2);$(id).style.transform=`translateY(${(1-eB(p))*80}px) scale(${extra||1})`;};
+ pop('tile',15.45,1+.025*Math.sin((t-15.4)*2.4)); pop('nm',15.7); pop('tg',15.95); pop('pill',16.25,1+.035*Math.max(0,Math.sin((t-16.9)*4.2))*(t>16.9)); pop('nu',16.55);
+};
+render(0);
+</script>

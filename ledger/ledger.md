@@ -8,3 +8,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-09-0 | 14 Voor/na-wipe over camerarol | 6 familie-/gezichtenmap ("Wie is dit?") | nee | "Waar zijn alle familiefoto's?" / "Zonder zoeken." | 22 s
 2026-12-09-1 | 3 Alleen typografie (brutalistisch, blauw/crème/koraal) | 9 browser-app die niets installeert | ja | "Geen download." / "Je browser is genoeg." | 20,2 s
 2026-12-09-1 (tweede, na afkeuring) | 10 Lopende band/blauwdruk | 3 sorteren per reis/persoon/onderwerp | ja | "Foto's op hoop?" / "Per reis. Per persoon. Per onderwerp." | 20,2 s
+2026-12-10-0 | 11 Terminal/sorteerlog (kassabonprinter, geel) | 2 jij blijft de baas | nee | "Er verandert niets. Tot jij ja zegt." | 19 s
