@@ -189,7 +189,7 @@ export function nearestPerson(embedding: number[], people: PersonRecord[], relat
 }
 
 const MAX_EXTRA = 6;
-const SAME_LOOK = 0.9;
+export const SAME_LOOK = 0.9;
 /** The person with one more look added (skipped when it adds nothing new); the oldest extra look goes first past the limit. */
 export function withLook(p: PersonRecord, embedding: number[]): PersonRecord {
   if (looksOf(p).some((l) => faceSimilarity(embedding, l) >= SAME_LOOK)) return p;

@@ -1,4 +1,4 @@
-import { createStore, del, entries, get, set, type UseStore } from 'idb-keyval';
+import { createStore, del, entries, get, keys, set, type UseStore } from 'idb-keyval';
 
 /** One drawer of things this browser keeps for Mapjesmaker. */
 export interface Keep<T> {
@@ -6,6 +6,8 @@ export interface Keep<T> {
   set(key: string, value: T): Promise<void>;
   del(key: string): Promise<void>;
   values(): Promise<T[]>;
+  /** How many things are kept; reads only the keys. */
+  count(): Promise<number>;
 }
 
 let blocked = false;
@@ -42,6 +44,7 @@ export function keepIn<T>(dbName: string, storeName: string): Keep<T> {
     get: (key) => either((s) => get<T>(key, s), (m) => m.get(key)),
     set: (key, value) => either((s) => set(key, value, s), (m) => { m.set(key, value); }),
     del: (key) => either((s) => del(key, s), (m) => { m.delete(key); }),
+    count: () => either(async (s) => (await keys(s)).length, (m) => m.size),
     values: () => either(async (s) => (await entries<string, T>(s)).map(([, v]) => v), (m) => [...m.values()]),
   };
 }

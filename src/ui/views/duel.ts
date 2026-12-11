@@ -44,6 +44,9 @@ onDiscard(() => { session = null; note = null; free(); forgetConverted(); });
 
 function show() { if (location.hash === '#duel') emit(); else location.hash = '#duel'; }
 
+/** Where the way back of the duel on screen leads, or null when no duel is open. */
+export const duelBack = (): string | null => session?.back ?? null;
+
 /**
  * Start a duel between photos (a folder, a person…) and go to the duel page. `about` finishes the sentence "6 foto’s …"
  * ("in Familie", "van Oma", or nothing); `back` is where the way back leads.

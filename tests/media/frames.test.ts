@@ -1,10 +1,10 @@
-import { decodeImage, extractFrames, looksHeic, openImage } from '../../src/media/frames';
+import { decodeImage, extractFrames, looksHeic, openImage, resetVideoStalls } from '../../src/media/frames';
 
 const bitmap = { width: 10, height: 10, close() {} } as unknown as ImageBitmap;
 const convert = vi.fn(async (_args?: unknown) => bitmap);
 vi.mock('heic-to/csp', () => ({ heicTo: (a: unknown) => convert(a), isHeic: async () => true }));
 
-afterEach(() => { vi.unstubAllGlobals(); convert.mockClear(); });
+afterEach(() => { vi.unstubAllGlobals(); convert.mockClear(); resetVideoStalls(); });
 
 test('looksHeic kent iPhone-bestanden aan naam of type', () => {
   expect(looksHeic(new File([''], 'IMG_0001.HEIC'))).toBe(true);
@@ -35,6 +35,24 @@ test('een HEIC die ook de omzetter niet aankan geeft null (de sortering gaat gew
   vi.stubGlobal('createImageBitmap', async () => { throw new Error('niet te lezen'); });
   convert.mockRejectedValueOnce(new Error('kapot'));
   expect(await decodeImage(new File([''], 'a.heic'))).toBeNull();
+});
+
+test('een browser die resizeWidth negeert (Safari) levert toch een verkleinde foto en geeft het grote beeld vrij', async () => {
+  const big = { width: 4000, height: 3000, close: vi.fn() } as unknown as ImageBitmap;
+  const small = { width: 1024, height: 768, close() {} } as unknown as ImageBitmap;
+  let canvasSize: [number, number] | null = null;
+  vi.stubGlobal('OffscreenCanvas', class { constructor(public width: number, public height: number) { canvasSize = [width, height]; } getContext() { return { drawImage() {} }; } });
+  vi.stubGlobal('createImageBitmap', vi.fn(async (src: unknown) => (src instanceof File ? big : small)));
+  const out = await decodeImage(new File(['x'], 'a.jpg'));
+  expect(out).toBe(small);
+  expect(canvasSize).toEqual([1024, 768]);
+  expect(big.close).toHaveBeenCalled();
+});
+test('een foto die al klein genoeg is blijft zoals ze is', async () => {
+  const ok = { width: 1024, height: 683, close: vi.fn() } as unknown as ImageBitmap;
+  vi.stubGlobal('createImageBitmap', async () => ok);
+  expect(await decodeImage(new File(['x'], 'a.jpg'))).toBe(ok);
+  expect(ok.close).not.toHaveBeenCalled();
 });
 
 /** A video element that does what the test says: loads (or not) and seeks (or not), the first `seeks` times. */
@@ -73,4 +91,40 @@ test('een video waarvan het zoeken blijft hangen geeft de beelden die al klaar w
 test('een gewone video geeft alle beelden', async () => {
   fakeVideo({ loads: true, seeks: 3 });
   expect(await extractFrames(mp4(), 3, 1000)).toHaveLength(3);
+});
+
+test('na een paar video\'s die blijven hangen wacht de volgende niet meer de volle tijd (een browser die video niet laat laden)', async () => {
+  vi.useFakeTimers();
+  try {
+    for (let i = 0; i < 3; i++) {
+      fakeVideo({ loads: false, seeks: 0 });
+      const run = extractFrames(mp4(), 3, 10_000);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await run).toEqual([]);
+    }
+    fakeVideo({ loads: false, seeks: 0 });
+    let done = false;
+    const run = extractFrames(mp4(), 3, 10_000).then((r) => { done = true; return r; });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(done).toBe(true);
+    expect(await run).toEqual([]);
+  } finally { vi.useRealTimers(); }
+});
+test('een video die wel werkt zet de teller weer op nul', async () => {
+  vi.useFakeTimers();
+  try {
+    for (let i = 0; i < 2; i++) { fakeVideo({ loads: false, seeks: 0 }); const r = extractFrames(mp4(), 3, 10_000); await vi.advanceTimersByTimeAsync(10_000); await r; }
+    fakeVideo({ loads: true, seeks: 3 });
+    const ok = extractFrames(mp4(), 3, 10_000);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await ok).toHaveLength(3);
+    for (let i = 0; i < 2; i++) { fakeVideo({ loads: false, seeks: 0 }); const r = extractFrames(mp4(), 3, 10_000); await vi.advanceTimersByTimeAsync(10_000); await r; }
+    fakeVideo({ loads: false, seeks: 0 });
+    let done = false;
+    const run = extractFrames(mp4(), 3, 10_000).then((r) => { done = true; return r; });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(done).toBe(false); // only two stalls since the last success: still the full wait
+    await vi.advanceTimersByTimeAsync(7_000);
+    await run;
+  } finally { vi.useRealTimers(); }
 });

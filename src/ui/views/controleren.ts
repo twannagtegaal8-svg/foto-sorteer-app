@@ -1,7 +1,10 @@
 import type { PlanEntry } from '../../types';
+import { attention } from '../attention';
 import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { bareCategory, byTaken, categoryOptions, folderOrder, rangeIds, renameCategory } from '../edits';
+import { backOnePerson } from '../correction';
+import { discardSaved } from '../session';
 import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { startDuel } from './duel';
@@ -21,8 +24,8 @@ const DRAG = 'application/x-mapjes-ids';
 const keyOf = (e: PlanEntry) => `${e.dirs[0]}/${e.dirs[1]}`;
 
 /** What the folder view remembers between renders. */
-const view = { visible: [] as string[], anchor: null as string | null, dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null };
-onDiscard(() => { view.visible = []; view.anchor = null; view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; });
+const view = { visible: [] as string[], anchor: null as string | null, dir: null as string | null, selected: new Set<string>(), shown: PAGE, renaming: false, swap: false, bump: null as string | null, suggest: null as Suggestion | null, passed: new Set<string>(), undo: null as string[] | null, attentionOpen: undefined as boolean | undefined };
+onDiscard(() => { view.visible = []; view.anchor = null; view.undo = null; view.passed.clear(); view.suggest = null; view.dir = null; view.selected.clear(); view.shown = PAGE; view.renaming = false; view.attentionOpen = undefined; });
 
 /** Ctrl/Cmd+A selects every file in the open folder, Escape clears the selection. */
 document.addEventListener('keydown', (ev) => {
@@ -322,13 +325,16 @@ export async function stepControleren(): Promise<HTMLElement> {
           h('span', { class: 'desk' }, 'Klik op een foto om hem groot te zien, of sleep foto’s naar een map links. Shift selecteert een reeks, Ctrl+A alles in de map.'),
           h('span', { class: 'touch' }, 'Tik op een foto om hem groot te zien. Met de hokjes verplaats je foto’s naar een andere map.'))),
       h('div', { class: 'row tight actions' },
+        app.answers.length ? button('Vorige persoon', async () => {
+          try { if (await backOnePerson('controleren')) go('mensen'); }
+          catch { go('controleren', { kind: 'error', text: 'Terugzetten lukte niet en er is niets veranderd. Probeer het nog eens.' }); }
+        }, 'btn quiet prev') : null,
         button('Opnieuw beginnen', async () => {
-          if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je wijzigingen in de mappen gaan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
-          discardBatch(); app.result = null; go('kiezen');
+          if (!(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je mapindeling en alle wijzigingen die je hier maakte worden verwijderd, ook de automatisch bewaarde kopie. Wat Mapjesmaker over personen heeft geleerd blijft staan, en je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
+          discardBatch(); app.result = null; await discardSaved(); go('kiezen');
         }, 'btn'),
         button('Verder naar opslaan', () => go('opslaan'), 'btn primary'))),
-    ...warnings,
-    homeCard(), shotBar, overigBar,
+    attention([...warnings, homeCard(), shotBar, overigBar], { open: view.attentionOpen ?? !matchMedia('(max-width: 600px)').matches, onToggle: (o) => { view.attentionOpen = o; } }),
     h('div', { class: 'fm' }, sidebar,
       h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, undoBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
   if (mark) requestAnimationFrame(() => {

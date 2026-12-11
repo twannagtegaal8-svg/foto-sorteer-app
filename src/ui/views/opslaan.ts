@@ -4,8 +4,10 @@ import { button, h } from '../dom';
 import { confetti } from '../confetti';
 import { icon } from '../icons';
 import { app, continueSorting, fileMap, go, onDiscard, resetAll } from '../store';
+import { afterSave as sessionSaved } from '../session';
 import type { Sorting } from '../../history/history';
-import { recordSaved } from '../saved';
+import { batchSaved, recordSaved } from '../saved';
+import { askConfirm } from '../confirm';
 import { when } from '../when';
 import { miniFolder, peeks } from '../miniFolder';
 import { plural } from '../words';
@@ -32,10 +34,12 @@ export async function stepOpslaan(): Promise<HTMLElement> {
     overview.classList.add('done');
   };
   /** After saving: one click to add more photos to what was just saved. */
-  const afterSave = (s: Sorting | null) => {
+  const afterSave = (mode: 'map' | 'zip') => (s: Sorting | null) => {
     if (!s) return;
+    void sessionSaved(); // it is on disk now: the work file is not needed anymore
     status.textContent += ' Je vindt deze sortering terug onder Eerder.';
-    links.append(h('p', {}, button('Nog foto’s erbij sorteren', () => continueSorting(s), 'btn primary')));
+    // Saved as zips the downloads still have to be clicked, so adding more photos is the lesser step.
+    links.append(h('p', {}, button('Nog foto’s erbij sorteren', () => continueSorting(s), mode === 'zip' ? 'btn' : 'btn primary')));
   };
   let ctrl: AbortController | null = null;
   const stop = button('Stoppen', () => ctrl?.abort(), 'btn');
@@ -54,7 +58,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
         : `Klaar. ${plural(entries.length, 'bestand staat', 'bestanden staan')} in de gekozen map. Je originelen zijn niet aangeraakt.`;
       celebrate();
       confetti(from);
-      void recordSaved('map', dir).then(afterSave);
+      void recordSaved('map', dir).then(afterSave('map'));
     } catch (e) {
       app.lastError = { name: (e as Error).name, message: (e as Error).message };
       status.textContent = e instanceof WriteInterruptedError ? `Gestopt. ${e.message}` : `Bewaren is mislukt: ${(e as Error).message}`;
@@ -89,7 +93,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
       status.textContent = 'Klaar. Kies hieronder elk zipbestand om het te bewaren en pak het daarna uit.';
       celebrate();
       confetti(toZip);
-      void recordSaved('zip').then(afterSave);
+      void recordSaved('zip').then(afterSave('zip'));
     } catch (e) {
       if ((e as Error).name !== 'AbortError') app.lastError = { name: (e as Error).name, message: (e as Error).message };
       status.textContent = (e as Error).name === 'AbortError' ? 'Gestopt.' : `Zippen is mislukt: ${(e as Error).message}`;
@@ -97,7 +101,11 @@ export async function stepOpslaan(): Promise<HTMLElement> {
   }, supportsFolderWrite() ? 'btn' : 'btn primary');
   // Leaving or starting over halfway through a save would cut it off, so those wait too.
   const back = button('Terug naar controleren', () => go('controleren'), 'btn');
-  const anew = button('Nieuwe foto’s sorteren', resetAll, 'btn quiet');
+  const anew = button('Nieuwe foto’s sorteren', async () => {
+    // Not saved yet: the folders would be gone, so ask first.
+    if (!batchSaved() && !(await askConfirm({ title: 'Opnieuw beginnen?', text: 'Je sortering is nog niet bewaard en gaat dan verloren. Je bestanden zelf blijven ongemoeid.', cancel: 'Annuleren', ok: 'Opnieuw beginnen' }))) return;
+    resetAll();
+  }, 'btn quiet');
   buttons.push(...(sameFolder ? [sameFolder] : []), toFolder, toZip, back, anew);
 
   const tree = new Map<string, Map<string, string[]>>();
@@ -121,7 +129,7 @@ export async function stepOpslaan(): Promise<HTMLElement> {
     h('div', { class: 'row' }, ...(sameFolder ? [sameFolder] : []), ...(supportsFolderWrite() ? [toFolder] : []), toZip, stop),
     !supportsFolderWrite() ? h('p', { class: 'muted' }, 'Op deze telefoon of browser bewaar je de mappen als zipbestanden. Op een computer met Chrome of Edge kun je ze ook direct naar een map of harde schijf schrijven.') : null,
     bar, status, links);
-  const el = h('div', { class: 'page' }, title, card, overview, h('div', { class: 'row' }, back, anew));
+  const el = h('div', { class: 'page' }, title, card, overview, h('div', { class: 'row end' }, back, anew));
   shown = { entries: app.entries, el };
   return el;
 }

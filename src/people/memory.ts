@@ -36,6 +36,8 @@ export class MemoryStore {
   }
 
   async load(): Promise<PersonRecord[]> { return this.store.values(); }
+  /** How many people are remembered; reads only the keys, so it stays cheap with hundreds of people. */
+  async count(): Promise<number> { return this.store.count(); }
   async save(p: PersonRecord): Promise<void> { await this.store.set(p.id, p); }
   async setRelation(id: string, relation: Relation): Promise<void> {
     const p = await this.store.get(id);

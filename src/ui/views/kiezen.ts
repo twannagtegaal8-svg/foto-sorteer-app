@@ -6,6 +6,10 @@ import { button, h } from '../dom';
 import { icon } from '../icons';
 import { nextQuestion } from '../people';
 import { app, beginRun, continueSorting, discardBatch, emit, go, rebuildEntries, removeItems } from '../store';
+import { askConfirm } from '../confirm';
+import { beforeNewRun, session } from '../session';
+import { resumeCard } from './hervatten';
+import { whenShort } from '../when';
 import { when } from '../when';
 import { plural } from '../words';
 import { startScene } from './startScene';
@@ -14,14 +18,22 @@ import { idbCache, trimCache } from '../../pipeline/cache';
 const analysisCache = idbCache();
 void trimCache();
 
-async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
-  for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) {
-    if (handle.kind === 'file') out.push(await (handle as FileSystemFileHandle).getFile());
-    else await readDir(handle as FileSystemDirectoryHandle, out);
+/** How many files of a folder are opened at the same time: one by one costs seconds per thousand files, all at once floods the browser. */
+const READ_AHEAD = 24;
+export async function readDir(dir: FileSystemDirectoryHandle, out: File[]) {
+  const handles: FileSystemHandle[] = [];
+  for await (const [, handle] of (dir as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries()) handles.push(handle);
+  for (let i = 0; i < handles.length; i += READ_AHEAD) {
+    const got = await Promise.all(handles.slice(i, i + READ_AHEAD).map(async (handle) => {
+      if (handle.kind !== 'file') { const inner: File[] = []; await readDir(handle as FileSystemDirectoryHandle, inner); return inner; }
+      try { return [await (handle as FileSystemFileHandle).getFile()]; }
+      catch { return []; } // moved or deleted while the folder was being read: the rest still gets sorted
+    }));
+    for (const files of got) for (const f of files) out.push(f); // no spread: a subfolder can hold more files than a call can take as arguments
   }
 }
 async function readEntry(entry: FileSystemEntry, out: File[]) {
-  if (entry.isFile) out.push(await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej)));
+  if (entry.isFile) { try { out.push(await new Promise<File>((res, rej) => (entry as FileSystemFileEntry).file(res, rej))); } catch { /* gone while dropping: skip it */ } }
   else {
     const reader = (entry as FileSystemDirectoryEntry).createReader();
     for (;;) {
@@ -33,6 +45,12 @@ async function readEntry(entry: FileSystemEntry, out: File[]) {
 }
 
 export async function startAnalysis(files: File[]) {
+  // A sorting that was saved along the way is only replaced when the person says so.
+  if (session.saved && !(await beforeNewRun((s) => askConfirm({
+    title: 'Nieuwe sortering starten?',
+    text: `Je hebt nog een bewaarde sortering (${plural(s.count, 'bestand', 'bestanden')}, bewaard ${whenShort(s.savedAt)}). Een nieuwe sortering vervangt die.${s.live ? ' Hij staat nu open in een ander tabblad; dat tabblad kan daarna niets meer bewaren.' : ''} Wil je juist verder met de bewaarde? Kies dan “Annuleren” en daarna “Kies dezelfde foto’s”.`,
+    cancel: 'Annuleren', ok: 'Nieuwe sortering starten',
+  })))) return;
   discardBatch();
   app.labeler.retry?.(); app.faces.retry?.(); // a model that failed last time gets another chance
   const run = beginRun();
@@ -128,6 +146,7 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
   const hero = h('section', { class: 'hero' },
       ...lead,
       continueBanner(),
+      resumeCard(async (dir) => { const out: File[] = []; await readDir(dir, out); return out; }),
       h('div', { class: 'hero-grid' },
         h('div', { class: 'hero-text' },
           h('h1', {}, ...['Van schoenendoos ', 'naar mapjes.'].map((t) => h('span', { class: 'line' }, h('span', {}, t)))),
@@ -157,6 +176,10 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     button('Erbij sorteren', () => continueSorting(latest), 'btn sm primary'),
     h('a', { class: 'btn sm', href: '#eerder' }, 'Bekijk eerdere')) : null;
   const page = h('div', {}, hero, resume,
+    h('ol', { class: 'flow', 'aria-label': 'Zo werkt het' },
+      h('li', {}, h('h3', {}, 'Kies je foto’s'), h('p', {}, 'Een map of een hele stapel. Niets wordt geüpload.')),
+      h('li', {}, h('h3', {}, 'Mapjesmaker sorteert'), h('p', {}, 'Op datum, plek, persoon en onderwerp. Jij zegt eenmalig wie wie is.')),
+      h('li', {}, h('h3', {}, 'Jij bekijkt en bewaart'), h('p', {}, 'Verplaats wat niet klopt en bewaar de mappen op je computer.'))),
     beforeAfter(),
     h('ul', { class: 'facts' },
       h('li', {}, h('b', {}, 'Je originelen blijven staan.'), ' Mapjesmaker maakt kopieën en verandert niets.'),

@@ -12,6 +12,10 @@ const P: Record<string, string> = {
   prev: `<path ${S} d="M15 5l-7 7 7 7"/>`,
   next: `<path ${S} d="M9 5l7 7-7 7"/>`,
   pencil: `<path ${S} d="M4 20l4-1 11-11-3-3L5 16z"/>`,
+  layers: `<path ${S} d="M12 3l9 5-9 5-9-5z"/><path ${S} d="M3 13l9 5 9-5"/>`,
+  history: `<path ${S} d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path ${S} d="M3.5 4v4.5H8"/><path ${S} d="M12 8v4.5l3 1.8"/>`,
+  users: `<circle ${S} cx="9" cy="8.5" r="3.5"/><path ${S} d="M2.5 20c.8-3.4 3.3-5 6.5-5s5.7 1.6 6.5 5"/><path ${S} d="M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.5 15.4c2 .6 3.4 2.1 4 4.6"/>`,
+  help: `<circle ${S} cx="12" cy="12" r="9"/><path ${S} d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17v.01"/>`,
   zoom: `<circle ${S} cx="11" cy="11" r="6.5"/><path ${S} d="M16 16l4 4M11 8.5v5M8.5 11h5"/>`,
   upload: `<path ${S} d="M12 16V5M7 9l5-5 5 5M5 19h14"/>`,
 };

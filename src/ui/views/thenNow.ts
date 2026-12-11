@@ -31,8 +31,8 @@ const canvas = (width = W, height = H) => { const c = document.createElement('ca
 const blank = (text: string) => {
   const c = canvas();
   const g = c.getContext('2d')!;
-  g.fillStyle = '#e9ebee'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#55627a'; g.font = '32px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(text, W / 2, H / 2);
+  g.fillStyle = '#1e2227'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#a3acb9'; g.font = '32px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(text, W / 2, H / 2);
   return c;
 };
 
@@ -81,9 +81,9 @@ async function compose(then: Side, now: Side, name: string | undefined): Promise
   const c = canvas(1600, 1220);
   const g = c.getContext('2d')!;
   const display = getComputedStyle(document.querySelector('h1') ?? document.body).fontFamily;
-  g.fillStyle = '#0f1e3a'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#111316'; g.fillRect(0, 0, c.width, c.height);
   g.textAlign = 'center';
-  g.fillStyle = '#fff'; g.font = `700 68px ${display}`;
+  g.fillStyle = '#edf0f4'; g.font = `700 68px ${display}`;
   g.fillText(name ? `${name}, toen en nu` : 'Toen en nu', c.width / 2, 105, c.width - 120);
   for (const [side, label, x] of [[then, 'Toen', 60], [now, 'Nu', 820]] as const) {
     const y = 160;

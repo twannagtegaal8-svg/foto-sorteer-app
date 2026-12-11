@@ -8,10 +8,12 @@ import { stepControleren } from './views/controleren';
 import { stepOpslaan } from './views/opslaan';
 import { peopleTab } from './views/peopleTab';
 import { personPage } from './views/persoon';
-import { duelPage } from './views/duel';
+import { duelBack, duelPage } from './views/duel';
 import { infoTab } from './views/infoTab';
 import { eerderTab } from './views/eerder';
 import { batchSaved } from './saved';
+import { initSession, onSessionChange, session } from './session';
+import { saveStatus } from './saveStatus';
 import { diagnoseButton } from './diagnose';
 import { contactEnabled, contactTab } from './views/contactTab';
 import { plural } from './words';
@@ -20,10 +22,15 @@ type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact' | 'duel';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact', 'duel'];
 /** The main menu: route, label and what the number behind it counts (one, more). */
 const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', ['sortering', 'sorteringen']], ['mensen', 'Mensen', ['persoon', 'personen']], ['info', 'Uitleg']];
+/** The picture in front of each menu item: only shown in the bar under the thumb on a phone. */
+const TAB_ICON: Partial<Record<Route, string>> = { sorteren: 'layers', eerder: 'history', mensen: 'users', info: 'help' };
+const brandMark = () => h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, icon('folderFill', 'i', 18));
 /** The page for an address; Contact only exists once the form works, so its address leads to the start page until then. The page of one person lives at #mensen/<id>. */
 export const routeFor = (hash: string, contactOn: boolean): Route =>
   ROUTES.find((r) => (hash === `#${r}` || (r === 'mensen' && hash.startsWith('#mensen/'))) && (r !== 'contact' || contactOn)) ?? 'sorteren';
 const route = (): Route => routeFor(location.hash, contactEnabled());
+/** Which menu item is lit: the duel belongs to the place it was started from (a person, or the folders). */
+export const activeTab = (r: Route, duelBack: string | null): Route => (r !== 'duel' ? r : duelBack?.startsWith('#mensen') ? 'mensen' : 'sorteren');
 const personId = () => (location.hash.startsWith('#mensen/') ? decodeURIComponent(location.hash.slice('#mensen/'.length)) : null);
 
 function stepper(): HTMLElement {
@@ -49,8 +56,15 @@ export function startApp(root: HTMLElement) {
   // Ask the browser not to clear what Mapjesmaker has learned when the disk fills up.
   void navigator.storage?.persist?.().catch(() => undefined);
   // Closing the tab with a sorting nobody saved yet loses it: ask first.
+  // Work that is saved along the way survives closing; only changes that could not be saved (yet) are lost.
+  initSession();
   window.addEventListener('beforeunload', (ev) => {
-    if (app.result && app.entries.length && (app.step === 'controleren' || app.step === 'opslaan') && !batchSaved()) { ev.preventDefault(); ev.returnValue = ''; }
+    if (app.result && app.entries.length && (app.step === 'controleren' || app.step === 'opslaan') && !batchSaved() && session.status.kind !== 'saved') { ev.preventDefault(); ev.returnValue = ''; }
+  });
+  let shownSaved = '';
+  onSessionChange(() => { // the start page shows what can be resumed: redraw it when that is found or changes
+    const key = session.saved ? `${session.saved.savedAt}|${session.saved.live}` : session.unreadable ?? '';
+    if (key !== shownSaved && app.step === 'kiezen' && !app.result) { shownSaved = key; emit(); } else shownSaved = key;
   });
   const main = h('div', { class: 'panel', id: 'main', tabindex: '-1' });
   // The tabs stay in place between screens, so the line under them can slide to the one you picked.
@@ -66,10 +80,10 @@ export function startApp(root: HTMLElement) {
   const sizes = new ResizeObserver(underline);
   [tabsNav, ...tabs].forEach((el) => sizes.observe(el));
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
-    h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjesmaker'), tabsNav));
+    h('a', { class: 'brand', href: '#sorteren' }, brandMark(), 'Mapjesmaker'), tabsNav));
   const foot = h('footer', { class: 'foot' }, h('div', { class: 'foot-in' },
     h('div', {},
-      h('p', { class: 'brand' }, icon('folderFill', 'i', 22), 'Mapjesmaker'),
+      h('p', { class: 'brand' }, brandMark(), 'Mapjesmaker'),
       h('p', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.')),
     h('nav', { 'aria-label': 'Onderaan' },
       ...[...TABS.map(([id, label]) => [id, label]), ...(contactEnabled() ? [['contact', 'Contact']] : [])].map(([id, label]) => h('a', { href: `#${id}` }, label)))));
@@ -85,26 +99,27 @@ export function startApp(root: HTMLElement) {
     if (r === 'duel') return [await duelPage()];
     if (r === 'contact') return [contactTab()];
     // The step bar only helps once there is something to do, so the start page goes without it.
-    const lead = [...(app.step === 'kiezen' ? [] : [stepper()]), ...(app.notice ? [banner(app.notice.kind, app.notice.text, ...(app.notice.kind === 'error' ? [diagnoseButton()] : []))] : [])];
+    const lead = [...(app.step === 'kiezen' ? [] : [stepper(), saveEl]), ...(app.notice ? [banner(app.notice.kind, app.notice.text, ...(app.notice.kind === 'error' ? [diagnoseButton()] : []))] : [])];
     if (app.step === 'kiezen') return [await stepKiezen(lead)]; // the start page shows these inside its dark top band
     const view = { bezig: stepBezig, mensen: stepMensen, controleren: stepControleren, opslaan: stepOpslaan }[app.step];
     return [...lead, await view()];
   }
 
+  const saveEl = saveStatus();
   let token = 0;
   let lastScreen = '';
   async function render() {
     const my = ++token;
     const r = route();
-    const people = await app.memory.load().catch(() => []);
+    const peopleCount = await app.memory.count().catch(() => 0);
     const earlier = await app.history.list().catch(() => []);
     if (my !== token) return;
     const screen = r === 'sorteren' ? `sorteren:${app.step}` : r === 'mensen' && personId() ? `mensen/${personId()}` : r;
-    const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: people.length };
+    const counts: Partial<Record<Route, number>> = { eerder: earlier.length, mensen: peopleCount };
     TABS.forEach(([id, label, what], i) => {
-      if (r === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
+      if (activeTab(r, duelBack()) === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
       const n = counts[id];
-      tabs[i].replaceChildren(label, ...(n && what ? [h('span', { class: 'count', 'aria-label': plural(n, ...what) }, String(n))] : []));
+      tabs[i].replaceChildren(icon(TAB_ICON[id] ?? 'folder'), h('span', { class: 'tab-label' }, label), ...(n && what ? [h('span', { class: 'count', 'aria-label': plural(n, ...what) }, String(n))] : []));
     });
     underline();
     const nodes = await build(r);

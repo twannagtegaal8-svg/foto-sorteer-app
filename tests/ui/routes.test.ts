@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { routeFor } from '../../src/ui/shell';
+import { activeTab, routeFor } from '../../src/ui/shell';
 
 test('bekende adressen leiden naar hun pagina', () => {
   expect(routeFor('#eerder', false)).toBe('eerder');
@@ -16,4 +16,12 @@ test('Contact bestaat pas als het formulier werkt: #contact toont anders de star
 test('de pagina van één persoon hoort bij Mensen', () => {
   expect(routeFor('#mensen/abc-123', false)).toBe('mensen');
   expect(routeFor('#mensenx', false)).toBe('sorteren');
+});
+
+test('de menubalk licht bij het duel het onderdeel op waar je vandaan kwam', () => {
+  expect(activeTab('duel', '#mensen/abc')).toBe('mensen');
+  expect(activeTab('duel', '#sorteren')).toBe('sorteren');
+  expect(activeTab('duel', null)).toBe('sorteren');
+  expect(activeTab('info', null)).toBe('info');
+  expect(activeTab('mensen', null)).toBe('mensen');
 });

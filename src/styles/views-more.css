@@ -1,0 +1,132 @@
+/* Screens, part 3: people, one person, then and now, photo duel, explanation and contact. */
+@layer views {
+
+  /* ---- people ---- */
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--s3); margin: var(--s4) 0 var(--s5); padding: 0; list-style: none; }
+  .pcard { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-m); padding: var(--s4); display: grid; gap: var(--s3); justify-items: center; text-align: center; transition: border-color var(--base), background var(--base); }
+  .pcard:hover { border-color: var(--line-strong); background: var(--raised); }
+  .pcard .face { width: 88px; }
+  .pcard .seg { display: flex; width: 100%; }
+  .pcard .seg button { flex: 1; padding-inline: .3rem; }
+  .pcard > .btn.quiet { padding-inline: 0; }
+  .pname { display: grid; gap: .1rem; text-decoration: none; color: var(--text); }
+  .pname b { font-size: 1.1rem; font-weight: 600; }
+  .pname:hover b { color: var(--brand); }
+  .pname .muted { font-size: .82rem; }
+  .learned { list-style: none; margin: var(--s2) 0 var(--s4); padding: 0; display: grid; gap: var(--s1); max-width: 34rem; }
+  .learned li { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); }
+  .learned svg { color: var(--accent); }
+  .learned .nm { flex: 1; font-weight: 600; }
+
+  /* one person: name, timeline, zip */
+  .pr-head { display: flex; gap: var(--s5); align-items: center; flex-wrap: wrap; margin: var(--s4) 0 var(--s6); }
+  .pr-head .face { width: 104px; flex: none; }
+  .pr-name { font: inherit; font-size: 1.7rem; font-weight: 650; letter-spacing: -.02em; color: var(--text); width: min(24rem, 100%); padding: .1rem 0; text-overflow: ellipsis; border: 0; border-bottom: 2px solid var(--line-strong); border-radius: 0; background: transparent; min-height: 0; }
+  .pr-name:hover { border-bottom-color: #505966; }
+  .pr-name:focus, .pr-name:focus-visible { outline: none; border-bottom-color: var(--brand); }
+  .pr-head p { margin: var(--s2) 0 0; }
+
+  /* ---- then and now ---- */
+  .tn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin: var(--s4) 0 var(--s2); }
+  .tn-side { margin: 0; }
+  .tn-frame { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r-m); overflow: hidden; background: var(--raised); border: 1px solid var(--line); }
+  .tn-frame canvas { display: block; width: 100%; height: 100%; transition: opacity var(--base); }
+  .tn-frame.loading canvas { opacity: .35; }
+  .tn-frame.loading::after { content: ''; position: absolute; inset: 0; margin: auto; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 4px solid var(--line-strong); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  .tn-result img { display: block; width: min(100%, 560px); height: auto; border-radius: var(--r-m); margin: var(--s3) 0 0; border: 1px solid var(--line); }
+  .tn-side figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); font-weight: 600; font-size: .92rem; }
+  .tn-arrow { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); font-size: 1.3rem; line-height: 1; cursor: pointer; transition: background var(--fast); }
+  .tn-arrow:hover:not(:disabled) { background: var(--overlay); }
+  .tn-arrow:disabled { opacity: .3; cursor: default; }
+  .tn-later { text-align: center; font-weight: 700; font-size: 1.5rem; letter-spacing: -.02em; color: var(--accent); margin: var(--s3) 0 var(--s4); }
+
+  /* ---- photo duel: the photographs are the interface ---- */
+  .duel .arena { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s3); margin: var(--s5) 0; }
+  .duel-side { display: grid; justify-items: center; gap: var(--s1); min-width: 0; }
+  .duel-card { position: relative; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #0b0c0e; cursor: pointer; height: min(52vh, 500px); transition: transform var(--base) var(--ease), box-shadow var(--base), opacity var(--base); }
+  /* a photo fades in once it is loaded; until then a spinner shows */
+  .shot { position: absolute; inset: 0; display: block; }
+  .shot img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--base); }
+  .shot.ready img { opacity: 1; }
+  .shot::after { content: ''; position: absolute; inset: 0; margin: auto; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 4px solid rgb(255 255 255 / .18); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  .shot.ready::after { content: none; }
+  .duel-card img { object-fit: contain; }
+  .duel-picks { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .duel-picks .btn { min-height: 44px; }
+  .duel-picks .n { min-width: 1.7rem; padding: 0 .4rem; border-radius: var(--r-full); background: var(--accent-soft); color: var(--text); font-size: .82rem; font-weight: 700; text-align: center; margin-left: 0; }
+  .duel-card:hover, .duel-card:focus-visible { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--accent), var(--shadow-lift); }
+  .arena.chosen .duel-card { opacity: .25; transform: scale(.96); pointer-events: none; }
+  .arena.chosen .duel-card.won { opacity: 1; transform: scale(1.02); box-shadow: 0 0 0 4px var(--accent), var(--shadow-lift); }
+  .duel .or { font-weight: 700; color: var(--faint); letter-spacing: .02em; }
+  .duel-progress { position: relative; height: 2rem; border-radius: var(--r-full); background: var(--overlay); overflow: hidden; }
+  .duel-progress i { position: absolute; inset: 0 auto 0 0; background: var(--brand-solid); transition: width var(--base) var(--ease); }
+  .duel-progress span { position: relative; display: block; text-align: center; line-height: 2rem; font-weight: 650; font-size: var(--t-s); color: #fff; }
+  .podium { display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: end; gap: var(--s3); margin: var(--s5) 0; }
+  .place { position: relative; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #0b0c0e; cursor: zoom-in; aspect-ratio: 4 / 5; }
+  .place img, .runner img { object-fit: cover; }
+  .runner img { display: block; width: 100%; height: 100%; }
+  .place.p1 { aspect-ratio: 4 / 5.6; box-shadow: 0 0 0 4px var(--accent), var(--shadow-lift); border-color: transparent; }
+  .medal { position: absolute; left: var(--s2); top: var(--s2); width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-content: center; font-weight: 800; font-size: 1.2rem; background: #f4f1ea; color: #1b1608; }
+  .place.p1 .medal { background: var(--accent); width: 2.8rem; height: 2.8rem; font-size: 1.4rem; }
+  .medal.small { width: 1.7rem; height: 1.7rem; font-size: .9rem; left: .35rem; top: .35rem; }
+  .runners { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--s2); }
+  .runner { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--r-s); overflow: hidden; background: var(--raised); cursor: zoom-in; }
+
+  /* ---- explanation, links, contact ---- */
+  .how { list-style: none; counter-reset: stap; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+  .how li { counter-increment: stap; position: relative; padding-left: 2.8rem; }
+  .how li::before { content: counter(stap); position: absolute; left: 0; top: .1rem; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: .85rem; }
+  .how b { display: block; }
+  .links p { margin: var(--s2) 0; }
+  a.dl { display: inline-flex; padding: .5rem 1rem; background: var(--raised); border: 1px solid var(--line-strong); border-radius: var(--r-s); color: var(--text); text-decoration: none; font-weight: 550; }
+  a.dl:hover { background: var(--overlay); }
+  .faq-find { display: block; width: 100%; max-width: 26rem; margin: 0 0 var(--s3); }
+  .faq-none { color: var(--muted); }
+  .contact { display: grid; gap: var(--s2); max-width: 34rem; }
+  .contact label { font-weight: 600; margin-top: var(--s3); }
+  .contact input, .contact textarea { width: 100%; min-height: var(--touch); }
+  .contact textarea { resize: vertical; }
+  .contact .btn { margin-top: var(--s4); justify-self: start; }
+  .contact .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .pr-head > div { flex: 1 1 14rem; min-width: 0; }
+  .on-narrow { display: none; }
+  .touch { display: none; }
+
+  @media (max-width: 700px) {
+    .touch { display: inline; }
+    .desk { display: none; }
+    .on-wide { display: none; } .on-narrow { display: inline; }
+    .people { grid-template-columns: 1fr; }
+    .pcard { grid-template-columns: 72px 1fr; justify-items: stretch; text-align: left; align-items: center; column-gap: var(--s4); }
+    .pcard > :nth-child(1) { grid-row: 1; grid-column: 1; width: 72px; }
+    .pcard > :nth-child(2) { grid-row: 1; grid-column: 2; }
+    .pcard > .seg, .pcard > .btn { grid-column: 1 / -1; }
+    .pcard > .btn { justify-self: start; }
+    .tl-pic { width: calc((100vw - 4.2rem - 24px) / 4); height: calc((100vw - 4.2rem - 24px) / 4); }
+    .tn-pair { gap: var(--s2); }
+    .tn-side figcaption { flex-wrap: wrap; justify-content: center; font-size: .82rem; text-align: center; }
+    .tn-side figcaption span { order: -1; flex: 0 0 100%; }
+    .duel .arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }
+    .duel .or { display: none; }
+    .duel-card { height: min(48vh, 400px); }
+    .duel .row .btn { min-height: 44px; }
+    .podium { gap: var(--s2); }
+    .contact .btn { width: 100%; }
+    .card { padding: var(--s4); }
+    .cards { grid-template-columns: 1fr; }
+  }
+  /* a phone held upright: the two photos under each other so each gets the full width, and the winner uncropped */
+  @media (max-width: 600px) and (orientation: portrait) {
+    .duel .arena { grid-template-columns: minmax(0, 1fr); margin-top: var(--s3); }
+    .duel-side { position: relative; }
+    .duel-card { height: min(25svh, 260px); } /* svh: what is left with the browser bars showing; the tab bar takes more than before */
+    .duel-side .btn.zoom { position: absolute; top: var(--s2); right: var(--s2); width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; color: #fff; background: rgb(0 0 0 / .55); border: 0; }
+    .duel-side .btn.zoom:hover { background: rgb(0 0 0 / .75); }
+    .duel-side .btn.zoom span { display: none; } /* the button keeps its name through aria-label */
+    .podium { grid-template-columns: 1fr 1fr; }
+    .place.p1 { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 4 / 3; }
+    .place.p1 img { object-fit: contain; }
+    .place.p2, .place.p3 { aspect-ratio: 1; }
+    .runners { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+}

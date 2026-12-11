@@ -9,6 +9,15 @@ test('save en load', async () => {
   await store.save({ id: 'a', embedding: [1, 2], relation: 'familie' });
   expect(await store.load()).toEqual([{ id: 'a', embedding: [1, 2], relation: 'familie' }]);
 });
+test('count telt de personen zonder ze in te lezen', async () => {
+  expect(await store.count()).toBe(0);
+  await store.save({ id: 'a', embedding: [1], relation: 'familie' });
+  await store.save({ id: 'b', embedding: [2], relation: 'vriend' });
+  await store.save({ id: 'a', embedding: [1], relation: 'nee' }); // the same person again is still one person
+  expect(await store.count()).toBe(2);
+  await store.remove('a');
+  expect(await store.count()).toBe(1);
+});
 test('setRelation overschrijft het eerdere antwoord', async () => {
   await store.save({ id: 'a', embedding: [1], relation: 'familie' });
   await store.setRelation('a', 'vriend');

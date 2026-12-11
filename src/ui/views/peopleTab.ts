@@ -9,6 +9,8 @@ import { ensurePlaces } from '../../places/lookup';
 import { homePicker } from './homeCard';
 import { clearCache } from '../../pipeline/cache';
 import { plural } from '../words';
+import { folderChanges } from '../correction';
+import { discardSaved } from '../session';
 import { itemsOfPerson } from '../../people/timeline';
 
 const LABELS: [Relation, string][] = [['familie', 'Familie'], ['vriend', 'Vriend'], ['ik', 'Ik'], ['nee', 'Geen familie']];
@@ -21,9 +23,11 @@ export async function peopleTab(): Promise<HTMLElement> {
   const kept = await navigator.storage?.persisted?.().catch(() => false);
   const afterChange = async (what = 'Je hebt iemand aangepast.') => {
     if (app.result && (app.step === 'controleren' || app.step === 'opslaan')) {
+      const base = app.entries;
       await rebuildEntries();
       app.step = 'controleren';
-      app.notice = { kind: 'info', text: `${what} De mapjes zijn opnieuw ingedeeld; eerdere naamwijzigingen zijn daarbij vervallen.` };
+      const n = folderChanges(base, app.entries);
+      app.notice = { kind: 'info', text: `${what} ${n ? `${plural(n, 'bestand staat', 'bestanden staan')} nu in een andere map.` : 'Er is geen enkel bestand van map veranderd.'} Je mapnamen en handmatige verplaatsingen zijn bewaard.` };
     }
     emit();
   };
@@ -71,7 +75,10 @@ export async function peopleTab(): Promise<HTMLElement> {
 
   const cacheMsg = h('p', { role: 'status', class: 'muted' });
   const wipe = button('Wis het fotogeheugen', async () => {
-    try { await clearCache(); cacheMsg.textContent = 'Gewist. Een volgende keer bekijkt Mapjesmaker je foto’s opnieuw.'; }
+    try {
+      await clearCache(); await discardSaved(); // the saved sorting holds face features and previews too
+      cacheMsg.textContent = app.result ? 'Gewist, ook de bewaarde sorteerstatus. De sortering die nu open staat wordt weer bewaard zodra je iets wijzigt.' : 'Gewist, ook een bewaarde sortering. Een volgende keer bekijkt Mapjesmaker je foto’s opnieuw.';
+    }
     catch { cacheMsg.textContent = 'Wissen lukte niet. Wis anders de sitegegevens in de instellingen van je browser.'; }
   }, 'btn');
   wipe.disabled = app.step === 'bezig'; // a running analysis would just write it again
@@ -106,8 +113,8 @@ export async function peopleTab(): Promise<HTMLElement> {
               button('Vergeet', async () => { await app.memory.removeCategory(c.name); emit(); }, 'btn sm quiet'))))
           : h('p', { class: 'muted' }, 'Nog niets geleerd.'),
         addForm)),
-    h('h2', { class: 'group' }, 'Geheugen beheren'),
-    h('div', { class: 'cards natural' },
+    h('details', { class: 'manage' }, h('summary', {}, h('h2', { class: 'group' }, 'Geheugen beheren')),
+      h('div', { class: 'cards natural' },
       card_('Fotogeheugen',
         h('p', { class: 'muted' }, 'Om een volgende keer sneller te zijn onthoudt Mapjesmaker per foto wat erop staat: het onderwerp en kenmerken van de gezichten, ook van mensen die geen familie zijn. Niet de foto’s zelf.'),
         h('div', { class: 'row' }, wipe),
@@ -116,5 +123,5 @@ export async function peopleTab(): Promise<HTMLElement> {
         h('p', { class: 'muted' }, 'Op een ander apparaat of in een andere browser begin je opnieuw. Sla het geheugen op als bestand en laad het daar in.'),
         h('p', { class: 'muted' }, kept ? 'Je browser bewaart dit zonder het automatisch op te ruimen.' : 'Een browser kan opgeslagen gegevens opruimen als de schijf vol raakt. Bewaar het geheugen daarom ook als bestand.'),
         h('div', { class: 'row' }, button('Geheugen bewaren als bestand', exportMem, 'btn'), button('Geheugen laden uit bestand', () => memFile.click(), 'btn')),
-        memMsg, memFile)));
+        memMsg, memFile))));
 }
