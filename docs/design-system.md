@@ -33,4 +33,4 @@ Radii xs 4 / s 8 / m 12 / l 20 / full. Controles 32 / 40 / 52 px; aanraakdoel op
 - De kopbalk is op telefoon niet doorzichtig/geblurd: een `backdrop-filter` zou de vaste tabbalk erin vastzetten.
 
 ## Toegankelijkheid
-Zichtbare focusring (blauw) overal, contrast ≥ 4,5:1 voor llopende tekst, `prefers-reduced-motion` schakelt animaties uit, tabs/tegels/lightbox blijven met toetsenbord bedienbaar.
+Zichtbare focusring (blauw) overal, contrast ≥ 4,5:1 voor lopende tekst, `prefers-reduced-motion` schakelt animaties uit, tabs/tegels/lightbox blijven met toetsenbord bedienbaar.
