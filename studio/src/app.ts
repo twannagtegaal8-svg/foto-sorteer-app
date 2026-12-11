@@ -82,10 +82,10 @@ export function createApp(cfg: Config, db: Db): Server {
   };
   router.get('/admin/ui/:name', asset(UI_DIR), { auth: false });
   router.get('/admin/design/:name', rc => {
-    // Reuses the public site's design tokens and font instead of copying them.
+    // The studio's own copy of the design tokens and the font (studio/ui/design). Nothing is read from the photo app.
     const allowed: Record<string, string> = {
       'tokens.css': join(rc.cfg.designDir, 'tokens.css'),
-      'font.woff2': resolve(rc.cfg.designDir, '..', '..', 'node_modules', '@fontsource-variable', 'instrument-sans', 'files', 'instrument-sans-latin-wght-normal.woff2'),
+      'font.woff2': join(rc.cfg.designDir, 'font.woff2'),
     };
     const file = allowed[rc.params.name];
     if (!rc.session || !file || !existsSync(file)) { send(rc.res, 404, 'Niet gevonden'); return; }

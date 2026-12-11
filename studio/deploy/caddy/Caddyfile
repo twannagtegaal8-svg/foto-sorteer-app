@@ -1,0 +1,30 @@
+# Beheerd door mapjesmaker-studio (studio/deploy/install.sh). Handmatige wijzigingen blijven bij een update staan
+# zolang je de eerste regel ("# Beheerd door") laat staan en install.sh met --keep-caddyfile draait.
+{
+	# E-mailadres voor Let's Encrypt (waarschuwing voor een verlopend certificaat). Mag leeg.
+	@ACME_EMAIL_LINE@
+}
+
+@DOMAIN@ {
+	# Alleen /admin bestaat. De hoofdpagina stuurt door, al het andere is 404.
+	redir / /admin 302
+	@buiten not path /admin /admin/*
+	respond @buiten 404
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# De studio luistert alleen op 127.0.0.1; alleen Caddy kan erbij.
+	reverse_proxy 127.0.0.1:8787 {
+		# Meteen doorgeven (live-updates via SSE, video-streaming), niet bufferen.
+		flush_interval -1
+		# Caddy negeert een door de bezoeker meegestuurde X-Forwarded-For en zet zelf het echte adres erin.
+		# De studio gebruikt dat (STUDIO_PROXY=caddy) voor de inlogbegrenzing.
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 60s
+		}
+	}
+}

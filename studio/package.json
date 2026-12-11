@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "description": "Persoonlijke AI-contentstudio van Mapjesmaker: verborgen beheeromgeving op /admin, eigen backend en worker.",
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=studio.env src/start.ts",
     "server": "node --env-file-if-exists=studio.env src/server.ts",
@@ -13,7 +15,11 @@
     "admin:reset": "node --env-file-if-exists=studio.env src/cli.ts admin:reset",
     "totp:setup": "node --env-file-if-exists=studio.env src/cli.ts totp:setup",
     "totp:off": "node --env-file-if-exists=studio.env src/cli.ts totp:off",
+    "db:init": "node --env-file-if-exists=studio.env src/cli.ts db:init",
+    "status": "node --env-file-if-exists=studio.env src/cli.ts status",
     "backup": "node --env-file-if-exists=studio.env src/cli.ts backup",
+    "restore": "node --env-file-if-exists=studio.env src/cli.ts restore",
+    "cleanup": "node --env-file-if-exists=studio.env src/cli.ts cleanup",
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --test tests/*.test.ts"
   },

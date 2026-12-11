@@ -5,6 +5,7 @@ import { claim, complete, fail, heartbeat, type Job } from './queue.ts';
 import { runJob } from './jobs.ts';
 import { schedulerTick } from './scheduler.ts';
 import { getProvider } from './providers/index.ts';
+import { configureMedia, killAllChildren } from './media.ts';
 import type { Env } from './agents.ts';
 
 /**
@@ -14,6 +15,7 @@ import type { Env } from './agents.ts';
 export async function main(): Promise<void> {
   const cfg = loadConfig();
   const db = openDataDb(cfg.dataDir);
+  configureMedia(cfg);
   const workerId = `${hostname()}-${process.pid}`;
   const running = new Map<number, Promise<void>>();
   let stopping = false;
@@ -37,6 +39,7 @@ export async function main(): Promise<void> {
   const stop = (): void => { if (!stopping) { stopping = true; console.log('[studio-worker] stopt zodra lopende taken klaar zijn'); } };
   process.on('SIGINT', stop); process.on('SIGTERM', stop); process.on('SIGBREAK', stop);
   process.on('message', m => { if (m === 'stop') stop(); }); // sent by `npm start` (works on Windows, where SIGTERM does not exist)
+  process.on('disconnect', stop); // the supervisor died: finish the running jobs and stop, instead of running on as an orphan
 
   while (!stopping) {
     try {
@@ -52,6 +55,7 @@ export async function main(): Promise<void> {
     await new Promise(r => setTimeout(r, 800));
   }
   await Promise.race([Promise.allSettled([...running.values()]), new Promise(r => setTimeout(r, 30_000).unref())]);
+  if (running.size) { killAllChildren(); console.log('[studio-worker] lopende ffmpeg-processen gestopt; de taken worden bij de volgende start opnieuw ingepland'); }
   db.close();
 }
 

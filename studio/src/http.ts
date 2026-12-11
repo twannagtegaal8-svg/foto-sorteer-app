@@ -88,15 +88,25 @@ export function hostAllowed(req: IncomingMessage, cfg: Config): boolean {
   return cfg.allowedHosts.includes(name);
 }
 
+const isLoopback = (addr: string | undefined): boolean => !!addr && (addr === '::1' || addr === '127.0.0.1' || addr.startsWith('127.') || addr === '::ffff:127.0.0.1');
+
+/**
+ * The address the login limit counts. Behind a proxy on this machine the headers name the real visitor; they are only believed
+ * when the connection comes from this machine too, so nobody can talk to the studio directly and claim to be someone else.
+ */
 export function clientIp(req: IncomingMessage, cfg: Config): string {
-  if (cfg.trustProxy) {
-    // The Cloudflare edge sets this header; cloudflared passes it on. Only believed when trustProxy is on.
+  const peer = req.socket.remoteAddress ?? 'unknown';
+  if (cfg.proxy === 'none' || !isLoopback(peer)) return peer;
+  if (cfg.proxy === 'cloudflare') {
+    // The Cloudflare edge sets this header and cloudflared passes it on.
     const cf = String(req.headers['cf-connecting-ip'] ?? '').trim();
     if (cf && isIP(cf)) return cf;
-    const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map(s => s.trim()).filter(Boolean);
-    if (xff.length) return xff[xff.length - 1];
   }
-  return req.socket.remoteAddress ?? 'unknown';
+  // Caddy ignores any X-Forwarded-For the visitor sent and sets its own; the last entry is the one the proxy itself saw.
+  const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  const last = xff[xff.length - 1];
+  if (last && isIP(last)) return last;
+  return peer;
 }
 
 function publicOrigin(cfg: Config): string { try { return new URL(cfg.publicUrl).origin; } catch { return ''; } }

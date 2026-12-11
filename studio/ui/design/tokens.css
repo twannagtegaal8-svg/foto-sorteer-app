@@ -1,0 +1,100 @@
+/*
+ * Design tokens: the only place where a colour, size or duration is chosen.
+ * Components and screens read these; they never invent their own values.
+ */
+@layer tokens {
+  :root {
+    color-scheme: dark;
+
+    /* surfaces: charcoal, each step a little lighter. Depth comes from these steps, not from shadows. */
+    --bg: #111316;
+    --surface: #171a1e;
+    --raised: #1e2227;
+    --overlay: #272c33;
+    --line: #2a2f37;
+    --line-strong: #3b424c;
+
+    /* text */
+    --text: #edf0f4;
+    --muted: #a3acb9;
+    --faint: #7a8493;
+
+    /* brand blue: navigation, links, focus, selection, progress */
+    --brand: #5b92ff;
+    --brand-solid: #2f68ec;
+    --brand-solid-hover: #447cff;
+    --brand-soft: rgb(91 146 255 / .14);
+    --brand-line: rgb(91 146 255 / .42);
+
+    /* accent yellow: the main action on a screen, and highlights. Folders are always this colour. */
+    --accent: #ffc233;
+    --accent-hover: #ffd15e;
+    --accent-deep: #e5a30c;
+    --accent-ink: #1b1608;
+    --accent-soft: rgb(255 194 51 / .13);
+    --accent-line: rgb(255 194 51 / .38);
+
+    /* state */
+    --ok: #62d49b;
+    --danger: #ff7d73;
+    --danger-solid: #d93a30;
+    --danger-solid-hover: #e8524a;
+    --danger-soft: rgb(255 125 115 / .12);
+    --danger-line: rgb(255 125 115 / .4);
+
+    /* type */
+    --font: 'Instrument Sans Variable', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --t-xs: .8125rem;
+    --t-s: .9rem;
+    --t-m: 1rem;
+    --t-l: 1.125rem;
+    --t-h3: 1.1rem;
+    --t-h2: 1.5rem;
+    --t-h1: clamp(1.85rem, 1.2rem + 2vw, 2.6rem);
+    --t-hero: clamp(2.7rem, 1.4rem + 5vw, 4.9rem);
+
+    /* space: a 4 px grid */
+    --s1: .25rem;
+    --s2: .5rem;
+    --s3: .75rem;
+    --s4: 1rem;
+    --s5: 1.5rem;
+    --s6: 2rem;
+    --s7: 3rem;
+    --s8: 4.5rem;
+    --gutter: clamp(1rem, .5rem + 2vw, 2rem);
+    --page-max: 1240px;
+    --column: 920px;
+
+    /* shape: small things are square-ish, big surfaces are rounder; not everything has the same radius */
+    --r-xs: 4px;
+    --r-s: 8px;
+    --r-m: 12px;
+    --r-l: 20px;
+    --r-full: 999px;
+
+    /* sizes of controls */
+    --ctl-sm: 32px;
+    --ctl: 40px;
+    --ctl-lg: 52px;
+    --touch: 48px;
+    --nav-h: 60px;
+    --tabbar-h: 64px;
+
+    /* depth */
+    --shadow-lift: 0 10px 24px -8px rgb(0 0 0 / .55);
+    --shadow-pop: 0 24px 64px -12px rgb(0 0 0 / .7);
+
+    /* motion */
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --fast: .15s;
+    --base: .3s;
+    --slow: .6s;
+
+    /* layers */
+    --z-sticky: 10;
+    --z-nav: 20;
+    --z-bar: 25;
+  }
+}

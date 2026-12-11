@@ -1,0 +1,52 @@
+[Unit]
+Description=Mapjesmaker Studio - worker (agents, video's maken, geplande publicaties)
+Documentation=file:@INSTALL_DIR@/deploy/INSTALLATIE-THEORY7.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@INSTALL_DIR@
+EnvironmentFile=@ETC_DIR@/studio.env
+ExecStart=@NODE@ --no-warnings src/worker.ts
+# Altijd weer opstarten: na een crash, een herstart van de VPS of een update pakt de worker zijn taken weer op
+# (taken die bezig waren worden opnieuw ingepland; gemiste publicaties worden niet alsnog gepost).
+Restart=always
+RestartSec=5
+# SIGTERM gaat alleen naar de worker zelf. Die rondt lopende taken af (maximaal 30 s) en stopt dan zijn ffmpeg-processen.
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=45
+
+# 4 GB VPS: de worker plus een lopende ffmpeg gebruikt in de praktijk ongeveer 0,6 GB. Deze grenzen beschermen de rest.
+MemoryHigh=1536M
+MemoryMax=2G
+CPUWeight=50
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
+# Bij geheugentekort wordt eerst de worker (met ffmpeg) opgeofferd, niet de webserver, Caddy of SSH.
+OOMScoreAdjust=300
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=@DATA_DIR@
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

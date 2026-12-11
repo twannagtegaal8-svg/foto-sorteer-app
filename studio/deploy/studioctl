@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# studioctl - dagelijks beheer van de Mapjesmaker Studio op de VPS. Draai als root: sudo studioctl <opdracht>
+# Wordt door install.sh naar /usr/local/bin gekopieerd. Het gebruikt de paden uit /etc/mapjesmaker-studio/paths.conf.
+set -uo pipefail
+
+PATHS_CONF="${STUDIO_PATHS_CONF:-/etc/mapjesmaker-studio/paths.conf}"
+[ -r "$PATHS_CONF" ] || { echo "FOUT: $PATHS_CONF niet gevonden. Is de studio geïnstalleerd (install.sh)?" >&2; exit 1; }
+# shellcheck disable=SC1090
+. "$PATHS_CONF"
+ENV_FILE="$ETC_DIR/studio.env"
+SERVICES=(mapjesmaker-studio-server mapjesmaker-studio-worker)
+
+need_root() { [ "$(id -u)" -eq 0 ] || { echo "Draai dit als root: sudo studioctl $*" >&2; exit 1; }; }
+
+# Draait een studio-opdracht als de dienstgebruiker, met dezelfde instellingen als de services.
+cli() { (cd "$INSTALL_DIR" && runuser -u "$STUDIO_USER" -- "$NODE_BIN" --no-warnings --env-file="$ENV_FILE" src/cli.ts "$@"); }
+
+help() {
+  cat <<'EOS'
+studioctl <opdracht>
+
+  status                Toestand: worker, wachtrij, schijf, geheugen, laatste back-up
+  doctor                Volledige controle (services, DNS, HTTPS, 2-staps, back-up, schijf, ffmpeg)
+  start | stop | restart  De studio (server + worker) starten/stoppen/herstarten
+  logs [server|worker|caddy]  Laatste logregels volgen (Ctrl+C om te stoppen)
+  admin-create          Eerste beheerdersaccount aanmaken
+  admin-reset           Wachtwoord van de beheerder wijzigen (beëindigt alle sessies)
+  totp-setup            2-staps inloggen aanzetten (authenticator-app)
+  totp-off              2-staps inloggen uitzetten (noodgreep als je de app kwijt bent)
+  backup                Nu een back-up maken (gebeurt ook elke nacht om 03:30)
+  restore [opties]      Een back-up terugzetten (--from MAP, --db BESTAND, --yes, --force)
+  export [bestand]      Back-up maken en als één .tar.gz klaarzetten om naar je pc te kopiëren (bevat secret.key: bewaar veilig)
+  cleanup               Werkbestanden van afgeronde producties opruimen
+  update                Nieuwste code ophalen (git pull) en installeren
+  edit-env              Instellingen tonen (bestand: studio.env); daarna: studioctl restart
+EOS
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  help|-h|--help) help ;;
+  status) cli status "$@" ;;
+  start) need_root start; systemctl start "${SERVICES[@]}" && echo "Gestart." ;;
+  stop) need_root stop; systemctl stop "${SERVICES[@]}" && echo "Gestopt (lopende taken zijn afgerond of worden bij de volgende start hervat)." ;;
+  restart) need_root restart; systemctl restart "${SERVICES[@]}" && echo "Herstart." ;;
+  logs)
+    case "${1:-}" in
+      server) exec journalctl -u mapjesmaker-studio-server -f -n 100 ;;
+      worker) exec journalctl -u mapjesmaker-studio-worker -f -n 100 ;;
+      caddy) exec journalctl -u caddy -f -n 100 ;;
+      "") exec journalctl -u mapjesmaker-studio-server -u mapjesmaker-studio-worker -f -n 100 ;;
+      *) echo "Gebruik: studioctl logs [server|worker|caddy]" >&2; exit 2 ;;
+    esac ;;
+  admin-create|admin-reset|totp-setup|totp-off|cleanup)
+    need_root "$cmd"; cli "${cmd/-/:}" "$@" ;;
+  backup) need_root backup; cli backup "$@" ;;
+  export)
+    need_root export
+    owner="${SUDO_USER:-root}"; home="$(getent passwd "$owner" | cut -d: -f6)"
+    archive="${1:-$home/studio-backup-$(date +%Y%m%d-%H%M%S).tar.gz}"
+    cli backup >/dev/null || { echo "Back-up mislukt; niets geëxporteerd." >&2; exit 1; }
+    tar -C "$(dirname "$BACKUP_DIR")" -czf "$archive" "$(basename "$BACKUP_DIR")" || { echo "Archief maken mislukt." >&2; exit 1; }
+    chown "$owner" "$archive"; chmod 600 "$archive"
+    echo "Klaar: $archive"
+    echo "Kopieer het naar je eigen pc, bijvoorbeeld (op je pc):  scp $owner@<ip-van-de-vps>:$(basename "$archive") ."
+    echo "LET OP: het archief bevat secret.key en de database. Bewaar het versleuteld of op een plek die alleen jij kunt openen." ;;
+  restore)
+    need_root restore
+    args=("$@"); staged=""
+    for i in "${!args[@]}"; do
+      if [ "${args[$i]}" = "--from" ] && [ -n "${args[$((i + 1))]:-}" ]; then
+        src="${args[$((i + 1))]}"
+        [ -d "$src" ] || { echo "Map niet gevonden: $src" >&2; exit 1; }
+        # De studio-gebruiker mag niet in jouw thuismap kijken; kopieer de back-up dan tijdelijk naar een plek waar dat wel kan.
+        if ! runuser -u "$STUDIO_USER" -- test -r "$src/." 2>/dev/null; then
+          staged="$DATA_DIR/restore-in"; rm -rf "$staged"; cp -a "$src" "$staged" && chown -R "$STUDIO_USER:$STUDIO_USER" "$staged" || { echo "Kopiëren van de back-up mislukt." >&2; exit 1; }
+          args[$((i + 1))]="$staged"
+        fi
+      fi
+    done
+    echo "De studio wordt gestopt voor het terugzetten."
+    systemctl stop "${SERVICES[@]}"
+    cli restore "${args[@]}"; rc=$?
+    [ -z "$staged" ] || rm -rf "$staged"
+    if [ $rc -eq 0 ]; then systemctl start "${SERVICES[@]}" && echo "Studio weer gestart."; else echo "Het herstel is niet gelukt (zie hierboven). De studio blijft uit; start hem met: studioctl start" >&2; fi
+    exit $rc ;;
+  edit-env) echo "Instellingen staan in: $ENV_FILE"; echo "Bewerk met bijvoorbeeld: sudo nano $ENV_FILE   en daarna: sudo studioctl restart" ;;
+  update)
+    need_root update
+    [ -d "$SOURCE_REPO/.git" ] || { echo "FOUT: $SOURCE_REPO is geen git-checkout; haal de nieuwe code zelf op en draai install.sh --update." >&2; exit 1; }
+    echo "Eerst een back-up..."; cli backup || { echo "Back-up mislukt; update afgebroken." >&2; exit 1; }
+    git -C "$SOURCE_REPO" pull --ff-only || { echo "git pull mislukt; update afgebroken (er is niets gewijzigd)." >&2; exit 1; }
+    bash "$SOURCE_REPO/studio/deploy/install.sh" --update --domain "$DOMAIN" --keep-caddyfile
+    exec "$0" doctor ;;
+  doctor)
+    fails=0; warns=0
+    pass() { printf '  [ok]    %s\n' "$*"; }
+    fail() { printf '  [FOUT]  %s\n' "$*"; fails=$((fails + 1)); }
+    note() { printf '  [let op] %s\n' "$*"; warns=$((warns + 1)); }
+    echo "Controle van de Mapjesmaker Studio ($DOMAIN)"
+    for u in "${SERVICES[@]}"; do systemctl is-active --quiet "$u" && pass "$u draait" || fail "$u draait niet (studioctl logs; studioctl start)"; done
+    systemctl is-active --quiet caddy && pass "Caddy draait" || fail "Caddy draait niet (studioctl logs caddy)"
+    systemctl is-enabled --quiet mapjesmaker-studio-server mapjesmaker-studio-worker 2>/dev/null && pass "start automatisch na een herstart van de VPS" || fail "services starten niet automatisch (systemctl enable ...)"
+    systemctl is-active --quiet mapjesmaker-studio-backup.timer && pass "dagelijkse back-up staat ingepland" || fail "back-uptimer staat uit"
+
+    code="$(curl -s -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" http://127.0.0.1:8787/admin || true)"
+    [ "$code" = "200" ] && pass "studio antwoordt lokaal (200)" || fail "studio antwoordt lokaal niet goed (HTTP $code)"
+    if ss -ltn 2>/dev/null | awk '$4 ~ /:8787$/ {print $4}' | grep -qv '^127\.0\.0\.1:'; then fail "poort 8787 luistert niet alleen lokaal: controleer STUDIO_HOST in $ENV_FILE"; else pass "poort 8787 alleen lokaal bereikbaar (alleen Caddy kan erbij)"; fi
+    grep -q '^STUDIO_PROXY=caddy' "$ENV_FILE" && pass "STUDIO_PROXY=caddy (inlogbegrenzing per bezoeker)" || fail "STUDIO_PROXY staat niet op caddy in $ENV_FILE"
+
+    mine="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src") {print $(i+1); exit}}')"
+    dns="$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')"
+    if [ -z "$dns" ]; then fail "$DOMAIN heeft nog geen DNS-record (voeg een A-record naar ${mine:-het IP van deze VPS} toe)"
+    elif [ -n "$mine" ] && [ "$dns" = "$mine" ]; then pass "DNS: $DOMAIN wijst naar deze VPS ($dns)"
+    else note "DNS: $DOMAIN wijst naar $dns; deze VPS heeft $mine (klopt als er een NAT/ander extern IP voor zit)"; fi
+
+    hcode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/admin" || true)"
+    [ "$hcode" = "200" ] && pass "https://$DOMAIN/admin bereikbaar (200)" || fail "https://$DOMAIN/admin niet bereikbaar (HTTP $hcode). DNS goed? Poort 80/443 open? studioctl logs caddy"
+    notafter="$(echo | openssl s_client -servername "$DOMAIN" -connect "$DOMAIN:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+    if [ -n "$notafter" ]; then
+      days=$(( ($(date -d "$notafter" +%s) - $(date +%s)) / 86400 ))
+      [ "$days" -ge 14 ] && pass "certificaat nog $days dagen geldig (Caddy vernieuwt automatisch)" || fail "certificaat verloopt over $days dagen"
+    fi
+    other="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$DOMAIN/" -L --max-redirs 0 || true)"
+    [ "$other" = "302" ] && pass "de hoofdpagina stuurt door naar /admin" || note "hoofdpagina geeft HTTP $other (verwacht 302)"
+
+    json="$(cli status --json 2>/dev/null || true)"
+    jget() { node -e 'const j=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(process.argv[1].split(".").reduce((a,k)=>a?.[k],j))' "$1" <<<"$json" 2>/dev/null; }
+    if [ -z "$json" ]; then fail "kon de studiestatus niet lezen (studioctl status)"; else
+      [ "$(jget admin)" = "true" ] && pass "beheerdersaccount bestaat" || fail "nog geen beheerdersaccount: studioctl admin-create"
+      [ "$(jget totp)" = "true" ] && pass "2-staps inloggen staat aan" || fail "2-staps inloggen staat UIT: studioctl totp-setup (verplicht voor een studio op internet)"
+      [ "$(jget worker.alive)" = "true" ] && pass "worker is actief" || fail "worker is niet actief"
+      age="$(jget backup.lastAgeHours)"
+      if [ "$age" = "null" ] || [ -z "$age" ]; then note "er is nog geen back-up (studioctl backup)"; elif awk "BEGIN{exit !($age < 36)}"; then pass "laatste back-up $age uur geleden"; else fail "laatste back-up is $age uur oud"; fi
+      free="$(jget disk.freeMb)"; [ "${free:-0}" -ge 5000 ] && pass "schijf: $free MB vrij" || fail "schijf bijna vol: $free MB vrij"
+      avail="$(jget memory.availableMb)"; [ "${avail:-0}" -ge 400 ] && pass "geheugen: $avail MB beschikbaar" || note "weinig geheugen beschikbaar: $avail MB"
+      [ "$(jget schemaVersion)" = "$(jget codeSchemaVersion)" ] && pass "database-schema is actueel" || fail "database-schema wijkt af van de code"
+    fi
+    ufw status 2>/dev/null | grep -q 'Status: active' && pass "firewall (ufw) staat aan" || note "firewall (ufw) staat niet aan"
+    [ -n "$(swapon --show --noheadings 2>/dev/null)" ] && pass "swap aanwezig" || note "geen swap (vangnet bij een geheugenpiek)"
+    "$NODE_BIN" -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=18)?0:1)' && pass "Node.js $("$NODE_BIN" -v)" || fail "Node.js is ouder dan 22.18"
+    command -v ffmpeg >/dev/null && pass "ffmpeg aanwezig" || fail "ffmpeg ontbreekt"
+    echo
+    if [ "$fails" -eq 0 ]; then echo "Alles in orde ($warns aandachtspunt(en))."; else echo "$fails probleem(en) gevonden. Los de [FOUT]-regels op en draai dit opnieuw."; fi
+    exit $(( fails > 0 ? 1 : 0 )) ;;
+  *) echo "Onbekende opdracht: $cmd" >&2; help >&2; exit 2 ;;
+esac

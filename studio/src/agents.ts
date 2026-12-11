@@ -4,7 +4,7 @@ import type { Config } from './config.ts';
 import { getSetting, parseJson, now, type Db } from './db.ts';
 import { synthTrack, styleFor } from './audio.ts';
 import { assemble, captionCues, makeThumb, renderScene, toSrt } from './render.ts';
-import { sha256File, probe } from './media.ts';
+import { assertDiskSpace, sha256File, probe } from './media.ts';
 import { checkText, checkVideo, summarize } from './qc.ts';
 import { collectSignals, rankTopics, recentTopics } from './trends.ts';
 import { loadInsights, computeInsights, saveInsights } from './insights.ts';
@@ -93,6 +93,7 @@ export const AGENT_FNS: Record<Stage, AgentFn> = {
 
   async video_producer({ env, ctx, production, log }) {
     const sb = ctx.storyboard!;
+    assertDiskSpace(env.cfg.dataDir, env.cfg.minFreeDiskMb); // a full disk would also break the database
     const dir = workDir(env.cfg, production);
     mkdirSync(dir, { recursive: true });
     const scenes: { id: string; file: string; seconds: number }[] = [];

@@ -1,0 +1,26 @@
+[Unit]
+Description=Mapjesmaker Studio - dagelijkse back-up en opruimen
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=@USER@
+Group=@USER@
+WorkingDirectory=@INSTALL_DIR@
+EnvironmentFile=@ETC_DIR@/studio.env
+ExecStart=@NODE@ --no-warnings src/cli.ts backup
+ExecStart=@NODE@ --no-warnings src/cli.ts cleanup
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=512M
+TimeoutStartSec=30min
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=@DATA_DIR@ @BACKUP_DIR@
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+UMask=0077

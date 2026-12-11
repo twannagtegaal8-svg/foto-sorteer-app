@@ -68,8 +68,9 @@ export function login(db: Db, ip: string, ua: string, username: string, password
   const row = db.prepare('SELECT username, password_hash FROM admin WHERE id = 1').get() as { username: string; password_hash: string } | undefined;
   const nameOk = !!row && row.username === username;
   const pwOk = verifyPassword(password, row && nameOk ? row.password_hash : DUMMY_HASH);
+  // The code is only looked at (and, when right, used up) after the name and password are right: a wrong password must never burn a valid code.
   let secondOk = true;
-  if (totpEnabled(db)) secondOk = !!totp && checkTotpLogin(db, totp.key, totp.code ?? '', at);
+  if (nameOk && pwOk && totpEnabled(db)) secondOk = !!totp && checkTotpLogin(db, totp.key, totp.code ?? '', at);
   const ok = nameOk && pwOk && secondOk;
   db.prepare('INSERT INTO login_attempts (ip, ts, ok) VALUES (?, ?, ?)').run(ip, at, ok ? 1 : 0);
   db.prepare('DELETE FROM login_attempts WHERE ts < ?').run(at - 24 * 60 * 60 * 1000);

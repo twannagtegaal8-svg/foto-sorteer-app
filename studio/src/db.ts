@@ -149,22 +149,28 @@ CREATE TABLE admin_totp (
 `;
 
 const MIGRATIONS: string[] = [SCHEMA, TOTP_SCHEMA];
+/** The schema version this code understands. A backup from a newer version is refused on restore. */
+export const SCHEMA_VERSION = MIGRATIONS.length;
 
 export const now = (): number => Date.now();
 
 export function openDb(file: string): Db {
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 8000; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;');
+  // busy_timeout first: switching a new file to WAL needs a lock, and with the timeout still unset a second process failed straight away.
+  db.exec('PRAGMA busy_timeout = 8000;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;');
   db.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-  let version = Number((db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value ?? 0);
-  while (version < MIGRATIONS.length) {
-    db.exec('BEGIN');
+  // The server and the worker both open the database at start-up. BEGIN IMMEDIATE makes the second one wait, and the
+  // version is read again inside the lock, so a migration is applied exactly once.
+  for (;;) {
+    db.exec('BEGIN IMMEDIATE');
     try {
+      const version = Number((db.prepare("SELECT value FROM meta WHERE key = 'schema_version'").get() as { value: string } | undefined)?.value ?? 0);
+      if (version >= MIGRATIONS.length) { db.exec('COMMIT'); break; }
       db.exec(MIGRATIONS[version]);
       db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)").run(String(version + 1));
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
-    version++;
   }
   const seed = db.prepare('INSERT OR IGNORE INTO agents (key, name, role, position) VALUES (?, ?, ?, ?)');
   AGENTS.forEach((a, i) => seed.run(a.key, a.name, a.role, i + 1));

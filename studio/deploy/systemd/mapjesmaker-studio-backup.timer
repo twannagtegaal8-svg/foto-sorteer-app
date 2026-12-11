@@ -1,0 +1,11 @@
+[Unit]
+Description=Mapjesmaker Studio - dagelijkse back-up
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+# Als de VPS om 03:30 uit stond, volgt de back-up kort na het opstarten.
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

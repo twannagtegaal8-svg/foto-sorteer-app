@@ -8,7 +8,7 @@ import { totpCode, verifyTotp, newTotpSecret, base32Decode, base32Encode, enable
 
 const req = (headers: Record<string, string>, remote = '127.0.0.1'): IncomingMessage => ({ headers, socket: { remoteAddress: remote } }) as unknown as IncomingMessage;
 const base = { dataDir: tempDb().dir, port: 0 };
-const tunnelCfg = () => loadConfig({}, { ...base, publicUrl: 'https://studio.mapjesmaker.nl/admin', trustProxy: true });
+const tunnelCfg = () => loadConfig({}, { ...base, publicUrl: 'https://studio.mapjesmaker.nl/admin', proxy: 'cloudflare' });
 
 test('met een https-publicUrl is de sessiecookie altijd Secure, ook als de server alleen lokaal luistert', () => {
   const cfg = loadConfig({}, { ...base, publicUrl: 'https://studio.mapjesmaker.nl/admin' });
@@ -39,7 +39,7 @@ test('clientIp: CF-Connecting-IP alleen vertrouwen achter de tunnel', () => {
   const cfg = tunnelCfg();
   assert.equal(clientIp(req({ 'cf-connecting-ip': '203.0.113.9', 'x-forwarded-for': '1.1.1.1, 198.51.100.4' }), cfg), '203.0.113.9');
   assert.equal(clientIp(req({ 'cf-connecting-ip': 'geen-ip', 'x-forwarded-for': '1.1.1.1, 198.51.100.4' }), cfg), '198.51.100.4');
-  const noProxy = loadConfig({}, { ...base, trustProxy: false });
+  const noProxy = loadConfig({}, { ...base, proxy: 'none' });
   assert.equal(clientIp(req({ 'cf-connecting-ip': '203.0.113.9' }, '10.0.0.5'), noProxy), '10.0.0.5');
 });
 

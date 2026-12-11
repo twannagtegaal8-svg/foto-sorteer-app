@@ -1,6 +1,6 @@
 import { writeFileSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
-import { ffmpeg, findFont } from './media.ts';
+import { ffmpeg, findFont, mediaLimits } from './media.ts';
 import type { Scene } from './types.ts';
 
 export const W = 1080, H = 1920, FPS = 30;
@@ -65,7 +65,7 @@ export async function renderScene(bin: string, scene: Scene, out: string, workDi
   await ffmpeg(bin, [
     '-f', 'lavfi', '-i', `gradients=s=${W}x${H}:r=${FPS}:d=${d}:c0=${hex(p.bg1)}:c1=${hex(p.bg2)}:x0=0:y0=0:x1=${W}:y1=${H}:speed=0.012:type=linear`,
     '-filter_complex', graph, '-map', '[vout]', '-t', String(d), '-r', String(FPS),
-    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-an', '-threads', '2', tmp,
+    '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-an', '-threads', String(mediaLimits.threads), tmp,
   ]);
   renameSync(tmp, out);
 }
@@ -112,7 +112,7 @@ export async function assemble(bin: string, opts: { sceneFiles: string[]; audio:
     '-vf', filters.join(','), '-af', `loudnorm=I=-16:TP=-1.5:LRA=11,apad,afade=t=out:st=${Math.max(0, opts.seconds - 1.2).toFixed(2)}:d=1.2`,
     '-map', '0:v', '-map', '1:a', '-t', opts.seconds.toFixed(2),
     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-pix_fmt', 'yuv420p', '-r', String(FPS),
-    '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-movflags', '+faststart', '-threads', '2', tmp,
+    '-c:a', 'aac', '-b:a', '160k', '-ar', '44100', '-movflags', '+faststart', '-threads', String(mediaLimits.threads), tmp,
   ], 600_000);
   renameSync(tmp, opts.out);
 }

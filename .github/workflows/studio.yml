@@ -33,5 +33,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: TypeScript-controle
         run: npm run typecheck
+      - name: Installatiescripts controleren (shellcheck)
+        run: shellcheck -x -S warning deploy/install.sh deploy/studioctl
       - name: Tests
         run: npm test

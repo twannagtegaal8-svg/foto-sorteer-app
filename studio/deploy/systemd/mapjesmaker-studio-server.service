@@ -1,0 +1,44 @@
+[Unit]
+Description=Mapjesmaker Studio - webserver (alleen bereikbaar via Caddy)
+Documentation=file:@INSTALL_DIR@/deploy/INSTALLATIE-THEORY7.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@INSTALL_DIR@
+EnvironmentFile=@ETC_DIR@/studio.env
+ExecStart=@NODE@ --no-warnings src/server.ts
+Restart=always
+RestartSec=3
+# Na SIGTERM stopt de server direct; 15 s is ruim.
+TimeoutStopSec=15
+
+# Het geheugen van de webserver is klein; deze grens vangt een lek op zonder de rest van de VPS mee te nemen.
+MemoryMax=512M
+# Bij geheugentekort zijn de worker en ffmpeg als eerste aan de beurt, nooit de webserver, Caddy of SSH.
+OOMScoreAdjust=-100
+
+# Afscherming: de service mag alleen in de datamap schrijven en niets aan het systeem wijzigen.
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=@DATA_DIR@
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target
