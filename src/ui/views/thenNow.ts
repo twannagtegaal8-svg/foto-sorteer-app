@@ -16,8 +16,8 @@ onDiscard(() => frames.clear());
 const blank = (text: string) => {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#e9ebee'; g.fillRect(0, 0, W, H);
-  g.fillStyle = '#55627a'; g.font = '32px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(text, W / 2, H / 2);
+  g.fillStyle = '#1e2227'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#a3acb9'; g.font = '32px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(text, W / 2, H / 2);
   return c;
 };
 
@@ -53,9 +53,9 @@ async function compose(pair: [MediaItem, MediaItem], name: string | undefined, p
   const c = document.createElement('canvas'); c.width = 1600; c.height = 1220;
   const g = c.getContext('2d')!;
   const display = getComputedStyle(document.querySelector('h1') ?? document.body).fontFamily;
-  g.fillStyle = '#0f1e3a'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#111316'; g.fillRect(0, 0, c.width, c.height);
   g.textAlign = 'center';
-  g.fillStyle = '#fff'; g.font = `700 68px ${display}`;
+  g.fillStyle = '#edf0f4'; g.font = `700 68px ${display}`;
   g.fillText(name ? `${name}, toen en nu` : 'Toen en nu', c.width / 2, 105);
   const sides: [MediaItem, string, number][] = [[then, 'Toen', 60], [now, 'Nu', 820]];
   for (const [item, label, x] of sides) {

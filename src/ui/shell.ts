@@ -22,6 +22,9 @@ type Route = 'sorteren' | 'eerder' | 'mensen' | 'info' | 'contact' | 'duel';
 const ROUTES: Route[] = ['eerder', 'mensen', 'info', 'contact', 'duel'];
 /** The main menu: route, label and what the number behind it counts (one, more). */
 const TABS: [Route, string, [string, string]?][] = [['sorteren', 'Sorteren'], ['eerder', 'Eerder', ['sortering', 'sorteringen']], ['mensen', 'Mensen', ['persoon', 'personen']], ['info', 'Uitleg']];
+/** The picture in front of each menu item: only shown in the bar under the thumb on a phone. */
+const TAB_ICON: Partial<Record<Route, string>> = { sorteren: 'layers', eerder: 'history', mensen: 'users', info: 'help' };
+const brandMark = () => h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, icon('folderFill', 'i', 18));
 /** The page for an address; Contact only exists once the form works, so its address leads to the start page until then. The page of one person lives at #mensen/<id>. */
 export const routeFor = (hash: string, contactOn: boolean): Route =>
   ROUTES.find((r) => (hash === `#${r}` || (r === 'mensen' && hash.startsWith('#mensen/'))) && (r !== 'contact' || contactOn)) ?? 'sorteren';
@@ -77,10 +80,10 @@ export function startApp(root: HTMLElement) {
   const sizes = new ResizeObserver(underline);
   [tabsNav, ...tabs].forEach((el) => sizes.observe(el));
   const top = h('header', { class: 'top' }, h('div', { class: 'top-in' },
-    h('a', { class: 'brand', href: '#sorteren' }, icon('folderFill', 'i', 22), 'Mapjesmaker'), tabsNav));
+    h('a', { class: 'brand', href: '#sorteren' }, brandMark(), 'Mapjesmaker'), tabsNav));
   const foot = h('footer', { class: 'foot' }, h('div', { class: 'foot-in' },
     h('div', {},
-      h('p', { class: 'brand' }, icon('folderFill', 'i', 22), 'Mapjesmaker'),
+      h('p', { class: 'brand' }, brandMark(), 'Mapjesmaker'),
       h('p', {}, 'Je foto’s en video’s verlaten dit apparaat niet. Mapjesmaker werkt volledig in je browser.')),
     h('nav', { 'aria-label': 'Onderaan' },
       ...[...TABS.map(([id, label]) => [id, label]), ...(contactEnabled() ? [['contact', 'Contact']] : [])].map(([id, label]) => h('a', { href: `#${id}` }, label)))));
@@ -116,7 +119,7 @@ export function startApp(root: HTMLElement) {
     TABS.forEach(([id, label, what], i) => {
       if (activeTab(r, duelBack()) === id) tabs[i].setAttribute('aria-current', 'page'); else tabs[i].removeAttribute('aria-current');
       const n = counts[id];
-      tabs[i].replaceChildren(label, ...(n && what ? [h('span', { class: 'count', 'aria-label': plural(n, ...what) }, String(n))] : []));
+      tabs[i].replaceChildren(icon(TAB_ICON[id] ?? 'folder'), h('span', { class: 'tab-label' }, label), ...(n && what ? [h('span', { class: 'count', 'aria-label': plural(n, ...what) }, String(n))] : []));
     });
     underline();
     const nodes = await build(r);

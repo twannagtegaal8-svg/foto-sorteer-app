@@ -1,0 +1,85 @@
+/* Motion: entrances when a screen opens, answers to the pointer, never on every re-render. */
+@layer motion {
+  @keyframes enter { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes line-up { from { transform: translateY(115%); } }
+  @keyframes pill { from { opacity: 0; scale: .6; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes tile-in { from { opacity: 0; transform: scale(.9); } }
+  @keyframes card-in { from { opacity: 0; transform: translateY(12px) scale(.985); } }
+  @keyframes lb-in { from { opacity: 0; transform: scale(.98); } }
+  @keyframes sheet-in { from { transform: translateY(100%); } }
+  @keyframes drip { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)) scale(1); } 15% { opacity: 1; } 72% { opacity: 1; transform: translateY(74px) rotate(0deg) scale(.6); } 100% { opacity: 0; transform: translateY(84px) rotate(0deg) scale(.5); } }
+  @keyframes bump { 35% { transform: scale(1.05); background: var(--accent-soft); } }
+  @keyframes stripes { to { transform: translateX(28px); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes folder-in { from { opacity: 0; scale: .9; } }
+  @keyframes settle { 40% { transform: translateY(1.2cqw); } }
+  @keyframes arc { 50% { translate: 0 -9cqw; } }
+  @keyframes to-folder {
+    0% { z-index: 20; transform: translate(calc(var(--sx) * 1cqw), calc(var(--sy) * 1cqw)) rotate(var(--sr)) scale(1.35); }
+    68% { z-index: 20; }
+    69% { z-index: 2; }
+  }
+
+  /* screens */
+  .panel.enter > * { animation: enter var(--slow) var(--ease) backwards; }
+  .panel.enter > :nth-child(2) { animation-delay: 70ms; }
+  .panel.enter > :nth-child(n + 3) { animation-delay: 140ms; }
+  .panel.enter > :has(.hero) { animation: none; }
+  .panel.enter .steps li.now { animation: pill var(--slow) var(--ease) .2s backwards; }
+  .panel.enter .shelf li { animation: enter .7s var(--ease) calc(.15s + var(--k, 0) * 60ms) backwards; }
+  .panel.enter .tl > li { animation: enter var(--slow) var(--ease) calc(var(--k, 0) * 60ms) backwards; }
+  .panel.enter .pcard { animation: card-in .55s var(--ease) backwards; }
+  .panel.enter .banner, .panel.enter .suggest { animation: card-in .5s var(--ease) backwards; }
+  .panel.enter .place { animation: enter .7s var(--ease) backwards; }
+  .panel.enter .place.p1 { animation-delay: .25s; }
+  .panel.enter .place.p2 { animation-delay: .1s; }
+  .panel.enter .place.p3 { animation-delay: .4s; }
+  h1.saved { animation: enter .7s var(--ease); }
+  .who { animation: card-in .55s var(--ease) backwards; }
+  .who .face { animation: card-in .65s var(--ease) .12s backwards; }
+  .lightbox[open] { animation: lb-in .18s ease-out; }
+  .lb-stage img, .lb-stage video { animation: lb-in .25s ease-out; }
+  .confirm[open] { animation: card-in .25s var(--ease); }
+
+  /* start page: the headline slides up line by line, then the text and the upload folder follow */
+  .panel.enter .hero h1 .line > span { animation: line-up .9s var(--ease) .1s backwards; }
+  .panel.enter .hero h1 .line + .line > span { animation-delay: .2s; }
+  .panel.enter .hero .lead { animation: rise .8s var(--ease) .34s backwards; }
+  .panel.enter .hero .upload { animation: rise .8s var(--ease) .44s backwards; }
+  .panel.enter .hero .safe { animation: fade-in .8s ease-out .8s backwards; }
+  .scene.play .f-back { animation: folder-in .8s var(--ease) calc(var(--f) * 90ms) backwards; }
+  .scene.play .f-front { animation: folder-in .8s var(--ease) calc(var(--f) * 90ms) backwards, settle .55s ease-in-out calc(2.75s + var(--f) * 110ms); }
+  .scene.play .print { animation: to-folder 1.05s cubic-bezier(.65, 0, .25, 1) backwards, arc 1.05s ease-in-out backwards; animation-delay: calc(.9s + var(--n) * 110ms); }
+  .scene.play .f-front span { animation: fade-in .5s ease-out 3.2s backwards; }
+  .beforeafter .ftree li { transition: opacity var(--slow) var(--ease) calc(var(--i, 0) * 90ms), translate var(--slow) var(--ease) calc(var(--i, 0) * 90ms); }
+  .beforeafter.wait .ftree li { opacity: 0; translate: -14px 0; }
+
+  /* the grid of photos */
+  .grid.swap .tile, .panel.enter .grid .tile { animation: tile-in .5s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 22ms); }
+  .tile { transition: transform .18s, box-shadow .18s; }
+  .tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); z-index: 1; }
+  .tile.dragging:hover { transform: none; }
+  .tile img { transition: transform var(--base); }
+  .tile:hover img { transform: scale(1.04); }
+  .tile.on { transition: outline-color var(--fast); }
+  .side-item.bump { animation: bump .55s ease-out; }
+
+  /* things that answer the pointer */
+  .upload { transition: translate var(--slow) var(--ease), border-color var(--base); }
+  .upload h2 svg { transition: translate var(--slow) var(--ease); }
+  .upload:hover, .hero.over .upload { translate: 0 -4px; border-color: var(--brand-line); }
+  .upload:hover h2 svg, .hero.over .upload h2 svg { translate: 0 -4px; }
+  .mf img { transition: translate var(--slow) var(--ease), rotate var(--slow) var(--ease); }
+  .side-item:hover .mf img, .side-item[aria-current] .mf img, .side-item.drop-on .mf img { translate: 0 -7cqw; }
+  .shelf li:hover .mf img { translate: 0 -5cqw; }
+  .shelf li:hover .mf.n3 img:nth-of-type(1) { rotate: -16deg; translate: -3cqw -3cqw; }
+  .shelf li:hover .mf.n3 img:nth-of-type(3) { rotate: 16deg; translate: 3cqw -3cqw; }
+  .shelves.done .shelf li .mf img { translate: 0 8cqw; transition-delay: calc(var(--k) * 90ms); }
+  .bar > i::after { content: ''; position: absolute; inset: 0 -28px 0 0; background: repeating-linear-gradient(115deg, rgb(255 255 255 / .22) 0 8px, transparent 8px 14px); background-size: 28px 100%; animation: stripes .8s linear infinite; will-change: transform; }
+
+  @media (max-width: 700px) {
+    .confirm[open] { animation: sheet-in .3s var(--ease); }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}

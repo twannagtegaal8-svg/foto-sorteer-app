@@ -1,4 +1,4 @@
-const COLORS = ['#ffc233', '#eba90e', '#2b5cff', '#0f1e3a']; // the site's own colours
+const COLORS = ['#ffc233', '#e5a30c', '#5b92ff', '#2f68ec']; // the site's own colours
 
 /** A short burst of paper from the given element. Does nothing when the person prefers less motion. */
 export function confetti(from: Element) {

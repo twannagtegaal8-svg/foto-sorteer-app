@@ -1,5 +1,13 @@
-import '@fontsource-variable/bricolage-grotesque';
-import './style.css';
+import '@fontsource-variable/instrument-sans';
+import './styles/order.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/components.css';
+import './styles/layout.css';
+import './styles/views-start.css';
+import './styles/views-app.css';
+import './styles/views-more.css';
+import './styles/motion.css';
 import { startApp } from './ui/shell';
 startApp(document.getElementById('app')!);
 

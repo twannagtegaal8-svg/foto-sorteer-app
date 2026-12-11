@@ -171,6 +171,10 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     button('Erbij sorteren', () => continueSorting(latest), 'btn sm primary'),
     h('a', { class: 'btn sm', href: '#eerder' }, 'Bekijk eerdere')) : null;
   const page = h('div', {}, hero, resume,
+    h('ol', { class: 'flow', 'aria-label': 'Zo werkt het' },
+      h('li', {}, h('h3', {}, 'Kies je foto’s'), h('p', {}, 'Een map of een hele stapel. Niets wordt geüpload.')),
+      h('li', {}, h('h3', {}, 'Mapjesmaker sorteert'), h('p', {}, 'Op datum, plek, persoon en onderwerp. Jij zegt eenmalig wie wie is.')),
+      h('li', {}, h('h3', {}, 'Jij bekijkt en bewaart'), h('p', {}, 'Verplaats wat niet klopt en bewaar de mappen op je computer.'))),
     beforeAfter(),
     h('ul', { class: 'facts' },
       h('li', {}, h('b', {}, 'Je originelen blijven staan.'), ' Mapjesmaker maakt kopieën en verandert niets.'),
