@@ -35,7 +35,8 @@ export async function main(): Promise<void> {
 
   let lastTick = 0;
   const stop = (): void => { if (!stopping) { stopping = true; console.log('[studio-worker] stopt zodra lopende taken klaar zijn'); } };
-  process.on('SIGINT', stop); process.on('SIGTERM', stop);
+  process.on('SIGINT', stop); process.on('SIGTERM', stop); process.on('SIGBREAK', stop);
+  process.on('message', m => { if (m === 'stop') stop(); }); // sent by `npm start` (works on Windows, where SIGTERM does not exist)
 
   while (!stopping) {
     try {
@@ -50,8 +51,8 @@ export async function main(): Promise<void> {
     } catch (e) { console.error('[studio-worker] lusfout:', e); }
     await new Promise(r => setTimeout(r, 800));
   }
-  await Promise.race([Promise.allSettled([...running.values()]), new Promise(r => setTimeout(r, 30_000))]);
+  await Promise.race([Promise.allSettled([...running.values()]), new Promise(r => setTimeout(r, 30_000).unref())]);
   db.close();
 }
 
-if (import.meta.main) await main();
+if (import.meta.main) { await main(); process.exit(0); }

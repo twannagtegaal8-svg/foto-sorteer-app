@@ -5,7 +5,7 @@ import type { Config } from './config.ts';
 import type { Db } from './db.ts';
 import { getSession, login, loginAllowed, logout, safeEqual } from './auth.ts';
 import {
-  COOKIE, HttpError, Router, clientIp, originAllowed, parseCookies, readJson, send, sendFile, sendJson, sessionCookie,
+  COOKIE, HttpError, Router, clientIp, hostAllowed, originAllowed, parseCookies, readJson, send, sendFile, sendJson, sessionCookie,
   type RouteCtx,
 } from './http.ts';
 import { registerRoutes } from './routes.ts';
@@ -27,12 +27,13 @@ button:disabled{opacity:.6}p{margin:0;min-height:1.4em;color:#ff7d73;font-size:.
 <form id="f" autocomplete="on"><h1>Inloggen</h1>
 <input name="username" autocomplete="username" placeholder="Gebruikersnaam" required>
 <input name="password" type="password" autocomplete="current-password" placeholder="Wachtwoord" required>
+<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="Code uit je app (als 2-staps aan staat)">
 <button>Inloggen</button><p id="m" role="alert"></p></form>
 <script src="/admin/login.js"></script></body></html>`;
 
 const LOGIN_JS = `const f=document.getElementById('f'),m=document.getElementById('m');
 f.addEventListener('submit',async e=>{e.preventDefault();m.textContent='';const b=f.querySelector('button');b.disabled=true;
-try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:f.username.value,password:f.password.value})});
+try{const r=await fetch('/admin/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:f.username.value,password:f.password.value,code:f.code.value})});
 if(r.ok){location.reload();return}const j=await r.json().catch(()=>({}));m.textContent=j.error||'Inloggen mislukt';}
 catch{m.textContent='Geen verbinding'}b.disabled=false});`;
 
@@ -47,7 +48,7 @@ export function createApp(cfg: Config, db: Db): Server {
     const gate = loginAllowed(rc.db, rc.ip);
     if (!gate.allowed) { sendJson(rc.res, 429, { error: 'Te veel pogingen. Probeer het later opnieuw.' }, { 'Retry-After': String(gate.retryAfterSec) }); return; }
     const body = await rc.body();
-    const s = login(rc.db, rc.ip, String(rc.req.headers['user-agent'] ?? ''), String(body.username ?? '').slice(0, 100), String(body.password ?? '').slice(0, 200));
+    const s = login(rc.db, rc.ip, String(rc.req.headers['user-agent'] ?? ''), String(body.username ?? '').slice(0, 100), String(body.password ?? '').slice(0, 200), undefined, { key: rc.cfg.secret, code: String(body.code ?? '').slice(0, 10) });
     if (!s) { sendJson(rc.res, 401, { error: 'Inloggen mislukt' }); return; }
     sendJson(rc.res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(rc.cfg, s.token, Math.floor((s.expiresAt - Date.now()) / 1000)) });
   }, { auth: false });
@@ -96,6 +97,8 @@ export function createApp(cfg: Config, db: Db): Server {
   return createServer((req, res) => {
     void (async () => {
       try {
+        // Refuse anything not addressed to this studio (DNS rebinding, a stray proxy) before any routing happens.
+        if (!hostAllowed(req, cfg)) { send(res, 404, 'Niet gevonden'); return; }
         const url = new URL(req.url ?? '/', 'http://x');
         if (!url.pathname.startsWith(PREFIX)) { send(res, 404, 'Niet gevonden'); return; }
         const m = router.match(req.method ?? 'GET', url.pathname);

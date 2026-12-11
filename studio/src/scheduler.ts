@@ -8,6 +8,11 @@ export interface AutopilotSettings { enabled: boolean; perDay: number; maxPendin
 export const DEFAULT_AUTOPILOT: AutopilotSettings = { enabled: false, perDay: 3, maxPending: 10, intervalMin: 20 };
 export const autopilotSettings = (db: Db): AutopilotSettings => ({ ...DEFAULT_AUTOPILOT, ...getSetting<Partial<AutopilotSettings>>(db, 'autopilot', {}) });
 
+/** A post that was due longer ago than this (the PC was off or asleep) is not published late. It becomes "missed" and the owner schedules it again. */
+export const MISSED_AFTER_MS = 2 * 60 * 60 * 1000;
+/** A post stuck in "publishing" for longer than this with no running job is marked failed instead of being retried, so it can never be posted twice. */
+export const STUCK_PUBLISHING_MS = 60 * 60 * 1000;
+
 const dayStart = (at: number): number => { const d = new Date(at); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 /** Called by the worker every few seconds: autopilot, due publications, periodic analytics. */
@@ -24,6 +29,12 @@ export function schedulerTick(env: Env, at = now()): { started?: number; queuedP
       started = startProduction(db, { source: 'autopilot' });
     }
   }
+  const missed = db.prepare("UPDATE publications SET status = 'missed', error = 'Gemist: de studio draaide niet op het geplande moment. Plan de video opnieuw in.' WHERE status = 'scheduled' AND scheduled_at < ?").run(at - MISSED_AFTER_MS);
+  if (missed.changes) logEvent(db, `${missed.changes} geplande publicatie(s) gemist doordat de studio niet draaide; ze zijn niet alsnog gepost. Plan ze opnieuw in.`, { agent: 'publishing_manager', level: 'warn' });
+  const stuck = db.prepare(`UPDATE publications SET status = 'failed', error = 'Onderbroken tijdens het posten. Controleer in TikTok of de video er staat voordat je opnieuw inplant.'
+    WHERE status = 'publishing' AND scheduled_at < ? AND NOT EXISTS (
+      SELECT 1 FROM jobs j WHERE j.type = 'publish' AND j.status IN ('queued','running') AND json_extract(j.payload, '$.publicationId') = publications.id)`).run(at - STUCK_PUBLISHING_MS);
+  if (stuck.changes) logEvent(db, `${stuck.changes} publicatie(s) bleven hangen tijdens het posten en zijn als mislukt gemarkeerd; controleer TikTok voordat je opnieuw inplant.`, { agent: 'publishing_manager', level: 'warn' });
   let queued = 0;
   const due = db.prepare("SELECT id FROM publications WHERE status = 'scheduled' AND scheduled_at <= ?").all(at) as { id: number }[];
   if (due.length) {

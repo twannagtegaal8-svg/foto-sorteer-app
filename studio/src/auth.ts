@@ -1,5 +1,6 @@
-import { scryptSync, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
+import { scryptSync, randomBytes, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { now, type Db } from './db.ts';
+import { seal, unseal } from './secrets.ts';
 
 export const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 export const SESSION_MAX_MS = 7 * 24 * 60 * 60 * 1000;
@@ -59,12 +60,17 @@ export function loginAllowed(db: Db, ip: string, at = now()): { allowed: boolean
 
 export interface NewSession { token: string; csrf: string; expiresAt: number }
 
-export function login(db: Db, ip: string, ua: string, username: string, password: string, at = now()): NewSession | null {
+/** The key and the submitted code for the optional second factor. Without this context a TOTP-protected admin can never log in. */
+export interface TotpContext { key: Buffer; code?: string }
+
+export function login(db: Db, ip: string, ua: string, username: string, password: string, at = now(), totp?: TotpContext): NewSession | null {
   if (!loginAllowed(db, ip, at).allowed) return null;
   const row = db.prepare('SELECT username, password_hash FROM admin WHERE id = 1').get() as { username: string; password_hash: string } | undefined;
   const nameOk = !!row && row.username === username;
   const pwOk = verifyPassword(password, row && nameOk ? row.password_hash : DUMMY_HASH);
-  const ok = nameOk && pwOk;
+  let secondOk = true;
+  if (totpEnabled(db)) secondOk = !!totp && checkTotpLogin(db, totp.key, totp.code ?? '', at);
+  const ok = nameOk && pwOk && secondOk;
   db.prepare('INSERT INTO login_attempts (ip, ts, ok) VALUES (?, ?, ?)').run(ip, at, ok ? 1 : 0);
   db.prepare('DELETE FROM login_attempts WHERE ts < ?').run(at - 24 * 60 * 60 * 1000);
   if (!ok) return null;
@@ -96,3 +102,81 @@ export function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 }
+
+
+// ---- optional second factor (TOTP, RFC 6238: HMAC-SHA1, 6 digits, 30 s steps) ---------------------------------------
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+export const TOTP_STEP_MS = 30_000;
+
+export function base32Encode(buf: Buffer): string {
+  let bits = 0, value = 0, out = '';
+  for (const byte of buf) { value = (value << 8) | byte; bits += 8; while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+  return out;
+}
+export function base32Decode(text: string): Buffer {
+  let bits = 0, value = 0;
+  const out: number[] = [];
+  for (const ch of text.toUpperCase().replace(/[\s=-]/g, '')) {
+    const i = B32.indexOf(ch);
+    if (i < 0) throw new Error('Ongeldige base32-tekst');
+    value = (value << 5) | i; bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+
+export const newTotpSecret = (): Buffer => randomBytes(20);
+
+const stepOf = (atMs: number): number => Math.floor(atMs / TOTP_STEP_MS);
+
+function hotp(secret: Buffer, counter: number): string {
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(counter));
+  const h = createHmac('sha1', secret).update(msg).digest();
+  const off = h[h.length - 1] & 15;
+  const n = ((h[off] & 127) << 24) | (h[off + 1] << 16) | (h[off + 2] << 8) | h[off + 3];
+  return String(n % 1_000_000).padStart(6, '0');
+}
+
+export const totpCode = (secret: Buffer, atMs: number): string => hotp(secret, stepOf(atMs));
+
+/** Accepts the current step and one step either side (clock drift). A step that was already used is never accepted again. */
+export function verifyTotp(secret: Buffer, code: string, atMs: number, lastStep: number): { ok: boolean; step: number } {
+  if (!/^\d{6}$/.test(code)) return { ok: false, step: 0 };
+  const cur = stepOf(atMs);
+  let hit = 0;
+  for (let s = cur - 1; s <= cur + 1; s++) if (s > lastStep && safeEqual(hotp(secret, s), code)) hit = s;
+  return { ok: hit > 0, step: hit };
+}
+
+export function totpEnabled(db: Db): boolean {
+  return !!db.prepare('SELECT 1 FROM admin_totp WHERE id = 1').get();
+}
+
+function checkTotpLogin(db: Db, key: Buffer, code: string, at: number): boolean {
+  const row = db.prepare('SELECT secret, last_step FROM admin_totp WHERE id = 1').get() as { secret: string; last_step: number } | undefined;
+  const b32 = row ? unseal<string>(key, row.secret) : null;
+  if (!row || !b32) return false;
+  const r = verifyTotp(base32Decode(b32), code.replace(/\s/g, ''), at, row.last_step);
+  if (!r.ok) return false;
+  // Only one login can consume a step, even when two requests race.
+  return db.prepare('UPDATE admin_totp SET last_step = ? WHERE id = 1 AND last_step < ?').run(r.step, r.step).changes === 1;
+}
+
+/** Switches the second factor on, but only after the owner proved the authenticator app shows the right code. */
+export function enableTotp(db: Db, key: Buffer, secret: Buffer, code: string, at = now()): void {
+  if (!adminExists(db)) throw new Error('Er is nog geen beheerdersaccount');
+  const r = verifyTotp(secret, code.replace(/\s/g, ''), at, 0);
+  if (!r.ok) throw new Error('Die code klopt niet. Controleer de tijd op je telefoon en probeer opnieuw.');
+  db.prepare('INSERT OR REPLACE INTO admin_totp (id, secret, last_step, enabled_at) VALUES (1, ?, ?, ?)').run(seal(key, base32Encode(secret)), r.step, at);
+  db.prepare('DELETE FROM sessions').run();
+}
+
+export function disableTotp(db: Db): void {
+  db.prepare('DELETE FROM admin_totp').run();
+  db.prepare('DELETE FROM sessions').run();
+}
+
+export const totpUri = (username: string, secret: Buffer, issuer = 'Mapjesmaker Studio'): string =>
+  `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(username)}?secret=${base32Encode(secret)}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
