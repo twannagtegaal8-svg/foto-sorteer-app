@@ -1,0 +1,142 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bric;src:url(../../assets/fonts/bricolage.woff2);font-weight:200 800}
+@font-face{font-family:Fig;src:url(../../assets/fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#ffc233;font-family:Fig,sans-serif;color:#0f1e3a}
+div,img,svg{position:absolute}
+.page{left:0;top:0;width:1080px;height:1920px;overflow:hidden;box-shadow:0 -24px 60px rgba(15,30,58,.25)}
+.num{left:445px;top:165px;width:190px;height:190px;border-radius:95px;background:#0f1e3a;color:#fff;text-align:center;font:800 124px/184px Bric}
+.h{left:0;width:1080px;top:392px;text-align:center;font:800 94px/104px Bric;letter-spacing:-.028em}
+.h span{display:block;white-space:nowrap}
+.punch{left:0;width:1080px;top:1372px;text-align:center}
+.punch b{display:inline-block;background:#fff;border-radius:60px;padding:0 52px;font:800 52px/112px Bric;white-space:nowrap;box-shadow:0 16px 34px rgba(15,30,58,.22)}
+.pol{background:#fff;padding:16px;border-radius:18px;box-shadow:0 22px 40px rgba(15,30,58,.28)}
+.pol img{position:static;display:block;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.card{background:#fff;box-shadow:0 30px 60px rgba(15,30,58,.28)}
+.row{left:56px;width:520px;height:86px;font:600 46px/86px Fig;white-space:nowrap}
+.row i{position:absolute;left:0;top:22px;width:42px;height:42px;border:6px solid #0f1e3a;border-radius:12px}
+.row s{position:absolute;left:76px;top:0;text-decoration:none}
+.folder{width:360px;height:300px}
+.folder .tab{left:0;top:0;width:170px;height:80px;border-radius:26px 26px 0 0;background:#eba90e}
+.folder .bk{left:0;top:34px;width:360px;height:266px;border-radius:28px;background:#eba90e}
+.folder .fr{left:0;top:132px;width:360px;height:168px;border-radius:28px;background:linear-gradient(180deg,#ffd45c,#ffc233);box-shadow:0 -8px 20px rgba(0,0,0,.18);text-align:center;font:800 52px/168px Bric;white-space:nowrap}
+.fly{width:150px;height:170px;object-fit:cover;border:7px solid #fff;border-radius:16px;box-shadow:0 10px 20px rgba(0,0,0,.2)}
+</style>
+<div id="root"></div>
+<script>
+const cl=x=>Math.max(0,Math.min(1,x)), P=(t,a,b)=>cl((t-a)/(b-a));
+const eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2, eO=x=>1-Math.pow(1-x,3), eB=x=>1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2);
+const el=(p,c,h='',st='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;d.style.cssText=st;p.appendChild(d);return d};
+const img=(p,src,c,st)=>{const d=document.createElement('img');d.src=src;d.className=c||'';d.style.cssText=st||'';p.appendChild(d);return d};
+const A=n=>'../../assets/p/'+n+'.jpg';
+const root=document.getElementById('root');
+const T=[0,1.9,4.5,7.1,9.7,12.3,15.2,18.6]; // start per pagina
+const page=bg=>el(root,'page','',`background:${bg}`);
+const pol=(p,name,x,y,w,h,r)=>{const d=el(p,'pol',`<img src="${A(name)}">`,`left:${x}px;top:${y}px;width:${w}px;height:${h}px`);d._r=r;d.style.transform=`rotate(${r}deg)`;return d};
+const item=(bg,n,l1,l2,punch,dark)=>{const p=page(bg);const o={p};
+ o.num=el(p,'num',n);o.h=el(p,'h',`<span>${l1}</span><span>${l2}</span>`);o.pu=el(p,'punch',`<b>${punch}</b>`);
+ if(dark){o.h.style.color='#fff';o.num.style.background='#fff';o.num.style.color='#0f1e3a'}return o};
+
+// 0: hook
+const p0=page('#ffc233');
+const big=el(p0,'','5',"left:0;width:1080px;top:130px;text-align:center;font:800 430px/430px Bric");
+const hk=el(p0,'h',"<span>foto's die</span><span>iedereen op zijn</span><span>telefoon heeft</span>",'top:565px;font-size:106px;line-height:116px');
+const hp=[pol(p0,'strand1',80,970,300,340,-11),pol(p0,'eten1',330,1015,300,340,4),pol(p0,'hond2',590,950,300,340,10)];
+const hs=el(p0,'punch','<b>Herken je ze alle vijf?</b>','top:1392px');
+hs.firstChild.style.background='#0f1e3a';hs.firstChild.style.color='#fff';
+
+// 5: zelfde zee, 14x
+const i5=item('#8fd3ff',5,'14 keer','dezelfde zee.','Voor de zekerheid.');
+const sea=[];for(let k=0;k<14;k++){const c=k%5,r=Math.floor(k/5),x=82+c*172+(r==2?86:0);
+ sea.push(img(i5.p,A('beach'+(k%6)),'',`left:${x}px;top:${645+r*232}px;width:158px;height:214px;object-fit:cover;border:7px solid #fff;border-radius:14px;box-shadow:0 10px 20px rgba(15,30,58,.22)`))}
+
+// 4: boodschappenlijstje
+const i4=item('#ff7a66',4,'Een boodschappen-','lijstje.','Van maart. Nog steeds.');
+i4.h.style.fontSize='86px';
+const shotc=el(i4.p,'card','','left:220px;top:630px;width:640px;height:690px;border-radius:56px');
+el(shotc,'','9:41',"left:56px;top:28px;font:700 32px/40px Fig;color:#7b869e");
+el(shotc,'','Boodschappen',"left:56px;top:96px;font:800 58px/70px Bric");
+const rows=['Melk','Eieren','Wasmiddel','Pindakaas','Iets voor vanavond'].map((s,k)=>el(shotc,'row',`<i></i><s>${s}</s>`,`top:${210+k*88}px`));
+
+// 3: eten
+const i3=item('#7fe0b0',3,'Het eten','van toen.','Nooit teruggekeken.');
+const fd=[pol(i3.p,'food0',110,660,380,450,-9),pol(i3.p,'food1',590,700,360,430,8),pol(i3.p,'eten3',300,800,460,500,-2)];
+
+// 2: broekzak
+const i2=item('#b9a6ff',2,'Een foto van','je broekzak.','Per ongeluk. Bewaard.');
+const poc=el(i2.p,'pol','<div style="position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden"><div id="pk" style="inset:-60px;filter:blur(26px);background:radial-gradient(circle at 24% 30%,#8a6a5a 0,transparent 36%),radial-gradient(circle at 78% 68%,#2b3a5c 0,transparent 48%),radial-gradient(circle at 62% 14%,#c9a68a 0,transparent 20%),linear-gradient(135deg,#3a2c28,#14182a)"></div></div>','left:230px;top:640px;width:620px;height:680px');
+const stamp=el(i2.p,'','IMG_4471.jpg',"left:285px;top:1235px;font:700 40px/52px Fig;color:#fff");
+
+// 1: die ene die je zoekt
+const i1=item('#0f1e3a',1,'Die ene die','je echt zoekt.','Ergens. Daartussen.',true);
+const names=['beach0','food1','family1','stad1','hond1','eten2','strand2','food0','beach3','stad3','hond3','food4','strand3','family4','eten1','beach5','food3','stad2','hond2','strand1','food5','beach2','family3','food2'];
+const pile=names.map((n,k)=>{const c=k%6,r=Math.floor(k/6);const x=75+c*135+((k*37)%31-15),y=650+r*152+((k*53)%29-14),rot=(k*47)%27-13;
+ const d=pol(i1.p,n,x,y,185,200,rot);d.style.padding='8px';return d});
+const lens=el(i1.p,'','<svg width="300" height="300" viewBox="0 0 300 300" style="position:static"><circle cx="122" cy="122" r="100" fill="rgba(255,255,255,.16)" stroke="#ffc233" stroke-width="24"/><path d="M196 196L276 276" stroke="#ffc233" stroke-width="40" stroke-linecap="round"/></svg>','width:300px;height:300px;left:0;top:0');
+
+// payoff: mapjes
+const p6=page('#f1f4f9');
+const h6=el(p6,'h','<span>Maak er</span><span>mapjes van.</span>','top:180px;font-size:112px;line-height:122px');
+const s6=el(p6,'','Per jaar, reis, persoon of onderwerp',"left:0;width:1080px;top:458px;text-align:center;font:700 46px/60px Fig;white-space:nowrap;color:#2b5cff");
+const F=[['Vakantie',100,600,['strand1','strand3','beach0']],['Familie',570,600,['family1','family3','family0']],['Eten',100,980,['food1','eten1','food0']],['Huisdier',570,980,['hond2','hond3','hond1']]];
+const fl=F.map(([nm,x,y,ph],i)=>{const f=el(p6,'folder','<div class="tab"></div><div class="bk"></div>',`left:${x}px;top:${y}px`);
+ const items=ph.map((n,k)=>img(p6,A(n),'fly','left:0;top:0'));
+ const fr=el(p6,'folder',`<div class="fr">${nm}</div>`,`left:${x}px;top:${y}px`);return{f,fr,items,x,y,i}});
+const c6=el(p6,'punch','<b>Jij controleert alles eerst.</b>','top:1370px');
+c6.firstChild.style.background='#0f1e3a';c6.firstChild.style.color='#fff';
+
+// outro
+const p7=page('#ffc233');
+const tile=el(p7,'','<img src="../../assets/logo/icon.svg" style="left:60px;top:60px;width:240px;height:240px">','left:360px;top:380px;width:360px;height:360px;border-radius:84px;background:#0f1e3a;box-shadow:0 30px 60px rgba(15,30,58,.3)');
+const nm=el(p7,'','Mapjesmaker',"left:0;width:1080px;top:795px;text-align:center;font:800 132px/150px Bric;letter-spacing:-.035em");
+const tg=el(p7,'','Van fotohoop naar mapjes.',"left:0;width:1080px;top:970px;text-align:center;font:700 56px/70px Fig;white-space:nowrap");
+const pill=el(p7,'','mapjesmaker.nl',"left:190px;top:1100px;width:700px;height:144px;border-radius:72px;background:#0f1e3a;color:#fff;text-align:center;font:800 68px/140px Bric;box-shadow:0 20px 44px rgba(15,30,58,.35)");
+const pv=el(p7,'','Niets wordt geüpload.<br>Alles gebeurt in je browser.',"left:0;width:1080px;top:1300px;text-align:center;font:700 42px/60px Fig");
+
+const pages=[...root.children];
+const pop=(d,t,a,extra='',dur=.4)=>{const k=P(t,a,a+dur);d.style.opacity=k>0?1:0;d.style.transform=`${extra} scale(${k>0?.4+.6*eB(k):0})`};
+function render(t){
+ pages.forEach((p,i)=>{const a=T[i],next=T[i+1];
+  const k=i==0?1:eIO(P(t,a-.18,a+.2));
+  p.style.transform=`translateY(${(1-k)*1950}px)`;
+  p.style.display=(i==0||t>a-.18)&&(next===undefined||t<next+.25)?'block':'none'});
+ // hook: staat vanaf frame 0, met beweging
+ big.style.transform=`scale(${1+.06*Math.sin(t*5)*(1-P(t,1,1.8))+.05*(1-eO(P(t,0,.4)))})`;
+ hk.style.transform=`translateY(${-6*Math.sin(t*3)}px)`;
+ hp.forEach((d,i)=>{d.style.transform=`translateY(${-eB(P(t,.15+i*.14,.6+i*.14))*40+40+Math.sin(t*4+i*2)*9}px) rotate(${d._r+Math.sin(t*3+i)*2}deg) scale(${1+.09*Math.sin(Math.PI*P(t,.15+i*.14,.55+i*.14))})`});
+ hs.style.transform=`scale(${1+.05*Math.sin(Math.PI*P(t,.9,1.3))})`;
+ [i5,i4,i3,i2,i1].forEach((o,j)=>{const a=T[j+1];
+  pop(o.num,t,a+.05,`rotate(${(1-eO(P(t,a,a+.5)))*-40}deg)`);
+  o.h.style.transform=`translateY(${(1-eO(P(t,a+.05,a+.45)))*60}px)`;
+  pop(o.pu,t,a+(j==4?1.7:1.25));
+  o.pu.style.transform+=` translateY(${Math.sin(t*4)*4}px)`;
+ });
+ sea.forEach((d,k)=>{const a=T[1]+.02+k*.065;pop(d,t,a,`rotate(${((k*29)%9-4)+Math.sin(t*3+k)*1.2}deg)`,.28)});
+ {const a=T[2];shotc.style.transform=`translateY(${(1-eB(P(t,a+.05,a+.6)))*500}px) rotate(${2-P(t,a,a+2.6)*4}deg)`;
+  rows.forEach((r,k)=>{const q=eO(P(t,a+.4+k*.16,a+.65+k*.16));r.style.opacity=q;r.style.transform=`translateX(${(1-q)*-50}px)`})}
+ fd.forEach((d,i)=>{const a=T[3]+.1+i*.3,k=P(t,a,a+.4);d.style.opacity=k>0?1:0;d.style.transform=`translate(${Math.sin(t*2+i)*6}px,${(1-eB(k))*-260}px) rotate(${d._r+(1-eO(k))*25+P(t,a,a+3)*3}deg) scale(${1+(1-eO(k))*.4})`});
+ {const a=T[4],k=eB(P(t,a+.15,a+.65));
+  poc.style.transform=`rotate(${-4+Math.sin(t*9)*1.6}deg) scale(${.5+.5*k+P(t,a,a+2.6)*.05})`;
+  document.getElementById('pk').style.transform=`translate(${Math.sin(t*7)*26}px,${Math.cos(t*5.3)*20}px) rotate(${Math.sin(t*3)*8}deg)`;
+  stamp.style.opacity=P(t,a+.6,a+.8)}
+ {const a=T[5];pile.forEach((d,k)=>{const s=a+.05+((k*7)%24)*.035,q=P(t,s,s+.3);d.style.opacity=q>0?1:0;d.style.transform=`translateY(${(1-eO(q))*-130}px) rotate(${d._r+Math.sin(t*2+k)*1.5}deg)`});
+  const pts=[[110,640],[560,720],[190,960],[620,980],[360,800]];const u=cl((t-a-.7)/2.1)*(pts.length-1),i=Math.min(pts.length-2,Math.floor(u)),f=eIO(u-i);
+  const x=pts[i][0]+(pts[i+1][0]-pts[i][0])*f,y=pts[i][1]+(pts[i+1][1]-pts[i][1])*f;
+  lens.style.transform=`translate(${x}px,${y}px) scale(${eB(P(t,a+.55,a+.9))})`}
+ {const a=T[6];h6.style.transform=`translateY(${(1-eO(P(t,a,a+.45)))*60}px)`;
+  s6.style.opacity=P(t,a+.35,a+.6);
+  fl.forEach(({f,fr,items,x,y,i})=>{const b=eB(P(t,a+.15+i*.09,a+.55+i*.09));
+   const land=a+.75+i*.16;let bump=0;
+   items.forEach((m,k)=>{const s=land+k*.2,q=eIO(P(t,s,s+.55));bump+=Math.sin(Math.PI*P(t,s+.45,s+.65))*.05;
+    const sx=(k-1)*520+465,sy=k==1?1800:1500,tx=x+36+k*68,ty=y+62-(k==1?22:0);
+    m.style.opacity=t>s?1:0;m.style.transform=`translate(${sx+(tx-sx)*q}px,${sy+(ty-sy)*q-Math.sin(Math.PI*q)*220}px) rotate(${(k-1)*7+(1-q)*140*(k%2?-1:1)}deg)`});
+   f.style.transform=fr.style.transform=`scale(${b*(1+bump)}) translateY(${Math.sin(t*3+i)*3}px)`});
+  pop(c6,t,a+2.3);}
+ {const a=T[7];pop(tile,t,a+.1,`rotate(${(1-eO(P(t,a+.1,a+.7)))*-18}deg)`,.55);
+  [nm,tg].forEach((d,i)=>{const q=eO(P(t,a+.3+i*.18,a+.7+i*.18));d.style.opacity=q;d.style.transform=`translateY(${(1-q)*50}px)`});
+  pop(pill,t,a+.75);pill.style.transform+=` scale(${1+.035*Math.sin(Math.PI*P(t,a+1.8,a+2.3))+.035*Math.sin(Math.PI*P(t,a+2.5,a+3))})`;
+  pv.style.opacity=P(t,a+.9,a+1.2)}
+}
+render(0);
+</script>
