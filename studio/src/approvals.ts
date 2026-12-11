@@ -41,6 +41,20 @@ export function createPublication(db: Db, videoId: number, at: number): number {
  * The owner's decision on one video. Approving checks that the file on disk is exactly the file that was shown,
  * writes an append-only approval record, and only then does the database allow the video to become 'approved'.
  */
+/**
+ * Bij welke fase de productie opnieuw begint als jij aanpassingen vraagt. Lengte en formaat staan in het plan, de toon in de strategie,
+ * het onderwerp in het trendonderzoek; alleen daarvoor het script herschrijven zou dus niets veranderen. Een expliciet gekozen fase
+ * geldt, behalve bij een ander onderwerp (dat kan alleen bij het begin).
+ */
+export function stageForChanges(note: string, explicit?: string): Stage {
+  const fb = readFeedback(note);
+  if (fb.otherTopic) return 'trend_researcher';
+  if ((PIPELINE as readonly string[]).includes(explicit ?? '')) return explicit as Stage;
+  if (fb.tone) return 'marketing_strategist';
+  if (fb.shorter || fb.longer || fb.otherFormat) return 'content_planner';
+  return 'scriptwriter';
+}
+
 export async function decide(db: Db, dataDir: string, videoId: number, decision: Decision, note: string, opts: { scheduleAt?: number; fromStage?: string } = {}): Promise<{ publicationId?: number; scheduledAt?: number }> {
   const v = db.prepare('SELECT id, production_id, file, sha256, status, title FROM videos WHERE id = ?').get(videoId) as VideoRow | undefined;
   if (!v) throw new HttpError(404, 'Video niet gevonden');
@@ -82,9 +96,8 @@ export async function decide(db: Db, dataDir: string, videoId: number, decision:
     const prod = db.prepare('SELECT context FROM productions WHERE id = ?').get(v.production_id) as { context: string };
     const ctx = parseJson<ProductionContext>(prod.context, {});
     const fb = readFeedback(note);
-    let from: Stage = (PIPELINE as readonly string[]).includes(opts.fromStage ?? '') ? opts.fromStage as Stage : 'scriptwriter';
-    if (fb.otherTopic) { from = 'trend_researcher'; ctx.avoidTopics = [...(ctx.avoidTopics ?? []), ...(ctx.trend ? [ctx.trend.topicId] : [])]; }
-    else if (!opts.fromStage && fb.tone) from = 'marketing_strategist';
+    const from = stageForChanges(note, opts.fromStage);
+    if (fb.otherTopic) ctx.avoidTopics = [...(ctx.avoidTopics ?? []), ...(ctx.trend ? [ctx.trend.topicId] : [])];
     db.prepare("UPDATE productions SET status = 'running', revision = revision + 1, feedback = ?, context = ?, updated_at = ? WHERE id = ?").run(note.slice(0, 1000), JSON.stringify(ctx), t, v.production_id);
     logEvent(db, `Jij vroeg aanpassingen voor "${title}": ${note.slice(0, 100)}`, { production: v.production_id, level: 'warn' });
     enqueueStage(db, v.production_id, from);

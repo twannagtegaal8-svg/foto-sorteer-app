@@ -39,6 +39,7 @@ export async function main(): Promise<void> {
 
   while (!stopping) {
     try {
+      db.prepare("INSERT INTO meta (key, value) VALUES ('worker_heartbeat', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(now()));
       if (now() - lastTick > 15_000) { lastTick = now(); schedulerTick(env()); }
       while (running.size < cfg.workerConcurrency && !stopping) {
         const job = claim(db, workerId, 3 * 60_000);
