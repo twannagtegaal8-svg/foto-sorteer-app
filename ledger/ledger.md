@@ -11,3 +11,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-10-0 | 11 Terminal/sorteerlog (kassabonprinter, geel) | 2 jij blijft de baas | nee | "Er verandert niets. Tot jij ja zegt." | 19 s
 2026-12-10-1 | 17 Tijdlijn/jaaroverzicht (avondschemer, scroll door 2026) | 5 screenshots-chaos | nee | "Je jaar terugkijken? Veel screenshots." | 18,5 s
 2026-12-11-0 | 6 Lijstje "5 foto's die iedereen op zijn telefoon heeft" (felle kleurkaarten) | 8 humor over de camerarol | nee | "5 foto's die iedereen op zijn telefoon heeft" | 21,8 s
+2026-12-11-1 | 13 Seizoen/kerst (risograph rood/groen duotone) | 1 privacy | ja | "Kerstfoto's? Blijven van jou." | 19,2 s

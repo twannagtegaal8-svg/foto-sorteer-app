@@ -1,0 +1,107 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bric;src:url(../../assets/fonts/bricolage.woff2);font-weight:200 800}
+@font-face{font-family:Fig;src:url(../../assets/fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#f3ead4;font-family:Fig,sans-serif;color:#17302b}
+div,img,svg{position:absolute}
+#grain{left:0;top:0;width:1080px;height:1920px;z-index:50;pointer-events:none;mix-blend-mode:multiply;opacity:.5;background:radial-gradient(circle,#0e6b50 0 1.6px,transparent 2.2px) 0 0/14px 14px}
+.h{left:0;width:1080px;text-align:center;font:800 118px/118px Bric;letter-spacing:-.03em;color:#17302b;text-shadow:7px 5px 0 rgba(232,65,47,.85)}
+.h.s{font-size:92px;line-height:100px}
+.h span{display:block;white-space:nowrap}
+.duo{width:400px;height:480px;background:#e8412f;overflow:hidden;border:10px solid #f3ead4;box-shadow:0 0 0 3px #17302b}
+.duo img{left:0;top:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.5) brightness(1.15);mix-blend-mode:multiply}
+.duo.g{background:#2fa27a}
+.tag{background:#17302b;color:#f3ead4;font:800 50px/104px Bric;padding:0 48px;border-radius:52px;white-space:nowrap;box-shadow:8px 8px 0 #e8412f}
+.fold{width:360px;height:300px}
+.fold .bk{left:0;top:34px;width:360px;height:266px;border-radius:26px;background:#0e6b50}
+.fold .tb{left:0;top:0;width:160px;height:80px;border-radius:24px 24px 0 0;background:#0e6b50}
+.fold .fr{left:0;top:120px;width:360px;height:180px;border-radius:26px;background:#e8412f;color:#f3ead4;text-align:center;font:800 54px/180px Bric;white-space:nowrap;box-shadow:0 -6px 0 #17302b33}
+</style>
+<div id="root"></div><div id="grain"></div>
+<script>
+const cl=x=>Math.max(0,Math.min(1,x)),P=(t,a,b)=>cl((t-a)/(b-a));
+const eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eO=x=>1-Math.pow(1-x,3),eB=x=>1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2);
+const root=document.getElementById('root');
+const el=(p,c,h='',st='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;d.style.cssText=st;p.appendChild(d);return d};
+const A=n=>'../../assets/p/'+n+'.jpg';
+const duo=(p,n,x,y,r,g)=>{const d=el(p,'duo'+(g?' g':''),`<img src="${A(n)}">`,`left:${x}px;top:${y}px`);d._x=x;d._y=y;d._r=r;return d};
+const sc=(a,b)=>{const d=el(root,'','','left:0;top:0;width:1080px;height:1920px;overflow:hidden');d._a=a;d._b=b;return d};
+// tijden
+const T=[0,3.0,7.0,11.0,14.6,19.2];
+// S0 hook
+const s0=sc(T[0],T[1]);
+const h0=el(s0,'h',"<span>Kerstfoto's?</span>",'top:200px;font-size:150px;line-height:150px');
+const h0b=el(s0,'h s',"<span>Blijven van jou.</span>",'top:380px');
+const d0=[duo(s0,'family2',70,640,-6),duo(s0,'food3',560,700,5,1),duo(s0,'family4',300,1000,-2,0)];
+// S1 rommel -> mappen
+const s1=sc(T[1],T[2]);
+const h1=el(s1,'h s',"<span>Eerst een hoop.</span>",'top:190px');
+const h1b=el(s1,'h s',"<span>Dan mappen.</span>",'top:190px');
+const names=['family0','food2','family1','food4','family3','food5','family5','food0'];
+const pile=names.map((n,i)=>{const d=duo(s1,n,0,0,0,i%2);d.style.width='230px';d.style.height='280px';d._i=i;return d});
+const f1=el(s1,'fold','<div class="bk"></div><div class="tb"></div><div class="fr">Kerstdiner</div>','left:90px;top:1130px;');
+const f2=el(s1,'fold','<div class="bk"></div><div class="tb"></div><div class="fr">Familie</div>','left:540px;top:1130px;');
+// S2 privacy
+const s2=sc(T[2],T[3]);
+const h2=el(s2,'h',"<span>Niets wordt</span><span>geüpload.</span>",'top:190px');
+const cloud=el(s2,'',`<svg width="520" height="360" viewBox="0 0 520 360"><path d="M130 300 C40 300 30 190 110 180 C110 90 230 60 290 120 C360 70 460 130 440 210 C510 220 500 300 430 300 Z" fill="#2fa27a" stroke="#17302b" stroke-width="10" stroke-linejoin="round"/></svg>`,'left:280px;top:640px;');
+const cross=el(s2,'',`<svg width="520" height="360" viewBox="0 0 520 360"><path d="M140 70 L400 330 M400 70 L140 330" stroke="#e8412f" stroke-width="42" stroke-linecap="round"/></svg>`,'left:280px;top:640px;');
+const br=el(s2,'tag','Alles gebeurt in je browser','left:130px;top:1130px;');
+// S3 controle
+const s3=sc(T[3],T[4]);
+const h3=el(s3,'h',"<span>Jij controleert</span><span>alles.</span>",'top:190px');
+const chk=el(s3,'',`<svg width="440" height="440" viewBox="0 0 440 440"><circle cx="220" cy="220" r="200" fill="#2fa27a" stroke="#17302b" stroke-width="10"/><path d="M120 225 L195 300 L320 150" fill="none" stroke="#f3ead4" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/></svg>`,'left:320px;top:640px;');
+const t3=el(s3,'tag','Er verandert niets op je schijf','left:90px;top:1170px;font-size:46px');
+// S4 outro
+const s4=sc(T[4],T[5]);s4.style.background='#e8412f';
+const tile=el(s4,'','<img src="../../assets/logo/icon.svg" style="position:static;width:230px;height:230px">','left:410px;top:430px;width:260px;height:260px;border-radius:64px;background:#0f1e3a;display:flex;align-items:center;justify-content:center;box-shadow:10px 10px 0 #17302b');
+const n4=el(s4,'h',"<span>Mapjesmaker</span>",'top:760px;color:#f3ead4;text-shadow:7px 5px 0 #17302b;font-size:128px');
+const tg=el(s4,'h s',"<span>Sorteer je foto's.</span>",'top:930px;color:#17302b;text-shadow:none;font-size:70px');
+const pill=el(s4,'tag','mapjesmaker.nl','left:310px;top:1130px;background:#f3ead4;color:#17302b;box-shadow:8px 8px 0 #17302b');
+pill.style.left='50%';pill.style.marginLeft='-250px';pill.style.width='500px';pill.style.textAlign='center';pill.style.padding='0';
+
+const S=[s0,s1,s2,s3,s4];
+function render(t){
+ const j=Math.floor(t*12); // riso-schok
+ document.getElementById('grain').style.backgroundPosition=`${(j*5)%14}px ${(j*3)%14}px`;
+ S.forEach(s=>{s.style.display=(t>=s._a&&t<s._b)?'block':'none'});
+ const set=(d,a,b,fn)=>{const p=P(t,a,b);fn(p)};
+ // S0
+ let p=eB(P(t,0,.4));
+ h0.style.transform=`scale(${.9+.1*p})`;h0.style.opacity=1;
+ h0b.style.opacity=cl(P(t,.1,.3));h0b.style.transform=`translateY(${(1-eO(P(t,.1,.5)))*40}px)`;
+ d0.forEach((d,i)=>{const q=eB(P(t,-.3+i*.15,.3+i*.15));d.style.transform=`rotate(${d._r+(1-q)*20}deg) scale(${q})`;d.style.opacity=cl(q*3)});
+ // S1
+ const u=t-T[1];
+ h1.style.opacity=1-P(t,T[1]+1.5,T[1]+1.8);
+ h1b.style.opacity=P(t,T[1]+1.9,T[1]+2.2);h1b.style.transform=`translateY(${(1-eO(P(t,T[1]+1.9,T[1]+2.4)))*30}px)`;
+ pile.forEach((d,i)=>{
+  const sx=140+(i%4)*210, sy=520+Math.floor(i/4)*270+(i%3)*14;
+  const tx=(i%2? 540:90)+65+((i>>1)%2)*8, ty=1130+60;
+  const q=eIO(P(t,T[1]+1.2+i*.08,T[1]+2.5+i*.08));
+  const e=eB(P(t,T[1]+.1+i*.06,T[1]+.6+i*.06));
+  const x=sx+(tx-sx)*q, y=sy+(ty-sy)*q-Math.sin(q*Math.PI)*120;
+  const sc2=(1-q*.55);
+  d.style.left=x+'px';d.style.top=y+'px';d.style.transform=`rotate(${(i%2?7:-6)*(1-q)}deg) scale(${sc2*e})`;
+  d.style.opacity=cl(e*3)*(1-P(t,T[1]+2.7,T[1]+2.9));
+ });
+ const fp=eB(P(t,T[1]+1.6,T[1]+2.4));f1.style.transform=`scale(${fp})`;f2.style.transform=`scale(${eB(P(t,T[1]+1.8,T[1]+2.6))})`;
+ f1.style.opacity=cl(fp*3);f2.style.opacity=cl(eB(P(t,T[1]+1.8,T[1]+2.6))*3);
+ // S2
+ h2.style.opacity=cl(P(t,T[2],T[2]+.2));h2.style.transform=`scale(${.8+.2*eB(P(t,T[2],T[2]+.5))})`;
+ cloud.style.opacity=cl(P(t,T[2]+.4,T[2]+.6));cloud.style.transform=`scale(${eB(P(t,T[2]+.4,T[2]+1))})`;
+ const cp=eB(P(t,T[2]+1.4,T[2]+1.9));cross.style.opacity=cl(cp*3);cross.style.transform=`scale(${cp}) rotate(${(1-cp)*40}deg)`;
+ br.style.opacity=cl(P(t,T[2]+2.4,T[2]+2.6));br.style.transform=`translateY(${(1-eO(P(t,T[2]+2.4,T[2]+3)))*50}px)`;
+ // S3
+ h3.style.opacity=cl(P(t,T[3],T[3]+.2));h3.style.transform=`scale(${.8+.2*eB(P(t,T[3],T[3]+.5))})`;
+ const kp=eB(P(t,T[3]+.7,T[3]+1.3));chk.style.opacity=cl(kp*3);chk.style.transform=`scale(${kp})`;
+ t3.style.opacity=cl(P(t,T[3]+1.8,T[3]+2));t3.style.transform=`translateY(${(1-eO(P(t,T[3]+1.8,T[3]+2.4)))*50}px)`;
+ // S4
+ tile.style.transform=`scale(${eB(P(t,T[4]+.1,T[4]+.7))})`;
+ n4.style.opacity=cl(P(t,T[4]+.5,T[4]+.7));n4.style.transform=`translateY(${(1-eO(P(t,T[4]+.5,T[4]+1)))*40}px)`;
+ tg.style.opacity=cl(P(t,T[4]+1,T[4]+1.2));
+ pill.style.opacity=cl(P(t,T[4]+1.5,T[4]+1.7));pill.style.transform=`scale(${eB(P(t,T[4]+1.5,T[4]+2))})`;
+}
+render(0);
+</script>
