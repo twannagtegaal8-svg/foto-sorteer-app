@@ -29,18 +29,31 @@
   /* ---- then and now ---- */
   .tn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin: var(--s4) 0 var(--s2); }
   .tn-side { margin: 0; }
-  .tn-frame { aspect-ratio: 4 / 5; border-radius: var(--r-m); overflow: hidden; background: var(--raised); border: 1px solid var(--line); }
-  .tn-frame canvas { display: block; width: 100%; height: 100%; }
+  .tn-frame { position: relative; aspect-ratio: 4 / 5; border-radius: var(--r-m); overflow: hidden; background: var(--raised); border: 1px solid var(--line); }
+  .tn-frame canvas { display: block; width: 100%; height: 100%; transition: opacity var(--base); }
+  .tn-frame.loading canvas { opacity: .35; }
+  .tn-frame.loading::after { content: ''; position: absolute; inset: 0; margin: auto; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 4px solid var(--line-strong); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  .tn-result img { display: block; width: min(100%, 560px); height: auto; border-radius: var(--r-m); margin: var(--s3) 0 0; border: 1px solid var(--line); }
   .tn-side figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); font-weight: 600; font-size: .92rem; }
-  .tn-arrow { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); font-size: 1.3rem; line-height: 1; cursor: pointer; transition: background var(--fast); }
+  .tn-arrow { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--raised); color: var(--text); font-size: 1.3rem; line-height: 1; cursor: pointer; transition: background var(--fast); }
   .tn-arrow:hover:not(:disabled) { background: var(--overlay); }
   .tn-arrow:disabled { opacity: .3; cursor: default; }
   .tn-later { text-align: center; font-weight: 700; font-size: 1.5rem; letter-spacing: -.02em; color: var(--accent); margin: var(--s3) 0 var(--s4); }
 
   /* ---- photo duel: the photographs are the interface ---- */
-  .duel .arena { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s3); margin: var(--s5) 0; }
-  .duel-card { position: relative; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #0b0c0e; cursor: pointer; height: min(52vh, 500px); transition: transform var(--base) var(--ease), box-shadow var(--base), opacity var(--base); }
-  .duel-card img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .duel .arena { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--s3); margin: var(--s5) 0; }
+  .duel-side { display: grid; justify-items: center; gap: var(--s1); min-width: 0; }
+  .duel-card { position: relative; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #0b0c0e; cursor: pointer; height: min(52vh, 500px); transition: transform var(--base) var(--ease), box-shadow var(--base), opacity var(--base); }
+  /* a photo fades in once it is loaded; until then a spinner shows */
+  .shot { position: absolute; inset: 0; display: block; }
+  .shot img { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity var(--base); }
+  .shot.ready img { opacity: 1; }
+  .shot::after { content: ''; position: absolute; inset: 0; margin: auto; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 4px solid rgb(255 255 255 / .18); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+  .shot.ready::after { content: none; }
+  .duel-card img { object-fit: contain; }
+  .duel-picks { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .duel-picks .btn { min-height: 44px; }
+  .duel-picks .n { min-width: 1.7rem; padding: 0 .4rem; border-radius: var(--r-full); background: var(--accent-soft); color: var(--text); font-size: .82rem; font-weight: 700; text-align: center; margin-left: 0; }
   .duel-card:hover, .duel-card:focus-visible { transform: translateY(-3px); box-shadow: 0 0 0 3px var(--accent), var(--shadow-lift); }
   .arena.chosen .duel-card { opacity: .25; transform: scale(.96); pointer-events: none; }
   .arena.chosen .duel-card.won { opacity: 1; transform: scale(1.02); box-shadow: 0 0 0 4px var(--accent), var(--shadow-lift); }
@@ -50,7 +63,8 @@
   .duel-progress span { position: relative; display: block; text-align: center; line-height: 2rem; font-weight: 650; font-size: var(--t-s); color: #fff; }
   .podium { display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: end; gap: var(--s3); margin: var(--s5) 0; }
   .place { position: relative; padding: 0; border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; background: #0b0c0e; cursor: zoom-in; aspect-ratio: 4 / 5; }
-  .place img, .runner img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .place img, .runner img { object-fit: cover; }
+  .runner img { display: block; width: 100%; height: 100%; }
   .place.p1 { aspect-ratio: 4 / 5.6; box-shadow: 0 0 0 4px var(--accent), var(--shadow-lift); border-color: transparent; }
   .medal { position: absolute; left: var(--s2); top: var(--s2); width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-content: center; font-weight: 800; font-size: 1.2rem; background: #f4f1ea; color: #1b1608; }
   .place.p1 .medal { background: var(--accent); width: 2.8rem; height: 2.8rem; font-size: 1.4rem; }
@@ -90,15 +104,29 @@
     .pcard > .btn { justify-self: start; }
     .tl-pic { width: calc((100vw - 4.2rem - 24px) / 4); height: calc((100vw - 4.2rem - 24px) / 4); }
     .tn-pair { gap: var(--s2); }
-    .tn-side figcaption { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s1); font-size: .8rem; text-align: center; }
-    .tn-arrow { width: 2.2rem; height: 2.2rem; }
-    .duel .arena { grid-template-columns: 1fr; gap: var(--s2); }
+    .tn-side figcaption { flex-wrap: wrap; justify-content: center; font-size: .82rem; text-align: center; }
+    .tn-side figcaption span { order: -1; flex: 0 0 100%; }
+    .duel .arena { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s2); }
     .duel .or { display: none; }
-    /* a phone shows two photos one above the other: landscape photos then fill the width instead of floating in a tall frame */
-    .duel-card { height: min(25vh, 215px); }
+    .duel-card { height: min(48vh, 400px); }
+    .duel .row .btn { min-height: 44px; }
     .podium { gap: var(--s2); }
     .contact .btn { width: 100%; }
     .card { padding: var(--s4); }
     .cards { grid-template-columns: 1fr; }
+  }
+  /* a phone held upright: the two photos under each other so each gets the full width, and the winner uncropped */
+  @media (max-width: 600px) and (orientation: portrait) {
+    .duel .arena { grid-template-columns: minmax(0, 1fr); margin-top: var(--s3); }
+    .duel-side { position: relative; }
+    .duel-card { height: min(25svh, 260px); } /* svh: what is left with the browser bars showing; the tab bar takes more than before */
+    .duel-side .btn.zoom { position: absolute; top: var(--s2); right: var(--s2); width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; color: #fff; background: rgb(0 0 0 / .55); border: 0; }
+    .duel-side .btn.zoom:hover { background: rgb(0 0 0 / .75); }
+    .duel-side .btn.zoom span { display: none; } /* the button keeps its name through aria-label */
+    .podium { grid-template-columns: 1fr 1fr; }
+    .place.p1 { grid-column: 1 / -1; grid-row: 1; aspect-ratio: 4 / 3; }
+    .place.p1 img { object-fit: contain; }
+    .place.p2, .place.p3 { aspect-ratio: 1; }
+    .runners { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
 }

@@ -52,3 +52,13 @@ test('spread: gelijkmatig verdeeld over de lijst, eerste en laatste erbij; korte
 test('duelsFor: genoeg om een top te zien, nooit eindeloos', () => {
   expect([4, 12, 30, 500].map(duelsFor)).toEqual([6, 16, 39, 40]);
 });
+
+test('een foto die eruit gaat komt niet meer voorbij en staat niet in de uitslag; de rest houdt zijn stand', () => {
+  const d = createDuel(ids(5), seeded());
+  d.pick('p4', 'p0'); d.pick('p4', 'p1');
+  d.drop(['p2']);
+  for (let pair = d.next(); pair; pair = d.next()) { expect(pair).not.toContain('p2'); d.skip(pair[0], pair[1]); }
+  expect(d.ranking()).toHaveLength(4);
+  expect(d.ranking()[0]).toBe('p4');
+  expect(d.rounds).toBe(2);
+});

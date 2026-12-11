@@ -106,6 +106,25 @@ test('faceGroup krijgt een scherpe uitsnede van het grootste gezicht, geknipt ui
   expect(r.faceGroups[0].size).toBeCloseTo(0.2);
 });
 
+test('scherpe uitsnedes worden een paar tegelijk gemaakt, en elk gezicht krijgt zijn eigen', async () => {
+  const people = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0]];
+  let nth = 0;
+  const faces: FaceDetector = { faces: async () => [{ embedding: E(people[nth++]), box: [0, 0, 100, 100] }] };
+  const sized = { width: 1000, close() {} } as unknown as ImageBitmap;
+  let active = 0, most = 0;
+  const cropOriginal = async (f: File) => {
+    most = Math.max(most, ++active);
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+    return `crop-${f.name}`;
+  };
+  const files = people.map((_, i) => file(`p${i}.jpg`));
+  const r = await analyzeAll(files, { labeler, faces, memory: mem(), decode: async () => sized, cropOriginal }, { parallel: 7 });
+  expect(r.faceGroups).toHaveLength(5);
+  expect(r.faceGroups.map((g) => g.thumb)).toEqual(r.faceGroups.map((g) => `crop-p${g.itemIds[0].slice(1)}.jpg`));
+  expect(most).toBe(3); // full-size decodes: several at once, but not all of them
+});
+
 test('huisdierfoto met één "gezicht" is een dier: geen vraag "Is dit familie?"', async () => {
   const pet: ContentLabeler = { label: async () => 'Honden' };
   const faces: FaceDetector = { faces: async () => [{ embedding: E([1, 0, 0]), box: [0, 0, 100, 100] }] };

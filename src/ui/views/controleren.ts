@@ -9,6 +9,7 @@ import { icon } from '../icons';
 import { openLightbox } from '../lightbox';
 import { startDuel } from './duel';
 import { banner } from '../shell';
+import { storageBlocked } from '../../people/keep';
 import { findDiscoveries, learnFrom, type Suggestion } from '../learning';
 import { app, discardBatch, useUnknownYear, earlierFolderNames, emit, fileMap, go, liveScreenshots, moveItems, onDiscard, removeItems, restoreItems } from '../store';
 import { flyTo } from '../fly';
@@ -43,8 +44,16 @@ function topOrder(a: string, b: string): number {
   return ka - kb || (Number.isNaN(ya) ? 1 : 0) - (Number.isNaN(yb) ? 1 : 0) || yb - ya;
 }
 
+/** Open the folder holding this file the next time the folders are drawn. */
+export function showFolderOf(itemId: string) {
+  const e = app.entries.find((x) => x.itemId === itemId);
+  if (e) { view.dir = keyOf(e); view.selected.clear(); view.shown = PAGE; view.renaming = false; }
+}
+
 export async function stepControleren(): Promise<HTMLElement> {
   await ensurePlaces();
+  const had = document.activeElement?.closest('.review') ? document.activeElement : null;
+  const mark = had ? { tag: had.tagName, label: had.getAttribute('aria-label'), text: had.textContent } : null;
   // Redrawing must not jump the folder list back to the start: note where it was.
   const before = document.querySelector('.fm-side');
   const scrolled = before ? { top: before.scrollTop, left: before.scrollLeft } : null;
@@ -181,8 +190,11 @@ export async function stepControleren(): Promise<HTMLElement> {
       h('p', { class: 'muted' }, `${count(list.length, 'bestand', 'bestanden')}. Zo komt deze map op je computer te staan.`)),
     h('div', { class: 'head-actions' },
       button('Naam wijzigen', () => { view.renaming = true; emit(); }, 'btn sm'),
-      ...(list.filter((e) => kind.get(e.itemId) !== 'video').length >= 4
-        ? [button('Foto-duel', () => startDuel(curSub, list.filter((e) => kind.get(e.itemId) !== 'video').map((e) => e.itemId), '#sorteren'), 'btn sm')] : []),
+      // Also on a folder with only a few photos: the duel page then offers a bigger choice (a year, or this subject across years).
+      ...(photos >= 4 ? [button('Foto-duel', () => {
+        const year = curTop.match(/\d{4}/)?.[0];
+        startDuel(`in ${curBare}${year ? ` (${year})` : ''}`, list.filter((e) => kind.get(e.itemId) !== 'video').map((e) => e.itemId), '#sorteren');
+      }, 'btn sm')] : []),
       button(allSelected ? 'Selectie wissen' : 'Alles selecteren', () => {
         if (allSelected) view.selected.clear(); else list.forEach((e) => view.selected.add(e.itemId));
         emit();
@@ -297,13 +309,14 @@ export async function stepControleren(): Promise<HTMLElement> {
     button('Bekijk deze map', () => select(overigKey), 'btn sm')) : null;
 
   const warnings: HTMLElement[] = [];
-  if (w.contentOff) warnings.push(banner('warn', 'Onderwerpen herkennen (strand, eten, auto’s…) haperde. Wat niet herkend is, staat in Overig. Probeer het later opnieuw met een goede verbinding.'));
-  if (w.facesOff) warnings.push(banner('warn', 'Gezichten herkennen haperde, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede verbinding.'));
+  if (storageBlocked()) warnings.push(banner('info', 'Deze browser laat Mapjesmaker niets bewaren (bijvoorbeeld in een privévenster). Wat je over mensen en mappen invult, is weg als je de website sluit.'));
+  if (w.contentOff) warnings.push(banner('warn', 'Het herkennen van onderwerpen (strand, eten, auto’s…) kwam niet op gang of haperde te vaak. Bestanden die niet herkend zijn, staan in Overig. Probeer het later opnieuw met een goede internetverbinding.'));
+  if (w.facesOff) warnings.push(banner('warn', 'Het herkennen van gezichten kwam niet op gang of haperde te vaak, dus familie en vrienden zijn niet (allemaal) apart gezet. Probeer het later opnieuw met een goede internetverbinding.'));
   if (w.dateFromFile) warnings.push(banner('info', `${count(w.dateFromFile, 'bestand heeft', 'bestanden hebben')} geen opnamedatum. Ze staan in het jaar waarin het bestand voor het laatst is gewijzigd; dat kan het jaar zijn waarin je ze hebt gekopieerd.`,
     button('Zet ze in Onbekend jaar', () => { void useUnknownYear(); }, 'btn sm')));
   if (w.undecodable) warnings.push(banner('info', `${count(w.undecodable, 'bestand kon', 'bestanden konden')} niet bekeken worden door je browser (bijvoorbeeld HEIC van een iPhone). Ze zijn wel gesorteerd op datum en plaats, maar hebben hier geen voorbeeld.`));
 
-  return h('div', { class: 'review' },
+  const page = h('div', { class: 'review' },
     h('div', { class: 'review-top' },
       h('div', {},
         h('h1', {}, 'Controleer de mappen'),
@@ -324,4 +337,9 @@ export async function stepControleren(): Promise<HTMLElement> {
     attention([...warnings, homeCard(), shotBar, overigBar], { open: view.attentionOpen ?? !matchMedia('(max-width: 600px)').matches, onToggle: (o) => { view.attentionOpen = o; } }),
     h('div', { class: 'fm' }, sidebar,
       h('section', { class: 'fm-main', 'aria-label': 'Inhoud van de map' }, head, rename, moveBar, undoBar, discoverBar, suggestBar, grid, more ? h('div', { class: 'row' }, more) : null)));
+  if (mark) requestAnimationFrame(() => {
+    if (document.activeElement !== document.body) return;
+    [...page.querySelectorAll<HTMLElement>(mark.tag)].find((x) => (mark.label ? x.getAttribute('aria-label') === mark.label : x.textContent === mark.text))?.focus({ preventScroll: true });
+  });
+  return page;
 }

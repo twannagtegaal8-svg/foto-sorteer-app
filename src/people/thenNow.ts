@@ -1,3 +1,12 @@
+/**
+ * The photos "then and now" can compare, oldest first: only photos whose date really is when they were taken (a date that
+ * only comes from the file may be the day it was copied), and only when at least a month lies between first and last.
+ */
+export function thenNowPics<T extends { id: string; kind: string; takenAt: Date | null }>(items: readonly T[], guessed: ReadonlySet<string> = new Set()): T[] | null {
+  const pics = items.filter((i) => i.kind === 'photo' && i.takenAt && !guessed.has(i.id));
+  return pics.length >= 2 && pics.at(-1)!.takenAt!.getTime() - pics[0].takenAt!.getTime() >= 30 * 86_400_000 ? pics : null;
+}
+
 /** "3 dagen later", "8 maanden later", "1 jaar en 4 maanden later": how far apart two photos were taken. */
 export function laterLabel(from: Date, to: Date): string {
   const months = (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth()) - (to.getDate() < from.getDate() ? 1 : 0);

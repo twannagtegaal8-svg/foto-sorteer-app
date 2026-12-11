@@ -1,5 +1,6 @@
 import { createClipLabeler, matchLearned } from '../ai/content';
-import { moveMany } from './edits';
+import { bareCategory, moveMany } from './edits';
+import { sanitizeName } from '../plan/names';
 import { createFaceDetector } from '../ai/faceModel';
 import { MemoryStore } from '../people/memory';
 import { buildPlanInputs, type AnalysisResult, type FaceGroup } from '../pipeline/analyze';
@@ -117,6 +118,22 @@ export function moveItems(ids: string[], category: string) {
   for (const [id, c] of moves) app.moves.set(id, c);
   app.entries = moveMany(app.entries, moves);
   touch();
+}
+
+/** Like moveItems, and returns how to take that back. Photos put somewhere else since then stay where they were put. */
+export function moveWithUndo(ids: string[], category: string): () => void {
+  const wanted = new Set(ids);
+  const before = new Map(app.entries.filter((e) => wanted.has(e.itemId)).map((e) => [e.itemId, { folder: bareCategory(e.dirs[1]), move: app.moves.get(e.itemId) }]));
+  moveItems(ids, category);
+  return () => {
+    const mine = app.entries.filter((e) => before.has(e.itemId) && bareCategory(e.dirs[1]) === sanitizeName(category));
+    for (const e of mine) {
+      const { move } = before.get(e.itemId)!;
+      if (move === undefined) app.moves.delete(e.itemId); else app.moves.set(e.itemId, move);
+    }
+    // Only the folder goes back: the year may have changed meanwhile ("Onbekend jaar").
+    app.entries = moveMany(app.entries, new Map(mine.map((e) => [e.itemId, before.get(e.itemId)!.folder])));
+  };
 }
 
 const discardHooks = new Set<() => void>();

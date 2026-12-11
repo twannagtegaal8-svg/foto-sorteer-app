@@ -17,7 +17,7 @@ const onPhone = () => /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)
 /** Zip links of the people's pages, freed when the batch is left. */
 const zipUrls: string[] = [];
 /** The page of each person: kept so another tab and back does not lose progress or download links. */
-const shown = new Map<string, { name: string | undefined; relation: Relation; batch: unknown; el: HTMLElement }>();
+const shown = new Map<string, { name: string | undefined; relation: Relation; batch: unknown; stamp: string; el: HTMLElement }>();
 onDiscard(() => { zipUrls.forEach((u) => URL.revokeObjectURL(u)); zipUrls.length = 0; shown.clear(); });
 
 const missing = () => h('div', { class: 'page' },
@@ -29,11 +29,13 @@ const missing = () => h('div', { class: 'page' },
 export async function personPage(id: string): Promise<HTMLElement> {
   const person = (await app.memory.load()).find((p) => p.id === id);
   if (!person) return missing();
-  const hit = shown.get(id);
-  if (hit && hit.name === person.name && hit.relation === person.relation && hit.batch === app.result) return hit.el;
-
   const result = app.result;
   const items = result ? itemsOfPerson(result, id, app.removed) : [];
+  // Files taken out of the sorting, or dates moved to "onbekend", change what the page shows (and what its zip holds).
+  const stamp = items.map((i) => `${i.id}@${i.takenAt?.getTime() ?? ''}`).join();
+  const hit = shown.get(id);
+  if (hit && hit.name === person.name && hit.relation === person.relation && hit.batch === result && hit.stamp === stamp) return hit.el;
+
   const files = new Map(items.map((i) => [i.id, i.file]));
   let name = person.name;
   const label = () => name || RELATION_LABEL[person.relation];
@@ -65,7 +67,7 @@ export async function personPage(id: string): Promise<HTMLElement> {
 
   const back = h('p', {}, h('a', { href: '#mensen' }, 'Terug naar alle mensen'));
   let el: HTMLElement;
-  const entry = { name, relation: person.relation, batch: result as unknown, el: undefined as unknown as HTMLElement };
+  const entry = { name, relation: person.relation, batch: result as unknown, stamp, el: undefined as unknown as HTMLElement };
 
   if (!items.length) {
     el = h('div', { class: 'page' }, back, head,
@@ -134,7 +136,7 @@ export async function personPage(id: string): Promise<HTMLElement> {
   const duel = photoIds.length >= 4
     ? h('section', { class: 'card' }, h('h2', {}, 'Foto-duel'),
         h('p', { class: 'muted' }, 'Twee foto’s tegelijk: tik op de mooiste. Daarna zie je de beste foto’s van deze persoon op een rij.'),
-        h('div', { class: 'row' }, button('Start het duel', () => startDuel(label(), photoIds, location.hash), 'btn primary')))
+        h('div', { class: 'row' }, button('Start het duel', () => startDuel(name ? `van ${name}` : 'van deze persoon', photoIds, location.hash), 'btn primary')))
     : null;
   el = h('div', { class: 'page' }, back, head, timeline, thenNowCard(person, items, () => name), duel,
     h('section', { class: 'card' },

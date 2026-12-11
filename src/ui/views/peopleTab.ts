@@ -1,7 +1,10 @@
 import type { PersonRecord, Relation } from '../../types';
+import { askConfirm } from '../confirm';
 import { button, h } from '../dom';
 import { icon } from '../icons';
 import { app, chooseHome, emit, rebuildEntries } from '../store';
+import { banner } from '../shell';
+import { storageBlocked } from '../../people/keep';
 import { ensurePlaces } from '../../places/lookup';
 import { homePicker } from './homeCard';
 import { clearCache } from '../../pipeline/cache';
@@ -64,7 +67,11 @@ export async function peopleTab(): Promise<HTMLElement> {
     personLink(p),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Relatie' }, ...LABELS.map(([r, l]) =>
       h('button', { type: 'button', 'aria-pressed': String(p.relation === r), onClick: async () => { await app.memory.setRelation(p.id, r); await afterChange(); } }, l))),
-    button('Vergeet deze persoon', async () => { await app.memory.remove(p.id); await afterChange(); }, 'btn sm quiet'));
+    button('Vergeet deze persoon', async () => {
+      const text = `Mapjesmaker weet daarna niet meer wie dit is${p.name ? ' en vergeet ook de naam' : ''}. Je foto’s blijven gewoon staan.`;
+      if (!(await askConfirm({ title: `${p.name ?? 'Deze persoon'} vergeten?`, text, cancel: 'Annuleren', ok: 'Vergeten' }))) return;
+      await app.memory.remove(p.id); await afterChange();
+    }, 'btn sm quiet'));
 
   const cacheMsg = h('p', { role: 'status', class: 'muted' });
   const wipe = button('Wis het fotogeheugen', async () => {
@@ -80,6 +87,7 @@ export async function peopleTab(): Promise<HTMLElement> {
   return h('div', { class: 'page tabpage' },
     h('h1', {}, 'Mensen en geheugen'),
     h('p', { class: 'lead' }, 'Wat Mapjesmaker onthoudt staat alleen in deze browser. Hier zie je het, pas je het aan en wis je het.'),
+    storageBlocked() ? banner('warn', 'Deze browser laat Mapjesmaker niets bewaren (bijvoorbeeld in een privévenster). Wat je over mensen en mappen invult, is weg als je de website sluit.') : null,
     people.length
       ? card_('Mensen die Mapjesmaker kent',
           h('p', { class: 'muted' }, 'Pas het aan als iets niet klopt. Bij de volgende foto’s gebruikt Mapjesmaker de nieuwe keuze.'),

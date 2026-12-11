@@ -20,3 +20,14 @@ test('uitkomsten die met de eerste versie van de gezichtsherkenning zijn bewaard
   await cache.flush();
   expect(await cache.get(cacheKey(f))).toBeUndefined();
 });
+
+test('mag de browser niets bewaren, dan is het fotogeheugen gewoon leeg en gaat het sorteren door', async () => {
+  const open = indexedDB.open;
+  indexedDB.open = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
+  try {
+    const cache = idbCache(`t-${Math.random()}`);
+    await expect(cache.get('x')).resolves.toBeUndefined();
+    cache.set('x', { label: null, embedding: null, undecodable: false, faces: [] });
+    await expect(cache.flush()).resolves.toBeUndefined();
+  } finally { indexedDB.open = open; }
+});

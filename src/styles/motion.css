@@ -11,6 +11,7 @@
   @keyframes drip { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)) scale(1); } 15% { opacity: 1; } 72% { opacity: 1; transform: translateY(74px) rotate(0deg) scale(.6); } 100% { opacity: 0; transform: translateY(84px) rotate(0deg) scale(.5); } }
   @keyframes bump { 35% { transform: scale(1.05); background: var(--accent-soft); } }
   @keyframes stripes { to { transform: translateX(28px); } }
+  @keyframes spin { to { rotate: 1turn; } }
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes folder-in { from { opacity: 0; scale: .9; } }
   @keyframes settle { 40% { transform: translateY(1.2cqw); } }

@@ -54,7 +54,7 @@ export function openLightbox(o: LightboxOptions) {
 
   const step = (d: number) => { const n = o.list().length; if (n) { index = (index + d + n) % n; show(); } };
   function onKey(e: KeyboardEvent) {
-    if (e.target instanceof HTMLInputElement) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLVideoElement || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);
   }

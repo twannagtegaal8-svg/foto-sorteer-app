@@ -161,7 +161,12 @@ export async function stepKiezen(lead: HTMLElement[] = []): Promise<HTMLElement>
     e.preventDefault(); hero.classList.remove('over');
     const files: File[] = [];
     const entries = [...(e.dataTransfer?.items ?? [])].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
-    for (const en of entries) await readEntry(en, files);
+    try {
+      for (const en of entries) await readEntry(en, files);
+    } catch {
+      go('kiezen', { kind: 'error', text: 'Niet alles kon gelezen worden. Staan de bestanden alleen in de cloud, zet ze dan eerst op je computer, of kies de foto’s zelf.' });
+      return;
+    }
     if (files.length) void startAnalysis(files);
   });
   // Sorted before? Offer to add the new photos to the latest sorting.

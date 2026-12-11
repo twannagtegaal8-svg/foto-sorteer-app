@@ -1,5 +1,5 @@
 import type { FaceGroup } from '../pipeline/analyze';
-import { nearestPerson, withLook } from '../people/faces';
+import { MATCH_THRESHOLD, nearestPerson, personSimilarity, withLook } from '../people/faces';
 import type { MemoryStore } from '../people/memory';
 import type { PersonRecord, Relation } from '../types';
 
@@ -24,7 +24,10 @@ export async function answerGroup(group: FaceGroup, relation: Relation, memory: 
   const given = name.trim().slice(0, 60);
   // Someone who looks a lot like a person already known with the same answer is that person in another look: add it to them.
   const near = nearestPerson(group.embedding, await memory.load(), relation);
-  if (near) {
+  // Typing another name for a face that is only alike (not a match) means it is somebody else: never rename them away.
+  const lower = (n: string) => n.toLocaleLowerCase('nl');
+  const somebodyElse = !!near?.name && !!given && lower(near.name) !== lower(given) && personSimilarity(group.embedding, near) < MATCH_THRESHOLD;
+  if (near && !somebodyElse) {
     const looked = withLook(near, group.embedding);
     const updated = given ? { ...looked, name: given } : looked;
     if (updated !== near) await memory.save(updated);

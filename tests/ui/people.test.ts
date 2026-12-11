@@ -86,3 +86,23 @@ test('een naam bij het antwoord wordt bij de persoon bewaard, ook als het een be
   const nameless = await answerGroup(g(2), 'familie', memory);
   expect(nameless.name).toBe('Oma Truus'); // no name given: keep what is there
 });
+
+test('typ je een andere naam, dan is het een andere persoon, ook als de gezichten op elkaar lijken', async () => {
+  const memory = new MemoryStore(`t-${Math.random()}`);
+  await answerGroup({ ...inFile(['a']), embedding: [0, 0, 0] }, 'familie', memory, 'Opa');
+  // 5 * 10 apart: similarity 0.5, alike but not a match
+  await answerGroup({ ...inFile(['b']), embedding: [10, 0, 0] }, 'familie', memory, 'Sam');
+  expect((await memory.load()).map((p) => p.name).sort()).toEqual(['Opa', 'Sam']);
+});
+
+test('dezelfde naam (of nog geen naam) voegt een nieuw voorkomen wel samen', async () => {
+  const memory = new MemoryStore(`t-${Math.random()}`);
+  await answerGroup({ ...inFile(['a']), embedding: [0, 0, 0] }, 'familie', memory, 'Opa');
+  await answerGroup({ ...inFile(['b']), embedding: [10, 0, 0] }, 'familie', memory, ' opa ');
+  expect(await memory.load()).toHaveLength(1);
+  await answerGroup({ ...inFile(['c']), embedding: [4, 6, 0] }, 'vriend', memory);
+  await answerGroup({ ...inFile(['d']), embedding: [14, 6, 0] }, 'vriend', memory, 'Piet');
+  const people = await memory.load();
+  expect(people).toHaveLength(2);
+  expect(people.find((p) => p.relation === 'vriend')!.name).toBe('Piet');
+});

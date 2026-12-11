@@ -1,5 +1,5 @@
 /** Fingerprints are normalised, so the dot product is their cosine similarity. */
-export const dot = (a: number[], b: number[]) => { let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d; };
+export const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => { let d = 0; for (let i = 0; i < a.length; i++) d += a[i] * b[i]; return d; };
 
 /** Photos this alike are the same scene, shot again (a burst, a retake, a crop). */
 export const SAME_SCENE = 0.9;
@@ -32,17 +32,20 @@ export function propagateLabels(labels: Map<string, string | null>, embeddings: 
 export function discoverGroups(ids: string[], embeddings: Map<string, number[]>, threshold = SAME_GROUP, minSize = 3): string[][] {
   const usable = ids.filter((id) => embeddings.has(id));
   if (usable.length < minSize || usable.length * usable.length > MAX_PAIRS * 2) return [];
-  const groups: { ids: string[]; sum: number[] }[] = [];
+  // The length of each group's sum is kept: working it out again for every comparison made big folders take seconds.
+  interface Group { ids: string[]; sum: Float64Array; length: number }
+  const groups: Group[] = [];
   for (const id of usable) {
-    const e = embeddings.get(id)!;
-    let home: { ids: string[]; sum: number[] } | null = null, best = threshold;
+    const e = Float64Array.from(embeddings.get(id)!);
+    let home: Group | null = null, best = threshold;
     for (const g of groups) {
-      const len = Math.hypot(...g.sum) || 1;
-      const s = dot(e, g.sum) / len;
+      const s = dot(e, g.sum) / g.length;
       if (s >= best) { best = s; home = g; }
     }
-    if (home) { home.ids.push(id); home.sum = home.sum.map((v, i) => v + e[i]); }
-    else groups.push({ ids: [id], sum: [...e] });
+    if (!home) { home = { ids: [], sum: new Float64Array(e.length), length: 1 }; groups.push(home); }
+    home.ids.push(id);
+    for (let i = 0; i < e.length; i++) home.sum[i] += e[i];
+    home.length = Math.sqrt(dot(home.sum, home.sum)) || 1;
   }
   return groups.filter((g) => g.ids.length >= minSize).sort((a, b) => b.ids.length - a.ids.length).map((g) => g.ids);
 }
