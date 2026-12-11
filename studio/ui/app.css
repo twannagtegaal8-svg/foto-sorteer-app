@@ -100,7 +100,7 @@ main { padding: var(--s6) var(--gutter) var(--s8); max-width: 1320px; width: 100
 .dot.d-error { background: var(--danger); }
 .dot.d-idle { background: var(--ok); opacity: .75; }
 .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: var(--r-full); font-size: 12px; font-weight: 600; background: var(--raised); color: var(--muted); white-space: nowrap; }
-.pill.s-pending_approval, .pill.s-awaiting_approval, .pill.s-warn, .pill.s-changes_requested { background: var(--accent-soft); color: var(--accent); }
+.pill.s-pending_approval, .pill.s-awaiting_approval, .pill.s-warn, .pill.s-missed, .pill.s-changes_requested { background: var(--accent-soft); color: var(--accent); }
 .pill.s-approved, .pill.s-done, .pill.s-published, .pill.s-in_inbox { background: rgb(98 212 155 / .13); color: var(--ok); }
 .pill.s-rejected, .pill.s-failed { background: var(--danger-soft); color: var(--danger); }
 .pill.s-running, .pill.s-scheduled, .pill.s-publishing { background: var(--brand-soft); color: var(--brand); }

@@ -99,3 +99,25 @@ test('fout wachtwoord geeft een algemene fout; na vijf pogingen volgt een blokka
   assert.equal(codes[5], 429);
   assert.equal((await login(PW)).status, 429, 'ook het juiste wachtwoord mag dan niet');
 });
+
+test('een verzoek met een vreemde Host-header (DNS-rebinding) krijgt 404, ook op /admin', async () => {
+  const { request } = await import('node:http');
+  const status = (host: string) => new Promise<number>((res, rej) => { const q = request(base + '/admin', { headers: { Host: host } }, m => { m.resume(); res(m.statusCode ?? 0); }); q.on('error', rej); q.end(); });
+  assert.equal(await status('evil.example'), 404);
+  assert.equal(await status('mapjesmaker.nl'), 404);
+  assert.equal(await status(new URL(base).host), 200);
+});
+
+test('inloggen met 2-staps via de server: zonder code 401, met goede code 200', async () => {
+  const { totpCode, newTotpSecret, enableTotp, disableTotp } = await import('../src/auth.ts');
+  db.prepare('DELETE FROM login_attempts').run(); // eerdere tests hebben de IP-limiet al aangeraakt
+  const secret = newTotpSecret();
+  enableTotp(db, loadConfig({}, { dataDir: dir }).secret, secret, totpCode(secret, Date.now()));
+  try {
+    const bad = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'twan', password: PW }) });
+    assert.equal(bad.status, 401);
+    // dezelfde stap is net gebruikt bij het inschakelen; de volgende stap is toegestaan binnen het venster
+    const good = await fetch(`${base}/admin/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'twan', password: PW, code: totpCode(secret, Date.now() + 30_000) }) });
+    assert.equal(good.status, 200);
+  } finally { disableTotp(db); }
+});

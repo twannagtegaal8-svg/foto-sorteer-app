@@ -138,7 +138,17 @@ CREATE TRIGGER approvals_append_only_update BEFORE UPDATE ON approvals BEGIN SEL
 CREATE TRIGGER approvals_append_only_delete BEFORE DELETE ON approvals BEGIN SELECT RAISE(ABORT, 'goedkeuringen zijn onveranderlijk'); END;
 `;
 
-const MIGRATIONS: string[] = [SCHEMA];
+// Migration 2: optional TOTP second factor for the one admin (secret is stored encrypted, see auth.ts).
+const TOTP_SCHEMA = `
+CREATE TABLE admin_totp (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  secret TEXT NOT NULL,
+  last_step INTEGER NOT NULL DEFAULT 0,
+  enabled_at INTEGER NOT NULL
+);
+`;
+
+const MIGRATIONS: string[] = [SCHEMA, TOTP_SCHEMA];
 
 export const now = (): number => Date.now();
 

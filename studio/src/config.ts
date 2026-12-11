@@ -10,13 +10,15 @@ export interface Config {
   port: number;
   /** Session cookie gets the Secure flag. On by default; off only for plain-http localhost. */
   cookieSecure: boolean;
-  /** Believe X-Forwarded-For (only when a reverse proxy you control sits in front). */
+  /** Believe CF-Connecting-IP / X-Forwarded-For (only when the Cloudflare Tunnel or another proxy you control sits in front). */
   trustProxy: boolean;
-  /** Extra origins (besides the request's own host) that may send state-changing requests. */
+  /** Extra origins (besides the request's own host and the public URL) that may send state-changing requests. */
   allowedOrigins: string[];
+  /** Host names (no port) this server answers to. Anything else gets a 404, which blocks DNS-rebinding attacks. */
+  allowedHosts: string[];
   /** Key that encrypts stored platform tokens. */
   secret: Buffer;
-  /** Public address of the studio, used for OAuth redirects, e.g. https://mapjesmaker.nl/admin */
+  /** Public address of the studio, used for OAuth redirects, e.g. https://studio.mapjesmaker.nl/admin */
   publicUrl: string;
   /** Paid AI providers stay off until this is explicitly switched on. */
   allowPaidProviders: boolean;
@@ -27,6 +29,8 @@ export interface Config {
   designDir: string;
   workerConcurrency: number;
 }
+
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]', '::1'];
 
 function bool(v: string | undefined, fallback: boolean): boolean {
   if (v === undefined || v === '') return fallback;
@@ -46,14 +50,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, overrides: Part
     if (!existsSync(file)) { writeFileSync(file, randomBytes(32).toString('hex'), { mode: 0o600 }); try { chmodSync(file, 0o600); } catch { /* best effort */ } }
     secret = Buffer.from(readFileSync(file, 'utf8').trim(), 'hex');
   }
+  const publicUrl = overrides.publicUrl ?? env.STUDIO_PUBLIC_URL ?? `http://${host}:${Number(env.STUDIO_PORT ?? 8787)}/admin`;
+  let publicHost = '';
+  try { publicHost = new URL(publicUrl).hostname.toLowerCase(); } catch { /* invalid URL: only local names stay allowed */ }
+  const explicitHosts = (env.STUDIO_ALLOWED_HOSTS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  const allowedHosts = overrides.allowedHosts ?? (explicitHosts.length ? explicitHosts : [...new Set([publicHost, ...LOCAL_HOSTS].filter(Boolean))]);
   return {
-    dataDir, host,
+    dataDir, host, allowedHosts,
     port: overrides.port ?? Number(env.STUDIO_PORT ?? 8787),
-    cookieSecure: overrides.cookieSecure ?? bool(env.STUDIO_COOKIE_SECURE, !local),
+    // Secure whenever the public address is https, even though the server itself only listens on localhost behind the tunnel.
+    cookieSecure: overrides.cookieSecure ?? bool(env.STUDIO_COOKIE_SECURE, !local || publicUrl.startsWith('https://')),
     trustProxy: overrides.trustProxy ?? bool(env.STUDIO_TRUST_PROXY, false),
     allowedOrigins: overrides.allowedOrigins ?? (env.STUDIO_ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean),
     secret,
-    publicUrl: overrides.publicUrl ?? env.STUDIO_PUBLIC_URL ?? `http://${host}:${Number(env.STUDIO_PORT ?? 8787)}/admin`,
+    publicUrl,
     allowPaidProviders: overrides.allowPaidProviders ?? bool(env.STUDIO_ALLOW_PAID_PROVIDERS, false),
     anthropicApiKey: overrides.anthropicApiKey ?? env.ANTHROPIC_API_KEY ?? '',
     ffmpeg: overrides.ffmpeg ?? env.FFMPEG_PATH ?? 'ffmpeg',

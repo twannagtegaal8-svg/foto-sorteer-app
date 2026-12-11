@@ -10,7 +10,7 @@ const STAGES = [
 ];
 const STATUS_NL = { running: 'Bezig', awaiting_approval: 'Wacht op jou', done: 'Goedgekeurd', failed: 'Mislukt', cancelled: 'Geannuleerd', rejected: 'Afgewezen',
   pending_approval: 'Wacht op jou', approved: 'Goedgekeurd', changes_requested: 'Aanpassing gevraagd', superseded: 'Vervangen', published: 'Gepubliceerd',
-  scheduled: 'Gepland', publishing: 'Bezig met posten', in_inbox: 'In TikTok-inbox', queued: 'Wacht', idle: 'Wacht op werk', working: 'Aan het werk', error: 'Fout' };
+  scheduled: 'Gepland', missed: 'Gemist', publishing: 'Bezig met posten', in_inbox: 'In TikTok-inbox', queued: 'Wacht', idle: 'Wacht op werk', working: 'Aan het werk', error: 'Fout' };
 const FORMAT_NL = { tips: 'Tips', mythe: 'Mythe en waarheid', 'voor-na': 'Voor en na', vraag: 'Vraag en antwoord' };
 
 const state = { csrf: '', user: '', dash: null, agents: [], productions: [], events: [], approvals: [], approvalsTab: 'pending', day: today(), selected: new Set(), route: '', detail: null };

@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import { createReadStream, statSync } from 'node:fs';
 import type { Config } from './config.ts';
 import type { Db } from './db.ts';
@@ -79,20 +80,33 @@ export function sessionCookie(cfg: Config, token: string, maxAgeSec: number): st
   return `${COOKIE}=${token}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${maxAgeSec}${cfg.cookieSecure ? '; Secure' : ''}`;
 }
 
+/** True when the Host header names this studio (or a local name). A page on another site that rebinds its DNS to 127.0.0.1 is refused here. */
+export function hostAllowed(req: IncomingMessage, cfg: Config): boolean {
+  const raw = String(req.headers.host ?? '').toLowerCase();
+  if (!raw) return false;
+  const name = raw.startsWith('[') ? raw.slice(0, raw.indexOf(']') + 1) : raw.replace(/:\d+$/, '');
+  return cfg.allowedHosts.includes(name);
+}
+
 export function clientIp(req: IncomingMessage, cfg: Config): string {
   if (cfg.trustProxy) {
+    // The Cloudflare edge sets this header; cloudflared passes it on. Only believed when trustProxy is on.
+    const cf = String(req.headers['cf-connecting-ip'] ?? '').trim();
+    if (cf && isIP(cf)) return cf;
     const xff = String(req.headers['x-forwarded-for'] ?? '').split(',').map(s => s.trim()).filter(Boolean);
     if (xff.length) return xff[xff.length - 1];
   }
   return req.socket.remoteAddress ?? 'unknown';
 }
 
+function publicOrigin(cfg: Config): string { try { return new URL(cfg.publicUrl).origin; } catch { return ''; } }
+
 export function originAllowed(req: IncomingMessage, cfg: Config): boolean {
   const origin = req.headers.origin;
   if (!origin) return true; // not a browser cross-site request; the CSRF token still applies
   try {
     const o = new URL(String(origin));
-    return o.host === req.headers.host || cfg.allowedOrigins.includes(o.origin);
+    return o.host === req.headers.host || cfg.allowedOrigins.includes(o.origin) || o.origin === publicOrigin(cfg);
   } catch { return false; }
 }
 
