@@ -1,0 +1,21 @@
+{
+  "name": "mapjesmaker-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Persoonlijke AI-contentstudio van Mapjesmaker: verborgen beheeromgeving op /admin, eigen backend en worker.",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/start.ts",
+    "server": "node src/server.ts",
+    "worker": "node src/worker.ts",
+    "admin:create": "node src/cli.ts admin:create",
+    "admin:reset": "node src/cli.ts admin:reset",
+    "typecheck": "tsc --noEmit",
+    "test": "node --no-warnings --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
