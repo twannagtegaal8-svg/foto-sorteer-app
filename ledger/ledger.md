@@ -12,3 +12,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-10-1 | 17 Tijdlijn/jaaroverzicht (avondschemer, scroll door 2026) | 5 screenshots-chaos | nee | "Je jaar terugkijken? Veel screenshots." | 18,5 s
 2026-12-11-0 | 6 Lijstje "5 foto's die iedereen op zijn telefoon heeft" (felle kleurkaarten) | 8 humor over de camerarol | nee | "5 foto's die iedereen op zijn telefoon heeft" | 21,8 s
 2026-12-11-1 | 13 Seizoen/kerst (risograph rood/groen duotone) | 1 privacy | ja | "Kerstfoto's? Blijven van jou." | 19,2 s
+2026-12-12-0 | 2 Satisfying/ASMR (3D-tegels in sorteerbak, winters blauw) | 4 vakantiefoto's na de reis + kerstvakantie | nee | "Bijna kerstvakantie." | 17 s

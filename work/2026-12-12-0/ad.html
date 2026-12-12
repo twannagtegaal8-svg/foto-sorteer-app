@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8">
+<style>
+@font-face{font-family:Bric;src:url(../../assets/fonts/bricolage.woff2);font-weight:200 800}
+@font-face{font-family:Fig;src:url(../../assets/fonts/figtree.woff2);font-weight:300 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden;background:#cfe3f7;font-family:Fig,sans-serif;color:#0f1e3a}
+div,img,svg{position:absolute}
+#bg{left:0;top:0;width:1080px;height:1920px;background:radial-gradient(1200px 1100px at 30% 18%,#f7fbff 0,#d5e8fb 50%,#a9c9ee 100%)}
+.fl{border-radius:50%;background:#fff}
+.h{left:0;width:1080px;text-align:center;font:800 104px/112px Bric;letter-spacing:-.03em;white-space:nowrap}
+.sub{left:0;width:1080px;text-align:center;font:700 46px/58px Fig;color:#27406b;white-space:nowrap}
+.well{left:110px;width:860px;height:252px;border-radius:44px;background:#0f1e3a;box-shadow:inset 0 14px 30px #0008,0 6px 0 #fff}
+.tile{width:230px;height:230px}
+.tile i{position:absolute;left:0;top:0;width:230px;height:230px;border-radius:38px;background:#fff;box-shadow:0 16px 0 #8fa9cc,0 34px 40px #0f1e3a44}
+.tile img{left:12px;top:12px;width:206px;height:206px;border-radius:28px;object-fit:cover}
+.tile b{position:absolute;left:30px;top:18px;width:120px;height:22px;border-radius:12px;background:#ffffff66}
+.lid{left:110px;width:860px;height:138px}
+.lid .tb{left:44px;top:-34px;width:270px;height:70px;border-radius:30px 30px 0 0;background:#ffc233}
+.lid .fr{left:0;top:0;width:860px;height:138px;border-radius:34px 34px 44px 44px;background:linear-gradient(#ffd05c,#ffc233 45%,#eba90e);box-shadow:0 -8px 22px #0006,inset 0 5px 0 #ffe7a8;text-align:center;font:800 66px/136px Bric}
+.ring{border:10px solid #fff;border-radius:60px;width:250px;height:250px}
+#end{left:0;top:0;width:1080px;height:1920px;background:radial-gradient(900px 900px at 50% 38%,#22386a,#0f1e3a 75%);color:#fff;overflow:hidden}
+.ico{left:390px;top:430px;width:300px;height:300px;border-radius:72px;background:#0f1e3a;box-shadow:0 0 0 4px #ffffff33,0 40px 70px #0009}
+.ico img{left:40px;top:40px;width:220px;height:220px}
+.pill{left:215px;top:1200px;width:650px;height:130px;border-radius:65px;background:#ffc233;color:#0f1e3a;font:800 62px/128px Bric;text-align:center;box-shadow:0 14px 0 #9c7310}
+</style>
+<div id="bg"></div><div id="root"></div>
+<script>
+const cl=x=>Math.max(0,Math.min(1,x)),P=(t,a,b)=>cl((t-a)/(b-a)),L=(a,b,k)=>a+(b-a)*k;
+const eIO=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eO=x=>1-Math.pow(1-x,3),eB=x=>1+2.7*Math.pow(x-1,3)+1.7*Math.pow(x-1,2);
+const root=document.getElementById('root');
+const el=(p,c,h='',st='')=>{const d=document.createElement('div');d.className=c;d.innerHTML=h;d.style.cssText=st;p.appendChild(d);return d};
+const flakes=[...Array(46)].map((_,i)=>{const s=6+(i*7)%16;return el(root,'fl','',`width:${s}px;height:${s}px;opacity:.75`)});
+const H=(txt,y,sz,c='h')=>el(root,c,txt,`top:${y}px;`+(sz?`font-size:${sz}px`:''));
+const h0=H("Bijna<br>kerstvakantie.",170,124),h0b=H("En je zomerfoto's? Nog op één hoop.",420,0,'sub');
+const cats=[['Strand',['strand1','strand2','strand3']],['Hond',['hond1','hond2','hond3']],['Eten',['food0','eten2','eten1']],['Stad',['stad1','stad2','stad3']]];
+const words=cats.map(c=>H(c[0]+".",255,150));
+const h2=H("Alles op z'n plek.",210,100),h2b=H("Jij controleert alles eerst.",345,0,'sub'),h2c=H("Niets wordt geüpload.",415,0,'sub');
+const rowY=i=>500+i*272, slotX=j=>150+j*275, R0=2.1, RD=2.15;
+const wells=cats.map((c,i)=>el(root,'well','',`top:${rowY(i)}px`));
+const order=[5,0,10,7,2,9,4,11,1,6,3,8];
+const tiles=[];
+cats.forEach((c,i)=>c[1].forEach((n,j)=>{const k=i*3+j,o=order[k];
+ const d=el(root,'tile',`<i></i><img src="../../assets/p/${n}.jpg"><b></b>`);
+ d._i=i;d._j=j;d._px=130+(o%4)*205+((o*53)%40-20);d._py=600+Math.floor(o/4)*300+((o*97)%90-45);d._r=(o*137)%50-25;d._z=o;tiles.push(d)}));
+const rings=tiles.map(()=>el(root,'ring','',''));
+const lids=cats.map((c,i)=>el(root,'lid',`<div class="tb"></div><div class="fr">${c[0]}</div>`,`top:${rowY(i)+132}px`));
+const end=el(root,'','',''); end.id='end';
+const ico=el(end,'ico','<img src="../../assets/logo/icon.svg">');
+const nm=el(end,'h','Mapjesmaker','top:800px;font-size:142px;line-height:160px');
+const tg=el(end,'h','Netjes in mapjes,<br>vóór de kerstvakantie.','top:1000px;font:700 54px/70px Fig;color:#cfe0ff');
+const pill=el(end,'pill','mapjesmaker.nl');
+const pop=(d,t,a,b,dy=30)=>{const i=P(t,a,a+.25),o=P(t,b-.18,b);d.style.opacity=i*(1-o);d.style.transform=`translateY(${(1-eO(i))*dy-o*20}px)`};
+window.render=t=>{
+ flakes.forEach((f,i)=>{f.style.left=((i*263)%1080+Math.sin(t*1.3+i)*22)+'px';f.style.top=((i*431+t*(50+(i%5)*22))%1960-20)+'px'});
+ {const o=P(t,1.75,1.98);for(const d of[h0,h0b]){d.style.opacity=1-o;d.style.transform=`translateY(${-o*30}px) scale(${1+.03*Math.sin(Math.PI*P(t,.1,.6))})`}}
+ words.forEach((w,i)=>{const a=R0+i*RD,b=a+RD;const x=P(t,a,a+.22),o=P(t,b-.16,b-.01);w.style.opacity=x*(1-o);w.style.transform=`scale(${.6+.4*eB(x)})`});
+ const E=R0+4*RD;
+ pop(h2,t,E+.02,99);pop(h2b,t,E+.3,99);pop(h2c,t,E+.55,99);
+ wells.forEach((w,i)=>{const k=P(t,1.7+i*.07,2.15+i*.07);w.style.opacity=k;w.style.transform=`scale(${.9+.1*eB(k)})`});
+ tiles.forEach((d,n)=>{const i=d._i,j=d._j,a=R0+i*RD+.08+j*.26,k=P(t,a,a+.42),e=eIO(k);
+  const hop=(1-k)*Math.abs(Math.sin((t*2.2+d._z*.37)*Math.PI))*14*P(t,.0,.4);
+  const tx=slotX(j),ty=rowY(i)+6;
+  let s=0;for(let r=0;r<4;r++)s+=eIO(P(t,R0+r*RD-.15,R0+r*RD+.25));
+  const top=575+s*272,ly=top+(d._py-555)/690*Math.max(0,1345-top);
+  const x=L(d._px,tx,e),y=L(ly,ty,e)-Math.sin(Math.PI*k)*130-hop;
+  const q=P(t,a+.42,a+.70),sq=k<1?0:Math.sin(q*Math.PI*2)*(1-q)*.16;
+  const wave=Math.sin(Math.PI*P(t,E+.15+j*.1+i*.12,E+.55+j*.1+i*.12));
+  d.style.left=x+'px';d.style.top=(y-wave*26)+'px';
+  d.style.zIndex=k>0&&k<1?20:(k>=1?2:12+d._z%8);
+  d.style.transform=`rotate(${d._r*(1-e)}deg) scale(${1+sq+.14*Math.sin(Math.PI*k)},${1-sq+.14*Math.sin(Math.PI*k)})`;
+  const r=rings[n],g=P(t,a+.42,a+.75);r.style.left=(tx-10)+'px';r.style.top=(ty-10)+'px';r.style.opacity=g>0&&g<1?(1-g)*.9:0;r.style.transform=`scale(${1+g*.28})`;r.style.zIndex=1;
+ });
+ lids.forEach((l,i)=>{const a=R0+i*RD+1.15,k=P(t,a,a+.45),q=P(t,a+.45,a+.75),sq=Math.sin(q*Math.PI*2)*(1-q)*.1;
+  l.style.zIndex=10;l.style.opacity=k>0?1:0;l.style.transform=`translateX(${-(1-eIO(k))*1100}px) scale(${1+sq*.4},${1-sq})`});
+ for(const d of[h0,h0b,h2,h2b,h2c,...words])d.style.zIndex=25;
+ const w=eIO(P(t,13.3,13.85));end.style.zIndex=40;end.style.clipPath=`circle(${w*1500}px at 540px 1000px)`;
+ const ik=P(t,13.6,14.15);ico.style.transform=`scale(${eB(ik)}) rotate(${(1-ik)*-14}deg)`;
+ pop(nm,t,13.9,99,50);pop(tg,t,14.15,99,40);
+ const pk=P(t,14.4,14.9);pill.style.transform=`scale(${eB(pk)*(1+.03*Math.max(0,Math.sin((t-15.2)*5))*P(t,15.2,15.4))})`;
+};
+render(0);
+</script>
