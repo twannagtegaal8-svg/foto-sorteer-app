@@ -84,7 +84,7 @@
   .faq-none { color: var(--muted); }
   .contact { display: grid; gap: var(--s2); max-width: 34rem; }
   .contact label { font-weight: 600; margin-top: var(--s3); }
-  .contact input, .contact textarea { width: 100%; min-height: var(--touch); }
+  .contact input, .contact textarea, .contact select { width: 100%; min-height: var(--touch); }
   .contact textarea { resize: vertical; }
   .contact .btn { margin-top: var(--s4); justify-self: start; }
   .contact .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
