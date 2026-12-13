@@ -1,10 +1,19 @@
-export interface Message { name: string; email: string; text: string; /** Hidden field: only bots fill it in. */ trap?: string }
+/** What the message is about; it only ends up in the mail's title so the inbox is easy to sort. */
+export const TOPICS: ReadonlyArray<readonly [id: string, label: string]> = [
+  ['vraag', 'Een vraag'], ['fout', 'Iets werkt niet'], ['idee', 'Een idee of suggestie'], ['samenwerking', 'Samenwerking'], ['anders', 'Anders'],
+];
+export interface Message { name: string; email: string; text: string; topic?: string; /** Hidden field: only bots fill it in. */ trap?: string }
 export type SendResult = { ok: true } | { ok: false; reason: 'invalid' | 'too-soon' | 'off' | 'failed'; hint: string };
 
 const MIN_GAP_MS = 30_000;
 const MAX_TEXT = 3000;
 const looksLikeEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
 let lastSent = 0;
+
+const subjectFor = (topic?: string) => {
+  const label = TOPICS.find(([id]) => id === topic)?.[1];
+  return label ? `Bericht via Mapjesmaker: ${label}` : 'Bericht via Mapjesmaker';
+};
 
 export function validate(m: Message): string | null {
   if (m.text.trim().length < 5) return 'Schrijf een bericht van minstens een paar woorden.';
@@ -23,7 +32,7 @@ export async function sendMessage(m: Message, key: string, endpoint: string, now
   try {
     const res = await doFetch(endpoint, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: key, subject: 'Bericht via Mapjesmaker', name: m.name.trim() || 'Anoniem', email: m.email.trim() || undefined, message: m.text.trim() }),
+      body: JSON.stringify({ access_key: key, subject: subjectFor(m.topic), name: m.name.trim() || 'Anoniem', email: m.email.trim() || undefined, message: m.text.trim() }),
       signal: AbortSignal.timeout(15_000),
     });
     const body = await res.json().catch(() => null) as { success?: boolean } | null;

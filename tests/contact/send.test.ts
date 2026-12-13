@@ -36,3 +36,17 @@ test('netwerkfout of afwijzing geeft een duidelijke melding', async () => {
   expect(await sendMessage(msg, 'KEY', 'https://x', 1e6, (() => Promise.reject(new Error('net'))) as unknown as typeof fetch)).toMatchObject({ reason: 'failed' });
   expect(await sendMessage(msg, 'KEY', 'https://x', 1e6, (() => Promise.resolve(new Response('{"success":false}', { status: 400 }))) as unknown as typeof fetch)).toMatchObject({ reason: 'failed' });
 });
+test('gekozen onderwerp komt in de mailtitel, niet in een extra veld', async () => {
+  const f = vi.fn(ok);
+  await sendMessage({ ...msg, topic: 'fout' }, 'KEY', 'https://x', 1e6, f as unknown as typeof fetch);
+  const body = JSON.parse(f.mock.calls[0][1]!.body as string);
+  expect(body.subject).toBe('Bericht via Mapjesmaker: Iets werkt niet');
+  expect(Object.keys(body).sort()).toEqual(['access_key', 'email', 'message', 'name', 'subject']);
+});
+test('zonder of met onbekend onderwerp blijft de mailtitel gewoon', async () => {
+  for (const topic of [undefined, '', 'rommel']) {
+    const f = vi.fn(ok); resetSendLimit();
+    await sendMessage({ ...msg, topic }, 'KEY', 'https://x', 1e6, f as unknown as typeof fetch);
+    expect(JSON.parse(f.mock.calls[0][1]!.body as string).subject).toBe('Bericht via Mapjesmaker');
+  }
+});
