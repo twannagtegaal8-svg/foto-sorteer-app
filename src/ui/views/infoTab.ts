@@ -1,4 +1,5 @@
 import { diagnoseButton } from '../diagnose';
+import { CONTACT_ACCESS_KEY } from '../../contact/config';
 import { h } from '../dom';
 
 const faq = (q: string, a: string) => h('details', { class: 'faq' }, h('summary', {}, q), h('p', {}, a));
@@ -19,6 +20,7 @@ export function infoTab(): HTMLElement {
         h('h2', {}, 'Je privacy'),
         h('p', {}, 'Je foto’s en video’s worden nooit geüpload. Alles gebeurt op je eigen apparaat. Alleen de herkenningsmodellen worden één keer gedownload.'),
         h('p', {}, 'Mapjesmaker verandert of verwijdert je originele bestanden nooit. Het maakt alleen kopieën in nieuwe mappen.'),
+        ...(CONTACT_ACCESS_KEY ? [h('p', {}, 'Stuur je zelf een bericht via Contact, dan gaat alleen die tekst (en je e-mailadres, als je dat invult) via de dienst Web3Forms naar de maker van Mapjesmaker.')] : []),
         h('h2', {}, 'Welke apparaten?'),
         h('p', {}, 'Op een computer met Chrome of Edge kun je rechtstreeks naar een map bewaren. In andere browsers en op telefoons bewaar je zipbestanden.'))),
     faqSection(),
