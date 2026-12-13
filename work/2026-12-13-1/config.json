@@ -1,0 +1,120 @@
+{
+ "palette": "indigo",
+ "groups": [
+  {
+   "name": "Eten",
+   "files": [
+    "eten1",
+    "eten2",
+    "eten3",
+    "food3",
+    "food4",
+    "food5"
+   ]
+  },
+  {
+   "name": "Strand",
+   "files": [
+    "beach0",
+    "beach1",
+    "beach2",
+    "beach3",
+    "beach4",
+    "beach5"
+   ]
+  },
+  {
+   "name": "Familie",
+   "files": [
+    "family0",
+    "family1",
+    "family2",
+    "family3",
+    "family4",
+    "family5"
+   ]
+  },
+  {
+   "name": "Honden",
+   "files": [
+    "hond1",
+    "hond2",
+    "hond3"
+   ]
+  },
+  {
+   "name": "Stad",
+   "files": [
+    "stad1",
+    "stad2",
+    "stad3"
+   ]
+  },
+  {
+   "name": "Reizen",
+   "files": [
+    "strand1",
+    "strand2",
+    "strand3"
+   ]
+  }
+ ],
+ "extra": [
+  "beach0",
+  "family1",
+  "hond2",
+  "stad2",
+  "strand2",
+  "eten1",
+  "family4",
+  "food4",
+  "beach3",
+  "hond1",
+  "food0",
+  "food1",
+  "food2"
+ ],
+ "t1": [
+  [
+   "Per",
+   "persoon."
+  ],
+  [
+   "Per",
+   "onderwerp."
+  ]
+ ],
+ "t2": [
+  [
+   "Netjes",
+   "in"
+  ],
+  [
+   "eigen",
+   "mappen."
+  ]
+ ],
+ "t3": [
+  [
+   "Jij",
+   "kijkt"
+  ],
+  [
+   "alles",
+   "na."
+  ]
+ ],
+ "t4": [
+  [
+   "Alles",
+   "blijft"
+  ],
+  [
+   "bij",
+   "jou."
+  ]
+ ],
+ "s4": "Niets wordt geüpload.",
+ "s2": "Foto’s en video’s, vanzelf in mappen.",
+ "tag": "Foto’s en video’s vanzelf sorteren."
+}
