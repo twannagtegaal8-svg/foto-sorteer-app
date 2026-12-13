@@ -1,0 +1,1745 @@
+{
+"source": {
+"name": "SFX Kit by Wyzowl",
+"url": "https://github.com/wyzowl/sfx-kit",
+"version": "1.0.0",
+"commit": "92780e7ab0cdfb557497a988089c47f46e8c7412",
+"license": "CC0-1.0"
+},
+"categories": [
+{
+"id": "whooshes",
+"title": "Whooshes",
+"description": "Movement, sliding, flying and transitions"
+},
+{
+"id": "swishes-and-zips",
+"title": "Swishes and zips",
+"description": "Quick, sharp movement: flicks, cuts, and things zipping in or out"
+},
+{
+"id": "swipes",
+"title": "Swipes",
+"description": "Fingers swiping across screens: app demos, cards and carousels"
+},
+{
+"id": "reverse-whooshes",
+"title": "Reverse whooshes",
+"description": "Air drawn in to a sudden stop: things collapsing into a point, and the build into a cut"
+},
+{
+"id": "risers-and-fallers",
+"title": "Risers and fallers",
+"description": "Building anticipation before a reveal, and things descending or leaving"
+},
+{
+"id": "bounce-spin-zoom",
+"title": "Bounce, spin and zoom",
+"description": "Bouncing, springing, spinning and zooming"
+},
+{
+"id": "impacts",
+"title": "Impacts",
+"description": "Objects landing, colliding and hitting"
+},
+{
+"id": "cinematic-hits",
+"title": "Cinematic hits",
+"description": "Big, bass-heavy hits for title slams, trailer beats and dramatic moments"
+},
+{
+"id": "booms-and-bass",
+"title": "Booms and bass",
+"description": "Deep booms and drops, sub drops, 808s and rumbles, for big reveals, title cards and scene changes"
+},
+{
+"id": "pops",
+"title": "Pops",
+"description": "Elements appearing, scaling and popping into view"
+},
+{
+"id": "appear-and-vanish",
+"title": "Appear and vanish",
+"description": "Things vanishing in a puff, dissolving, materialising, flipping over and bursting"
+},
+{
+"id": "shape-changes",
+"title": "Shape changes",
+"description": "Shapes and icons growing, shrinking, morphing, stretching, inflating and filling"
+},
+{
+"id": "interface",
+"title": "Interface",
+"description": "Clicks, taps, toggles and switches, snaps, clips, claps and hovers"
+},
+{
+"id": "keyboard",
+"title": "Keyboard",
+"description": "Typing, keypresses and text entry"
+},
+{
+"id": "writing-and-drawing",
+"title": "Writing and drawing",
+"description": "Pens, pencils, markers and chalk: writing, drawing and ticking, erasing and highlighting"
+},
+{
+"id": "phone",
+"title": "Phone",
+"description": "Phones vibrating, ringing and dialling"
+},
+{
+"id": "mechanical",
+"title": "Mechanical",
+"description": "Locks, latches, switches, shutters and other mechanisms"
+},
+{
+"id": "foley",
+"title": "Foley",
+"description": "Paper, card, fabric, plastic, glass and wood being handled"
+},
+{
+"id": "everyday-props",
+"title": "Everyday props",
+"description": "Pages, books, scissors, tape, boxes, zips, bells and water"
+},
+{
+"id": "notifications",
+"title": "Notifications",
+"description": "Success and failure, errors, alerts, messages and attention"
+},
+{
+"id": "tones",
+"title": "Tones",
+"description": "Single notes: a ding for highlights, and steps that rise as text or list items appear"
+},
+{
+"id": "shimmers",
+"title": "Shimmers",
+"description": "Highlights, sparkles and positive reveals"
+},
+{
+"id": "logo-stings",
+"title": "Logo stings",
+"description": "Short signatures for logo reveals, end cards and title moments"
+},
+{
+"id": "celebration",
+"title": "Celebration",
+"description": "Applause, party poppers, confetti and fireworks"
+},
+{
+"id": "time",
+"title": "Time",
+"description": "Clocks ticking, alarms, timers, stopwatches and countdowns"
+},
+{
+"id": "money",
+"title": "Money",
+"description": "Coins, a till, paying by card and counting notes"
+},
+{
+"id": "digital",
+"title": "Digital",
+"description": "Scanning, processing, glitches, static and data security"
+},
+{
+"id": "data",
+"title": "Data",
+"description": "Count-ups, progress, bars, charts and numbers landing"
+}
+],
+"sounds": [
+{
+"id": "appear-burst",
+"name": "Burst",
+"category": "appear-and-vanish",
+"file": "sounds/appear-and-vanish/appear-burst.flac",
+"duration": 1.005,
+"description": "Something bursting apart: a pop, a thump and pieces scattering.",
+"character": "pop and scatter",
+"useFor": [
+"A bubble or shape bursting",
+"Breaking free, breaking through",
+"An explosion of ideas or confetti"
+],
+"avoidFor": [
+"Things that simply slide or fade (a whoosh suits those)"
+],
+"tags": [
+"appear",
+"disappear",
+"reveal",
+"burst",
+"motion graphics",
+"natural"
+],
+"sync": {
+"at": 0.01,
+"meets": "instant",
+"how": "Sync point on the frame it bursts."
+},
+"level": {
+"lufs": -21,
+"tier": "burst"
+},
+"rate": [
+0.85,
+1.2
+],
+"pairsWith": [
+{
+"category": "shimmers",
+"how": "A magical reveal: materialise with a soft shimmer starting where it settles."
+}
+]
+},
+{
+"id": "appear-poof",
+"name": "Poof",
+"category": "appear-and-vanish",
+"file": "sounds/appear-and-vanish/appear-poof.flac",
+"duration": 0.62,
+"description": "A poof: something vanishing in a puff of smoke, a few glints as it clears.",
+"character": "puff and glints",
+"useFor": [
+"Something vanishing, magically",
+"An icon or problem disappearing",
+"A quick change of scene"
+],
+"avoidFor": [
+"Things that simply slide or fade (a whoosh suits those)"
+],
+"tags": [
+"appear",
+"disappear",
+"reveal",
+"poof",
+"motion graphics",
+"natural"
+],
+"sync": {
+"at": 0.026,
+"meets": "instant",
+"how": "Sync point on the frame it vanishes in its puff."
+},
+"level": {
+"lufs": -23,
+"tier": "poof"
+},
+"rate": [
+0.85,
+1.2
+],
+"pairsWith": [
+{
+"category": "shimmers",
+"how": "A magical reveal: materialise with a soft shimmer starting where it settles."
+}
+]
+},
+{
+"id": "boom-drop-strong",
+"name": "Boom drop, strong",
+"category": "booms-and-bass",
+"file": "sounds/booms-and-bass/boom-drop-strong.flac",
+"duration": 4.293,
+"description": "A huge, sinking drop with a rolling rumble: the biggest moment.",
+"character": "huge, sinking boom",
+"useFor": [
+"The reveal after a build (a riser or reverse whoosh into it)",
+"A bold opening or a section opener",
+"A dramatic pause: the bottom dropping out"
+],
+"avoidFor": [
+"On top of speech: its low end masks it",
+"Small elements and UI",
+"Calm or understated films"
+],
+"tags": [
+"boom",
+"drop",
+"sub",
+"deep",
+"low",
+"reveal",
+"strong",
+"natural"
+],
+"sync": {
+"at": 0.095,
+"meets": "instant",
+"how": "Sync point on the frame of the reveal or the landing (it's at the very start). Leave the tail to ring out: the hall is part of it."
+},
+"level": {
+"lufs": -22,
+"tier": "strong"
+},
+"rate": [
+0.9,
+1.1
+],
+"pairsWith": [
+{
+"category": "risers-and-fallers",
+"how": "A built-up reveal: the riser's end on the boom's sync point."
+},
+{
+"category": "reverse-whooshes",
+"how": "A pull into a big moment: the reverse whoosh's stop on the boom's sync point."
+},
+{
+"category": "shimmers",
+"how": "A big, bright reveal: the boom with a shimmer starting with it at \u22124 dB."
+}
+]
+},
+{
+"id": "boom-hit-medium",
+"name": "Boom hit, medium",
+"category": "booms-and-bass",
+"file": "sounds/booms-and-bass/boom-hit-medium.flac",
+"duration": 1.301,
+"description": "A deep, rounded boom with a warm hall.",
+"character": "deep, rounded boom",
+"useFor": [
+"A title card or logo landing with weight",
+"A big statement or a key number",
+"A scene change with impact"
+],
+"avoidFor": [
+"On top of speech: its low end masks it",
+"Small elements and UI"
+],
+"tags": [
+"boom",
+"hit",
+"sub",
+"deep",
+"low",
+"reveal",
+"medium",
+"natural"
+],
+"sync": {
+"at": 0.038,
+"meets": "instant",
+"how": "Sync point on the frame of the reveal or the landing (it's at the very start). Leave the tail to ring out: the hall is part of it."
+},
+"level": {
+"lufs": -24.5,
+"tier": "medium"
+},
+"rate": [
+0.9,
+1.1
+],
+"pairsWith": [
+{
+"category": "risers-and-fallers",
+"how": "A built-up reveal: the riser's end on the boom's sync point."
+},
+{
+"category": "reverse-whooshes",
+"how": "A pull into a big moment: the reverse whoosh's stop on the boom's sync point."
+},
+{
+"category": "shimmers",
+"how": "A big, bright reveal: the boom with a shimmer starting with it at \u22124 dB."
+}
+]
+},
+{
+"id": "cinematic-drum-big",
+"name": "Cinematic drum hit, big",
+"category": "cinematic-hits",
+"file": "sounds/cinematic-hits/cinematic-drum-big.flac",
+"duration": 2.178,
+"description": "A giant drum struck hard: the crack of the stick and a big, deep boom.",
+"character": "big, drum and boom",
+"useFor": [
+"Title slams and trailer beats",
+"A logo or product landing with force",
+"Dramatic reveals",
+"Big moments: a title, a reveal, a turning point"
+],
+"avoidFor": [
+"On top of speech: the bass masks it",
+"Calm, understated or friendly films",
+"Small elements and UI"
+],
+"tags": [
+"cinematic",
+"impact",
+"hit",
+"trailer",
+"bass",
+"sub",
+"drum",
+"big",
+"natural"
+],
+"sync": {
+"at": 0.011,
+"meets": "instant",
+"how": "Sync point on the frame of the hit: the title landing, the cut, the reveal. Let the hall ring out."
+},
+"level": {
+"lufs": -20,
+"tier": "big"
+},
+"rate": [
+0.85,
+1.15
+],
+"pairsWith": [
+{
+"category": "reverse-whooshes",
+"how": "A pull into the hit: the reverse whoosh's stop on the hit's sync point."
+},
+{
+"category": "risers-and-fallers",
+"how": "A built-up hit: a strong riser whose end meets the hit."
+}
+]
+},
+{
+"id": "cinematic-metal-big",
+"name": "Cinematic metal hit, big",
+"category": "cinematic-hits",
+"file": "sounds/cinematic-hits/cinematic-metal-big.flac",
+"duration": 2.115,
+"description": "A big metal hit: a deep clang of steel ringing on.",
+"character": "big, steel clang",
+"useFor": [
+"Industrial, engineering and tech reveals",
+"A heavy, hard statement",
+"Strength, machines and steel",
+"Big moments: a title, a reveal, a turning point"
+],
+"avoidFor": [
+"On top of speech: the bass masks it",
+"Calm, understated or friendly films",
+"Small elements and UI"
+],
+"tags": [
+"cinematic",
+"impact",
+"hit",
+"trailer",
+"bass",
+"sub",
+"metal",
+"big",
+"natural"
+],
+"sync": {
+"at": 0.03,
+"meets": "instant",
+"how": "Sync point on the frame of the hit: the title landing, the cut, the reveal. Let the hall ring out."
+},
+"level": {
+"lufs": -20,
+"tier": "big"
+},
+"rate": [
+0.85,
+1.15
+],
+"pairsWith": [
+{
+"category": "reverse-whooshes",
+"how": "A pull into the hit: the reverse whoosh's stop on the hit's sync point."
+},
+{
+"category": "risers-and-fallers",
+"how": "A built-up hit: a strong riser whose end meets the hit."
+}
+]
+},
+{
+"id": "cinematic-slam-big",
+"name": "Cinematic slam, big",
+"category": "cinematic-hits",
+"file": "sounds/cinematic-hits/cinematic-slam-big.flac",
+"duration": 2.225,
+"description": "A big slam: a heavy wooden door crashing shut in a hall.",
+"character": "big, wooden slam",
+"useFor": [
+"A door closing on a scene, or an ending",
+"Something final: done, locked, decided",
+"A hard cut to black",
+"Big moments: a title, a reveal, a turning point"
+],
+"avoidFor": [
+"On top of speech: the bass masks it",
+"Calm, understated or friendly films",
+"Small elements and UI"
+],
+"tags": [
+"cinematic",
+"impact",
+"hit",
+"trailer",
+"bass",
+"sub",
+"slam",
+"big",
+"natural"
+],
+"sync": {
+"at": 0.011,
+"meets": "instant",
+"how": "Sync point on the frame of the hit: the title landing, the cut, the reveal. Let the hall ring out."
+},
+"level": {
+"lufs": -20,
+"tier": "big"
+},
+"rate": [
+0.85,
+1.15
+],
+"pairsWith": [
+{
+"category": "reverse-whooshes",
+"how": "A pull into the hit: the reverse whoosh's stop on the hit's sync point."
+},
+{
+"category": "risers-and-fallers",
+"how": "A built-up hit: a strong riser whose end meets the hit."
+}
+]
+},
+{
+"id": "click-button-firm",
+"name": "Button click, firm",
+"category": "interface",
+"file": "sounds/interface/click-button-firm.flac",
+"duration": 0.02,
+"description": "A firm, bright button click with a little snap.",
+"character": "bright, plastic click",
+"useFor": [
+"Pressing on-screen buttons",
+"Submitting a form",
+"Confirming a choice"
+],
+"avoidFor": [
+"Rapid repeated clicks (use soft or medium)"
+],
+"tags": [
+"click",
+"button",
+"firm",
+"ui",
+"interface",
+"natural"
+],
+"sync": {
+"at": 0.009,
+"meets": "instant",
+"how": "Put the sync point on the frame the press lands."
+},
+"level": {
+"lufs": -25,
+"tier": "firm"
+},
+"rate": [
+0.9,
+1.15
+],
+"pairsWith": [
+{
+"category": "notifications",
+"how": "A button that confirms something: the click first, the notification tone 60\u2013120 ms later."
+},
+{
+"category": "mechanical",
+"how": "A physical switch on screen: the click with a mechanical switch at \u22126 dB."
+}
+]
+},
+{
+"id": "click-button-soft",
+"name": "Button click, soft",
+"category": "interface",
+"file": "sounds/interface/click-button-soft.flac",
+"duration": 0.016,
+"description": "A gentle, soft press of a small button.",
+"character": "crisp, plastic click",
+"useFor": [
+"Pressing on-screen buttons",
+"Submitting a form",
+"Confirming a choice"
+],
+"avoidFor": [
+"Moments that need to be noticed over music"
+],
+"tags": [
+"click",
+"button",
+"soft",
+"ui",
+"interface",
+"natural"
+],
+"sync": {
+"at": 0.009,
+"meets": "instant",
+"how": "Put the sync point on the frame the press lands."
+},
+"level": {
+"lufs": -29,
+"tier": "soft"
+},
+"rate": [
+0.9,
+1.15
+],
+"pairsWith": [
+{
+"category": "notifications",
+"how": "A button that confirms something: the click first, the notification tone 60\u2013120 ms later."
+},
+{
+"category": "mechanical",
+"how": "A physical switch on screen: the click with a mechanical switch at \u22126 dB."
+}
+]
+},
+{
+"id": "foley-card-slide",
+"name": "Card slide",
+"category": "foley",
+"file": "sounds/foley/foley-card-slide.flac",
+"duration": 0.362,
+"description": "A card slid across a table: a smooth little zip.",
+"character": "card, slide",
+"useFor": [
+"Cards dealt or placed",
+"Business or credit cards",
+"Tickets and labels",
+"Something sliding into or across the frame"
+],
+"avoidFor": [
+"Single taps (use touch)"
+],
+"tags": [
+"foley",
+"card",
+"slide",
+"material",
+"natural"
+],
+"fitsSeconds": [
+0.3,
+0.38
+],
+"sync": {
+"at": 0,
+"meets": "action-start",
+"how": "Start it with the move; its level follows a natural speed curve (fastest in the middle), so it suits an ease-in-out move of about the same length."
+},
+"level": {
+"lufs": -25,
+"tier": "slide"
+},
+"rate": [
+0.9,
+1.12
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "Something physical moving quickly: a soft whoosh with the slide at \u22126 dB, or the touch on the landing."
+},
+{
+"category": "impacts",
+"how": "Something heavier set down: a light impact with the touch for the material's texture."
+}
+]
+},
+{
+"id": "foley-card-touch",
+"name": "Card touch",
+"category": "foley",
+"file": "sounds/foley/foley-card-touch.flac",
+"duration": 0.05,
+"description": "A stiff card set down: a short, crisp tack.",
+"character": "card, touch",
+"useFor": [
+"Cards dealt or placed",
+"Business or credit cards",
+"Tickets and labels",
+"Something being touched, tapped or set down"
+],
+"avoidFor": [
+"Long movements (use slide)"
+],
+"tags": [
+"foley",
+"card",
+"touch",
+"material",
+"natural"
+],
+"sync": {
+"at": 0.01,
+"meets": "instant",
+"how": "Sync point on the frame of contact."
+},
+"level": {
+"lufs": -24,
+"tier": "touch"
+},
+"rate": [
+0.9,
+1.12
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "Something physical moving quickly: a soft whoosh with the slide at \u22126 dB, or the touch on the landing."
+},
+{
+"category": "impacts",
+"how": "Something heavier set down: a light impact with the touch for the material's texture."
+}
+]
+},
+{
+"id": "foley-paper-touch",
+"name": "Paper touch",
+"category": "foley",
+"file": "sounds/foley/foley-paper-touch.flac",
+"duration": 0.31,
+"description": "A sheet of paper handled: a quick crinkle and rustle.",
+"character": "paper, touch",
+"useFor": [
+"Documents, letters and invoices appearing",
+"Pages turning or notes being handled",
+"Paperwork and forms",
+"Something being touched, tapped or set down"
+],
+"avoidFor": [
+"Long movements (use slide)"
+],
+"tags": [
+"foley",
+"paper",
+"touch",
+"material",
+"natural"
+],
+"sync": {
+"at": 0.022,
+"meets": "instant",
+"how": "Sync point on the frame of contact."
+},
+"level": {
+"lufs": -24,
+"tier": "touch"
+},
+"rate": [
+0.9,
+1.12
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "Something physical moving quickly: a soft whoosh with the slide at \u22126 dB, or the touch on the landing."
+},
+{
+"category": "impacts",
+"how": "Something heavier set down: a light impact with the touch for the material's texture."
+}
+]
+},
+{
+"id": "impact-deep-hard",
+"name": "Impact, deep, on a hard surface",
+"category": "impacts",
+"file": "sounds/impacts/impact-deep-hard.flac",
+"duration": 1.205,
+"description": "A deep, hard hit: a crisp crack over a heavy, rumbling low end.",
+"character": "deep, solid",
+"useFor": [
+"Big, weighty landings with real bass",
+"A title or object slamming down",
+"Moments that need to be felt",
+"Crisp, confident landings"
+],
+"avoidFor": [
+"On top of speech: the bass masks it",
+"Small elements",
+"Calm, softly spoken films"
+],
+"tags": [
+"impact",
+"hit",
+"land",
+"drop",
+"crisp",
+"deep",
+"bass",
+"sub",
+"cinematic",
+"natural"
+],
+"sync": {
+"at": 0.01,
+"meets": "instant",
+"how": "Put the sync point (the moment of contact) exactly where the thing lands: usually the last frame of its move, or the first frame it's at rest."
+},
+"level": {
+"lufs": -19,
+"tier": "deep"
+},
+"rate": [
+0.92,
+1.1
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "A move into a landing: the whoosh on the move (its sync point at the move's fastest point), the impact on the frame it lands. Use a whoosh one step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something landing and appearing: the impact for the weight, a small pop on top at about \u22126 dB."
+}
+]
+},
+{
+"id": "impact-light-firm",
+"name": "Impact, light, on a firm surface",
+"category": "impacts",
+"file": "sounds/impacts/impact-light-firm.flac",
+"duration": 0.099,
+"description": "A light wooden tap: a small object set down on a table.",
+"character": "deep, woody",
+"useFor": [
+"Small elements landing or snapping into place",
+"Icons dropping into a grid",
+"Labels and tags settling",
+"Natural, everyday landings"
+],
+"avoidFor": [
+"Big, heavy moves"
+],
+"tags": [
+"impact",
+"hit",
+"land",
+"drop",
+"knock",
+"light",
+"natural"
+],
+"sync": {
+"at": 0.011,
+"meets": "instant",
+"how": "Put the sync point (the moment of contact) exactly where the thing lands: usually the last frame of its move, or the first frame it's at rest."
+},
+"level": {
+"lufs": -25,
+"tier": "light"
+},
+"rate": [
+0.92,
+1.1
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "A move into a landing: the whoosh on the move (its sync point at the move's fastest point), the impact on the frame it lands. Use a whoosh one step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something landing and appearing: the impact for the weight, a small pop on top at about \u22126 dB."
+}
+]
+},
+{
+"id": "impact-light-soft",
+"name": "Impact, light, on a soft surface",
+"category": "impacts",
+"file": "sounds/impacts/impact-light-soft.flac",
+"duration": 0.166,
+"description": "A light, muffled landing: something small dropping onto a cushion.",
+"character": "deep, muffled",
+"useFor": [
+"Small elements landing or snapping into place",
+"Icons dropping into a grid",
+"Labels and tags settling",
+"Gentle, friendly landings"
+],
+"avoidFor": [
+"Big, heavy moves",
+"Moments that need a crisp edge"
+],
+"tags": [
+"impact",
+"hit",
+"land",
+"drop",
+"thud",
+"light",
+"natural"
+],
+"sync": {
+"at": 0.012,
+"meets": "instant",
+"how": "Put the sync point (the moment of contact) exactly where the thing lands: usually the last frame of its move, or the first frame it's at rest."
+},
+"level": {
+"lufs": -25,
+"tier": "light"
+},
+"rate": [
+0.92,
+1.1
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "A move into a landing: the whoosh on the move (its sync point at the move's fastest point), the impact on the frame it lands. Use a whoosh one step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something landing and appearing: the impact for the weight, a small pop on top at about \u22126 dB."
+}
+]
+},
+{
+"id": "impact-medium-firm",
+"name": "Impact, medium, on a firm surface",
+"category": "impacts",
+"file": "sounds/impacts/impact-medium-firm.flac",
+"duration": 0.175,
+"description": "A solid knock: a medium-sized object landing on wood.",
+"character": "deep, woody",
+"useFor": [
+"Cards and panels landing",
+"Objects dropping into frame",
+"A title setting into place",
+"Natural, everyday landings"
+],
+"avoidFor": [
+"Tiny details"
+],
+"tags": [
+"impact",
+"hit",
+"land",
+"drop",
+"knock",
+"medium",
+"natural"
+],
+"sync": {
+"at": 0.012,
+"meets": "instant",
+"how": "Put the sync point (the moment of contact) exactly where the thing lands: usually the last frame of its move, or the first frame it's at rest."
+},
+"level": {
+"lufs": -22,
+"tier": "medium"
+},
+"rate": [
+0.92,
+1.1
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "A move into a landing: the whoosh on the move (its sync point at the move's fastest point), the impact on the frame it lands. Use a whoosh one step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something landing and appearing: the impact for the weight, a small pop on top at about \u22126 dB."
+}
+]
+},
+{
+"id": "mechanical-latch-heavy",
+"name": "Latch, heavy",
+"category": "mechanical",
+"file": "sounds/mechanical/mechanical-latch-heavy.flac",
+"duration": 0.191,
+"description": "A door latch catching: a slide and a solid click home.",
+"character": "heavy, click home",
+"useFor": [
+"A door, lid or panel closing",
+"Something clicking securely into place",
+"Locking a card or module in"
+],
+"avoidFor": [
+"Small, delicate UI (use light)"
+],
+"tags": [
+"mechanical",
+"latch",
+"heavy",
+"physical",
+"natural"
+],
+"sync": {
+"at": 0.078,
+"meets": "instant",
+"how": "Sync point on the frame it closes."
+},
+"level": {
+"lufs": -22.5,
+"tier": "heavy"
+},
+"rate": [
+0.9,
+1.12
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "A heavy door or lid closing: the latch at its sync point with a light or medium impact at \u22126 dB."
+},
+{
+"category": "interface",
+"how": "A UI control with a physical feel: the click with the mechanism at \u22126 dB."
+}
+]
+},
+{
+"id": "mechanical-latch-light",
+"name": "Latch, light",
+"category": "mechanical",
+"file": "sounds/mechanical/mechanical-latch-light.flac",
+"duration": 0.112,
+"description": "A small latch clicking shut, like a cabinet door.",
+"character": "light, click home",
+"useFor": [
+"A door, lid or panel closing",
+"Something clicking securely into place",
+"Locking a card or module in"
+],
+"avoidFor": [
+"Big, heavy objects (use heavy)"
+],
+"tags": [
+"mechanical",
+"latch",
+"light",
+"physical",
+"natural"
+],
+"sync": {
+"at": 0.052,
+"meets": "instant",
+"how": "Sync point on the frame it closes."
+},
+"level": {
+"lufs": -25,
+"tier": "light"
+},
+"rate": [
+0.9,
+1.12
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "A heavy door or lid closing: the latch at its sync point with a light or medium impact at \u22126 dB."
+},
+{
+"category": "interface",
+"how": "A UI control with a physical feel: the click with the mechanism at \u22126 dB."
+}
+]
+},
+{
+"id": "pop-medium-in",
+"name": "Pop in, medium",
+"category": "pops",
+"file": "sounds/pops/pop-medium-in.flac",
+"duration": 0.06,
+"description": "A round, friendly pop that lifts into place.",
+"character": "round, lip pop",
+"useFor": [
+"Elements appearing or scaling up into view",
+"Icons, badges and stickers popping in",
+"Points on a chart appearing",
+"Cards, buttons and labels"
+],
+"avoidFor": [
+"Things leaving the screen (use pop out)"
+],
+"tags": [
+"pop",
+"appear",
+"medium",
+"natural"
+],
+"sync": {
+"at": 0.011,
+"meets": "instant",
+"how": "Put the sync point where the element reaches full size (pop in, bubble) or where it vanishes (pop out). For a scale-up with overshoot, the sync point at the peak of the overshoot."
+},
+"level": {
+"lufs": -22.5,
+"tier": "medium"
+},
+"rate": [
+0.85,
+1.25
+],
+"pairsWith": [
+{
+"category": "whooshes",
+"how": "Something flying in and appearing: the whoosh during the move, the pop at its end, about 3 dB under the whoosh."
+},
+{
+"category": "notifications",
+"how": "A message or badge appearing: the pop as it appears, the notification tone right after (40\u201380 ms)."
+}
+]
+},
+{
+"id": "reverse-whoosh-long-strong",
+"name": "Reverse whoosh, long and strong",
+"category": "reverse-whooshes",
+"file": "sounds/reverse-whooshes/reverse-whoosh-long-strong.flac",
+"duration": 1.358,
+"description": "A long strong, bright reverse whoosh: air drawn in, building to a sudden stop.",
+"character": "bright, full pull to a stop",
+"useFor": [
+"Something collapsing or shrinking into a point",
+"The build into a hard cut, a hit or a reveal",
+"An element pulled back into a button or icon",
+"A slow pull before a big moment"
+],
+"avoidFor": [
+"Moments that should land softly (it stops dead)",
+"Calm, understated films"
+],
+"tags": [
+"reverse",
+"whoosh",
+"suck",
+"build",
+"collapse",
+"air",
+"long",
+"strong",
+"natural"
+],
+"fitsSeconds": [
+0.89,
+1.21
+],
+"sync": {
+"at": 1.165,
+"meets": "arrival",
+"how": "Place it so its end (the sync point) lands on the moment of collapse, the cut or the hit: start = that moment \u2212 sync.at."
+},
+"level": {
+"lufs": -20,
+"tier": "strong"
+},
+"rate": [
+0.85,
+1.15
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "A pull into a hit: the reverse whoosh, its end on the impact's sync point."
+},
+{
+"category": "booms-and-bass",
+"how": "A big moment: the reverse whoosh into a boom starting on its sync point."
+},
+{
+"category": "pops",
+"how": "Something sucked into a point and gone: the reverse whoosh with a small pop out at its end, at \u22126 dB."
+}
+]
+},
+{
+"id": "reverse-whoosh-medium-strong",
+"name": "Reverse whoosh, medium and strong",
+"category": "reverse-whooshes",
+"file": "sounds/reverse-whooshes/reverse-whoosh-medium-strong.flac",
+"duration": 0.836,
+"description": "A strong, bright reverse whoosh: air drawn in, building to a sudden stop.",
+"character": "bright, full pull to a stop",
+"useFor": [
+"Something collapsing or shrinking into a point",
+"The build into a hard cut, a hit or a reveal",
+"An element pulled back into a button or icon",
+"A quick suck-in transition"
+],
+"avoidFor": [
+"Moments that should land softly (it stops dead)",
+"Calm, understated films"
+],
+"tags": [
+"reverse",
+"whoosh",
+"suck",
+"build",
+"collapse",
+"air",
+"medium",
+"strong",
+"natural"
+],
+"fitsSeconds": [
+0.52,
+0.7
+],
+"sync": {
+"at": 0.682,
+"meets": "arrival",
+"how": "Place it so its end (the sync point) lands on the moment of collapse, the cut or the hit: start = that moment \u2212 sync.at."
+},
+"level": {
+"lufs": -20,
+"tier": "strong"
+},
+"rate": [
+0.85,
+1.15
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "A pull into a hit: the reverse whoosh, its end on the impact's sync point."
+},
+{
+"category": "booms-and-bass",
+"how": "A big moment: the reverse whoosh into a boom starting on its sync point."
+},
+{
+"category": "pops",
+"how": "Something sucked into a point and gone: the reverse whoosh with a small pop out at its end, at \u22126 dB."
+}
+]
+},
+{
+"id": "riser-1s-strong",
+"name": "Riser, 1 s, strong",
+"category": "risers-and-fallers",
+"file": "sounds/risers-and-fallers/riser-1s-strong.flac",
+"duration": 1.216,
+"description": "A 1-second strong, bright rise that builds to its peak at the end.",
+"character": "bright, full rise",
+"useFor": [
+"Building up to a reveal: a logo, a product, a big number",
+"Leading into a new section",
+"A short lift before something appears"
+],
+"avoidFor": [
+"Reveals that land before the rise ends: the peak is at its end",
+"Calm, understated films"
+],
+"tags": [
+"riser",
+"build",
+"swell",
+"1s",
+"strong",
+"air",
+"natural"
+],
+"fitsSeconds": [
+0.81,
+0.99
+],
+"sync": {
+"at": 0.984,
+"meets": "arrival",
+"how": "Place it so its end (the sync point) lands on the reveal: start = reveal \u2212 sync.at."
+},
+"level": {
+"lufs": -20,
+"tier": "strong"
+},
+"rate": [
+0.9,
+1.1
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "A reveal with weight: the rise into an impact on the reveal frame."
+},
+{
+"category": "shimmers",
+"how": "A bright reveal: the rise into a shimmer starting at its sync point."
+},
+{
+"category": "booms-and-bass",
+"how": "A big reveal: the rise into a boom on the reveal frame."
+}
+]
+},
+{
+"id": "riser-4s-strong",
+"name": "Riser, 4 s, strong",
+"category": "risers-and-fallers",
+"file": "sounds/risers-and-fallers/riser-4s-strong.flac",
+"duration": 4.191,
+"description": "A 4-second strong, bright rise that builds to its peak at the end.",
+"character": "bright, full rise",
+"useFor": [
+"Building up to a reveal: a logo, a product, a big number",
+"Leading into a new section",
+"A long build under a title sequence"
+],
+"avoidFor": [
+"Reveals that land before the rise ends: the peak is at its end",
+"Calm, understated films"
+],
+"tags": [
+"riser",
+"build",
+"swell",
+"4s",
+"strong",
+"air",
+"natural"
+],
+"fitsSeconds": [
+3.27,
+4
+],
+"sync": {
+"at": 3.977,
+"meets": "arrival",
+"how": "Place it so its end (the sync point) lands on the reveal: start = reveal \u2212 sync.at."
+},
+"level": {
+"lufs": -20,
+"tier": "strong"
+},
+"rate": [
+0.9,
+1.1
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "A reveal with weight: the rise into an impact on the reveal frame."
+},
+{
+"category": "shimmers",
+"how": "A bright reveal: the rise into a shimmer starting at its sync point."
+},
+{
+"category": "booms-and-bass",
+"how": "A big reveal: the rise into a boom on the reveal frame."
+}
+]
+},
+{
+"id": "shimmer-long-sparkle",
+"name": "Shimmer, long, sparkle",
+"category": "shimmers",
+"file": "sounds/shimmers/shimmer-long-sparkle.flac",
+"duration": 1.854,
+"description": "A long shimmer: a dense, tinkling sparkle, high and light.",
+"character": "sparkle, glassy",
+"useFor": [
+"Magic moments: something new, delightful or premium",
+"Elements lighting up or being highlighted",
+"A slow, lingering reveal"
+],
+"avoidFor": [
+"Negative or serious moments",
+"Fast edits"
+],
+"tags": [
+"shimmer",
+"sparkle",
+"glint",
+"reveal",
+"magic",
+"long",
+"natural"
+],
+"sync": {
+"at": 0.01,
+"meets": "instant",
+"how": "Sync point near the start: put it on the frame the highlight or reveal appears; the shimmer trails after."
+},
+"level": {
+"lufs": -22.5,
+"tier": "sparkle"
+},
+"rate": [
+1,
+1
+],
+"pairsWith": [
+{
+"category": "risers-and-fallers",
+"how": "A built-up reveal: the rise into the reveal, the shimmer starting at the rise's end."
+},
+{
+"category": "pops",
+"how": "Something appearing with delight: the pop as it appears, the shimmer starting with it at \u22124 dB."
+},
+{
+"category": "whooshes",
+"how": "A reveal after a move: the whoosh into it, the shimmer starting at the whoosh's sync point."
+}
+]
+},
+{
+"id": "shimmer-medium-bright",
+"name": "Shimmer, medium, bright",
+"category": "shimmers",
+"file": "sounds/shimmers/shimmer-medium-bright.flac",
+"duration": 1.109,
+"description": "A shimmer: a bright cloud of glassy glints.",
+"character": "bright, glassy",
+"useFor": [
+"Positive reveals: a result, a product, a logo",
+"Elements lighting up or being highlighted",
+"A quick highlight"
+],
+"avoidFor": [
+"Negative or serious moments"
+],
+"tags": [
+"shimmer",
+"sparkle",
+"glint",
+"reveal",
+"magic",
+"bright",
+"medium",
+"natural"
+],
+"sync": {
+"at": 0.011,
+"meets": "instant",
+"how": "Sync point near the start: put it on the frame the highlight or reveal appears; the shimmer trails after."
+},
+"level": {
+"lufs": -23.5,
+"tier": "bright"
+},
+"rate": [
+1,
+1
+],
+"pairsWith": [
+{
+"category": "risers-and-fallers",
+"how": "A built-up reveal: the rise into the reveal, the shimmer starting at the rise's end."
+},
+{
+"category": "pops",
+"how": "Something appearing with delight: the pop as it appears, the shimmer starting with it at \u22124 dB."
+},
+{
+"category": "whooshes",
+"how": "A reveal after a move: the whoosh into it, the shimmer starting at the whoosh's sync point."
+}
+]
+},
+{
+"id": "shimmer-short-bright",
+"name": "Shimmer, short, bright",
+"category": "shimmers",
+"file": "sounds/shimmers/shimmer-short-bright.flac",
+"duration": 0.511,
+"description": "A short shimmer: a bright cloud of glassy glints.",
+"character": "bright, glassy",
+"useFor": [
+"Positive reveals: a result, a product, a logo",
+"Elements lighting up or being highlighted",
+"A quick highlight"
+],
+"avoidFor": [
+"Negative or serious moments"
+],
+"tags": [
+"shimmer",
+"sparkle",
+"glint",
+"reveal",
+"magic",
+"bright",
+"short",
+"natural"
+],
+"sync": {
+"at": 0.013,
+"meets": "instant",
+"how": "Sync point near the start: put it on the frame the highlight or reveal appears; the shimmer trails after."
+},
+"level": {
+"lufs": -23.5,
+"tier": "bright"
+},
+"rate": [
+1,
+1
+],
+"pairsWith": [
+{
+"category": "risers-and-fallers",
+"how": "A built-up reveal: the rise into the reveal, the shimmer starting at the rise's end."
+},
+{
+"category": "pops",
+"how": "Something appearing with delight: the pop as it appears, the shimmer starting with it at \u22124 dB."
+},
+{
+"category": "whooshes",
+"how": "A reveal after a move: the whoosh into it, the shimmer starting at the whoosh's sync point."
+}
+]
+},
+{
+"id": "whoosh-fast-medium",
+"name": "Whoosh, fast and medium",
+"category": "whooshes",
+"file": "sounds/whooshes/whoosh-fast-medium.flac",
+"duration": 0.252,
+"description": "A quick, clean swish of air with a defined middle.",
+"character": "balanced, airy",
+"useFor": [
+"Cards flicking in or out",
+"Carousel and tab swipes",
+"Menus and drawers opening",
+"Quick text slides"
+],
+"avoidFor": [
+"Very subtle micro-interactions (use soft)",
+"Slow, calm moves"
+],
+"tags": [
+"whoosh",
+"swish",
+"transition",
+"movement",
+"air",
+"natural",
+"quick",
+"balanced"
+],
+"fitsSeconds": [
+0.12,
+0.44
+],
+"sync": {
+"at": 0.096,
+"meets": "move-peak",
+"how": "Ease-in-out: put the sync point at the middle of the move. Ease-out (fast start, slowing to a stop): about a quarter of the way in. Ease-in (slow start, fast exit): about three quarters of the way in."
+},
+"level": {
+"lufs": -20.5,
+"tier": "medium"
+},
+"rate": [
+0.85,
+1.2
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "Something landing: the whoosh on the move (its sync point at the move's fastest point) and the impact on the frame it lands. A whoosh that suits the move's length dies away just before the landing; use one a step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something arriving and appearing: the whoosh during the move, the pop as it lands, at a lower gain than the whoosh."
+},
+{
+"category": "shimmers",
+"how": "A reveal: the whoosh into the reveal, the shimmer starting at the whoosh's sync point."
+}
+]
+},
+{
+"id": "whoosh-medium-hard",
+"name": "Whoosh, medium and hard",
+"category": "whooshes",
+"file": "sounds/whooshes/whoosh-medium-hard.flac",
+"duration": 0.55,
+"description": "A strong rush of air with a bright crack at its peak and weight behind it.",
+"character": "balanced, airy",
+"useFor": [
+"Big transitions between sections",
+"Objects flying across the frame",
+"Bold title moves",
+"A product spinning into view"
+],
+"avoidFor": [
+"Calm or understated films",
+"Small elements",
+"On top of speech: use a softer one"
+],
+"tags": [
+"whoosh",
+"swish",
+"transition",
+"movement",
+"air",
+"natural",
+"standard",
+"strong"
+],
+"fitsSeconds": [
+0.28,
+0.81
+],
+"sync": {
+"at": 0.201,
+"meets": "move-peak",
+"how": "Ease-in-out: put the sync point at the middle of the move. Ease-out (fast start, slowing to a stop): about a quarter of the way in. Ease-in (slow start, fast exit): about three quarters of the way in."
+},
+"level": {
+"lufs": -17,
+"tier": "hard"
+},
+"rate": [
+0.85,
+1.2
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "Something landing: the whoosh on the move (its sync point at the move's fastest point) and the impact on the frame it lands. A whoosh that suits the move's length dies away just before the landing; use one a step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something arriving and appearing: the whoosh during the move, the pop as it lands, at a lower gain than the whoosh."
+},
+{
+"category": "shimmers",
+"how": "A reveal: the whoosh into the reveal, the shimmer starting at the whoosh's sync point."
+}
+]
+},
+{
+"id": "whoosh-medium-medium",
+"name": "Whoosh, medium and medium",
+"category": "whooshes",
+"file": "sounds/whooshes/whoosh-medium-medium.flac",
+"duration": 0.517,
+"description": "A balanced swish of air: a clear rise, a defined peak and a smooth fade.",
+"character": "warm, airy",
+"useFor": [
+"Standard scene transitions",
+"Cards and screens sliding across",
+"A device moving into frame",
+"Titles moving into place"
+],
+"avoidFor": [
+"Tiny UI details",
+"Very slow moves"
+],
+"tags": [
+"whoosh",
+"swish",
+"transition",
+"movement",
+"air",
+"natural",
+"standard",
+"balanced"
+],
+"fitsSeconds": [
+0.28,
+0.81
+],
+"sync": {
+"at": 0.209,
+"meets": "move-peak",
+"how": "Ease-in-out: put the sync point at the middle of the move. Ease-out (fast start, slowing to a stop): about a quarter of the way in. Ease-in (slow start, fast exit): about three quarters of the way in."
+},
+"level": {
+"lufs": -20.5,
+"tier": "medium"
+},
+"rate": [
+0.85,
+1.2
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "Something landing: the whoosh on the move (its sync point at the move's fastest point) and the impact on the frame it lands. A whoosh that suits the move's length dies away just before the landing; use one a step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something arriving and appearing: the whoosh during the move, the pop as it lands, at a lower gain than the whoosh."
+},
+{
+"category": "shimmers",
+"how": "A reveal: the whoosh into the reveal, the shimmer starting at the whoosh's sync point."
+}
+]
+},
+{
+"id": "whoosh-slow-medium",
+"name": "Whoosh, slow and medium",
+"category": "whooshes",
+"file": "sounds/whooshes/whoosh-slow-medium.flac",
+"duration": 1.002,
+"description": "A slow, full sweep of air with a gentle swell and a long, settled tail.",
+"character": "warm, airy",
+"useFor": [
+"Large panels or maps sliding",
+"Slow pans across a scene",
+"Deliberate reveals"
+],
+"avoidFor": [
+"Fast cuts",
+"Small UI elements"
+],
+"tags": [
+"whoosh",
+"swish",
+"transition",
+"movement",
+"air",
+"natural",
+"slow",
+"balanced"
+],
+"fitsSeconds": [
+0.52,
+1.5
+],
+"sync": {
+"at": 0.438,
+"meets": "move-peak",
+"how": "Ease-in-out: put the sync point at the middle of the move. Ease-out (fast start, slowing to a stop): about a quarter of the way in. Ease-in (slow start, fast exit): about three quarters of the way in."
+},
+"level": {
+"lufs": -20.5,
+"tier": "medium"
+},
+"rate": [
+0.85,
+1.2
+],
+"pairsWith": [
+{
+"category": "impacts",
+"how": "Something landing: the whoosh on the move (its sync point at the move's fastest point) and the impact on the frame it lands. A whoosh that suits the move's length dies away just before the landing; use one a step softer than the impact."
+},
+{
+"category": "pops",
+"how": "Something arriving and appearing: the whoosh during the move, the pop as it lands, at a lower gain than the whoosh."
+},
+{
+"category": "shimmers",
+"how": "A reveal: the whoosh into the reveal, the shimmer starting at the whoosh's sync point."
+}
+]
+}
+]
+}

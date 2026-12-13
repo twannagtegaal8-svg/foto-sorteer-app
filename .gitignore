@@ -2,3 +2,10 @@ work/*/fr/
 work/*/*.wav
 work/*/*.mp4
 __pycache__/
+work/*/audio/
+work/*/ad.html
+work/*/events.json
+work/*/*.jpg
+work/*/mbk.txt
+work/*/music.txt
+work/_*/
