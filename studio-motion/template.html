@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapjesmaker motion graphic</title>
+<meta name="claude:search" content="A 7 second vertical 9:16 motion graphic for Mapjesmaker, a photo sorting app. Press the button to play it with sound. 3D photo cards are sorted into folders and end on the logo.">
+<style>
+@font-face{font-family:IS;font-weight:600;src:url(data:font/woff2;base64,__F6__)}
+@font-face{font-family:IS;font-weight:700;src:url(data:font/woff2;base64,__F7__)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0f1424;font-family:IS,system-ui,sans-serif}
+#stage{position:fixed;left:50%;top:50%;width:1080px;height:1920px;transform-origin:center;overflow:hidden;background:radial-gradient(120% 80% at 50% 42%,#fff 0%,#f4f7ff 45%,#dde7ff 100%)}
+canvas{display:block;width:1080px;height:1920px}
+.cap{position:absolute;left:0;right:0;top:170px;text-align:center;font-weight:700;font-size:84px;letter-spacing:-2px;color:#101a3d;opacity:0}
+.cap b{color:#2c5bff}
+#veil{position:absolute;left:0;right:0;top:0;height:430px;opacity:0;background:linear-gradient(#f8faff 55%,rgba(248,250,255,0))}
+#word{position:absolute;left:0;right:0;top:1340px;text-align:center;font-weight:700;font-size:128px;letter-spacing:-4px;color:#101a3d;opacity:0}
+#url{position:absolute;left:50%;top:1540px;transform:translateX(-50%);font-weight:600;font-size:52px;color:#fff;background:#2c5bff;padding:22px 52px;border-radius:80px;opacity:0;white-space:nowrap}
+#btn{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);border:0;border-radius:60px;padding:28px 54px;font:600 44px IS,system-ui,sans-serif;background:#101a3d;color:#fff;cursor:pointer;white-space:nowrap}
+.cap{white-space:nowrap}
+#word{top:1295px}#url{top:1462px}
+.dark .cap,.dark #word,.blue .cap,.blue #word{color:#fff}
+.dark #stage{background:radial-gradient(120% 80% at 50% 42%,#1d3563 0%,#0f1e3a 60%,#0a1428 100%)}
+.blue #stage{background:radial-gradient(120% 80% at 50% 42%,#4d78ff 0%,#2b5cff 55%,#1c43c9 100%)}
+.dark #veil{background:linear-gradient(#0f1e3a 55%,rgba(15,30,58,0))}
+.blue #veil{background:linear-gradient(#2e5cf5 55%,rgba(46,92,245,0))}
+.dark .cap b,.blue .cap b{color:#ffc233}
+.blue #url{background:#ffc233;color:#0f1e3a}
+</style></head><body>
+<div id="stage">
+<canvas id="c"></canvas>
+<div id="veil"></div>
+<div class="cap" id="c1">Foto's door <b>elkaar?</b></div>
+<div class="cap" id="c2">Even <b>ordenen.</b></div>
+<div class="cap" id="c3">Elk in z'n <b>mapje.</b></div>
+<div class="cap" id="c4">Alles <b>terug te vinden.</b></div>
+<div id="word">Mapjesmaker</div><div id="url">mapjesmaker.nl</div>
+<button id="btn">&#9654; Speel met geluid</button>
+</div>
+<script>const CFG=__CFG__;document.documentElement.className=CFG.theme;CFG.caps.forEach((t,i)=>document.getElementById("c"+(i+1)).innerHTML=t);</script>
+<script>__THREE__</script>
+<script>__GSAP__</script>
+<script>
+const T=THREE,DUR=7,stage=document.getElementById('stage');
+function fit(){const s=Math.min(innerWidth/1080,innerHeight/1920);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener('resize',fit);fit();
+const R=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true,preserveDrawingBuffer:true});
+R.setPixelRatio(1);R.setSize(1080,1920,false);
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1080/1920,.1,300);
+let seed=CFG.seed;const MX=CFG.mirror?-1:1;const rnd=(a=1,b=0)=>{seed=(seed*16807)%2147483647;return b+(seed/2147483647)*(a-b)};
+const mat=(c,o={})=>new T.MeshBasicMaterial({color:c,...o});
+function rr(x,y,w,h,r){const s=new T.Shape();s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function slab(shape,face,side,d){return new T.Mesh(new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,curveSegments:16}),[mat(face),mat(side)])}
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+const shadowTex=tex(128,128,g=>{g.filter='blur(14px)';g.fillStyle='rgba(30,55,140,.55)';g.beginPath();g.roundRect(30,30,68,68,12);g.fill()});
+function shadow(w,h,o){const m=new T.Mesh(new T.PlaneGeometry(w*1.75,h*1.75),mat(0xffffff,{map:shadowTex,transparent:true,opacity:o,depthWrite:false}));return m}
+
+/* ---------- foto's ---------- */
+const PAL=[['#e5edff','#2c5bff','#ffc233'],['#ffe7ad','#eca90e','#ffffff'],['#2c5bff','#14286e','#ffc233'],['#cdd9ff','#101a3d','#eca90e']];
+const photoTex=PAL.map(p=>tex(300,400,g=>{g.fillStyle='#fff';g.fillRect(0,0,300,400);g.fillStyle=p[0];g.fillRect(16,16,268,368);g.fillStyle=p[2];g.beginPath();g.arc(215,105,38,0,7);g.fill();g.fillStyle=p[1];g.beginPath();g.moveTo(16,384);g.lineTo(125,200);g.lineTo(180,295);g.lineTo(222,250);g.lineTo(284,350);g.lineTo(284,384);g.fill()}));
+const cardGeo=new T.BoxGeometry(1.5,2,.07),edge=mat(0xc3d0f5),cards=[];
+for(let i=0;i<48;i++){const k=Math.floor(rnd(4)),face=mat(0xffffff,{map:photoTex[k]});
+ const m=new T.Mesh(cardGeo,[edge,edge,edge,edge,face,face]),sh=shadow(1.5,2,.35);sh.position.set(.15,-.2,-.12);m.add(sh);
+ const a=rnd(6.283),r=rnd(7.5,1.8);m.position.set(Math.cos(a)*r*.75,Math.sin(a)*r*1.35,rnd(16,-22));
+ m.rotation.set(rnd(.9,-.9),rnd(1.3,-1.3),rnd(.8,-.8));m.userData.k=k;cards.push(m);scene.add(m)}
+
+/* ---------- scanbalk ---------- */
+const scan=new T.Group();
+scan.add(new T.Mesh(new T.PlaneGeometry(14,.11),mat(0x2c5bff,{transparent:true})));
+const glow=new T.Mesh(new T.PlaneGeometry(14,2.6),mat(0xffffff,{transparent:true,depthWrite:false,map:tex(8,128,g=>{const l=g.createLinearGradient(0,0,0,128);l.addColorStop(0,'rgba(44,91,255,0)');l.addColorStop(.5,'rgba(44,91,255,.3)');l.addColorStop(1,'rgba(44,91,255,0)');g.fillStyle=l;g.fillRect(0,0,8,128)})}));
+scan.add(glow);scan.position.set(0,11,1.2);scan.visible=false;scene.add(scan);
+
+/* ---------- mapjes ---------- */
+function folder(){const g=new T.Group();
+ const b=new T.Shape();b.moveTo(-1.95,-1.2);b.lineTo(-1.95,1.25);b.quadraticCurveTo(-1.95,1.6,-1.6,1.6);b.lineTo(-.4,1.6);b.lineTo(.05,1.2);b.lineTo(1.6,1.2);b.quadraticCurveTo(1.95,1.2,1.95,.85);b.lineTo(1.95,-1.2);b.quadraticCurveTo(1.95,-1.55,1.6,-1.55);b.lineTo(-1.6,-1.55);b.quadraticCurveTo(-1.95,-1.55,-1.95,-1.2);
+ const back=slab(b,0xeca90e,0xc98d00,.25);back.position.z=-.6;
+ const front=slab(rr(-2.1,-1.6,4.2,2.3,.4),0xffc233,0xdd9f08,.3);front.position.z=.3;
+ const sh=shadow(4.2,3,.4);sh.position.set(.2,-.35,-.75);g.add(sh,back,front);return g}
+const SLOT=[[-2.45,2.6],[2.45,2.6],[-2.45,-3.4],[2.45,-3.4]];
+const folders=SLOT.map(([x,y])=>{const f=folder();f.position.set(x,y-18,0);f.visible=false;scene.add(f);return f});
+const extra=[];
+for(let row=-5;row<=4;row++)for(let col=-3;col<=2;col++){const x=(col+.5)*4.9,y=2.6+row*6;
+ if((col===-1||col===0)&&(row===0||row===-1))continue;
+ const f=folder();f.position.set(x,y,-1.5);f.scale.setScalar(.001);f.visible=false;extra.push(f);scene.add(f)}
+
+/* ---------- logo (op maat van het origineel, 1024px) ---------- */
+const X=x=>(x-512)/100,Y=y=>(460-y)/100;
+const path=p=>{const s=new T.Shape();s.moveTo(X(p[0][0]),Y(p[0][1]));for(const q of p.slice(1)){q.length==2?s.lineTo(X(q[0]),Y(q[1])):s.quadraticCurveTo(X(q[0]),Y(q[1]),X(q[2]),Y(q[3]))}return s};
+const piece=(z,...m)=>{const g=new T.Group();g.add(...m);g.position.z=z;return g};
+const flat=(s,c,z)=>{const m=new T.Mesh(new T.ShapeGeometry(s,24),mat(c));m.position.z=z;return m};
+const dot=(x,y)=>{const m=new T.Mesh(new T.CircleGeometry(.46,48),mat(0xffc233));m.position.set(X(x),Y(y),.2);return m};
+const lBack=piece(-.7,slab(path([[82,780],[82,287],[82,205,164,205],[440,205],[500,293],[778,293],[860,293,860,375],[860,780],[860,860,778,860],[164,860],[82,860,82,780]]),0xeca90e,0xc98d00,.35));
+const lp1=piece(-.2,
+ flat(path([[180,135],[180,95,222,89],[482,49],[530,45,524,95],[472,492],[462,560],[250,560]]),0xffffff,.05),
+ slab(path([[207,145],[204,119,234,115],[478,76],[500,72,497,96],[440,540],[268,540]]),0xe5edff,0xc3d0f5,.12),
+ flat(path([[294,505],[352,344],[439,434],[453,408],[466,505]]),0x2c5bff,.17),dot(442,195));
+const lp2=piece(.15,
+ flat(path([[503,58],[509,8,568,9],[817,44],[866,53,862,108],[808,505],[470,505],[440,490,444,455]]),0xffffff,.05),
+ slab(path([[531,60],[536,33,566,36],[809,71],[837,76,835,104],[780,505],[560,500],[506,490],[475,478,476,455]]),0xe5edff,0xc3d0f5,.14),
+ flat(path([[472,478],[612,291],[669,402],[728,349],[772,505],[668,505]]),0x2c5bff,.19),dot(742,175));
+const lFront=piece(.55,slab(path([[82,574],[82,492,164,492],[860,492],[942,492,942,574],[942,778],[942,860,860,860],[164,860],[82,860,82,778]]),0xffc233,0xdd9f08,.4));
+const logo=new T.Group();logo.add(lBack,lp1,lp2,lFront);
+const ls=shadow(8.6,6.6,.3);ls.position.set(.2,-1.4,-1.4);logo.add(ls);
+logo.position.set(0,.9,4);logo.visible=false;scene.add(logo);
+
+/* ---------- tijdlijn ---------- */
+const look={x:0,y:0,z:0};cam.position.set(2.5*MX,-1.5,36);
+const tl=gsap.timeline({paused:true});
+const cap=(id,a,b)=>{tl.fromTo(id,{opacity:0,y:50},{opacity:1,y:0,duration:.3,ease:'power3.out'},a);tl.to(id,{opacity:0,y:-40,duration:.2,ease:'power2.in'},b)};
+tl.fromTo('#veil',{opacity:0},{opacity:1,duration:.3},.05).to('#veil',{opacity:0,duration:.3},5.4);cap('#c1',.1,1.3);cap('#c2',1.55,2.65);cap('#c3',2.95,4.25);cap('#c4',4.55,5.5);
+// 1 chaos: camera vliegt de wolk in
+tl.to(cam.position,{x:-1.5*MX,y:1,z:25,duration:1.4,ease:'power1.inOut'},0);
+cards.forEach(c=>tl.to(c.position,{x:'+='+rnd(.9,-.9),y:'+='+rnd(.9,-.9),duration:1.4,ease:'none'},0).to(c.rotation,{y:'+='+rnd(.7,-.7),z:'+='+rnd(.4,-.4),duration:1.4,ease:'none'},0));
+// 2 scan: raster
+tl.to(cam.position,{x:0,y:0,z:31,duration:1.2,ease:'power3.inOut'},1.4);
+tl.set(scan,{visible:true},1.4).to(scan.position,{y:-11,duration:1.1,ease:'power1.inOut'},1.4).set(scan,{visible:false},2.5);
+cards.forEach((c,i)=>{const col=i%6,row=Math.floor(i/6),at=1.42+row*.11+col*.012;
+ tl.to(c.position,{x:(col-2.5)*1.72,y:(3.5-row)*2.2-.7,z:0,duration:.55,ease:'back.out(1.2)'},at).to(c.rotation,{x:0,y:0,z:0,duration:.5,ease:'power3.out'},at)});
+// 3 sorteren
+folders.forEach((f,i)=>tl.set(f,{visible:true},2.75).to(f.position,{y:SLOT[i][1],duration:.6,ease:'back.out(1.3)'},2.75+i*.05));
+tl.to(cam.position,{x:3.5*MX,y:2.5,z:30,duration:1.6,ease:'sine.inOut'},2.8);
+const seen=[0,0,0,0];
+cards.forEach(c=>{const k=c.userData.k,at=3.05+seen[k]++*.055+k*.015,[x,y]=SLOT[k];
+ tl.to(c.position,{x:x+rnd(.5,-.5),duration:.6,ease:'power2.inOut'},at)
+   .to(c.position,{keyframes:[{y:y+3.6,z:4,duration:.34,ease:'power2.out'},{y:y+.2,z:-.1,duration:.26,ease:'power2.in'}]},at)
+   .to(c.rotation,{z:rnd(.25,-.25),y:6.283,duration:.6,ease:'power2.inOut'},at)
+   .to(c.scale,{x:.9,y:.9,z:.9,duration:.6},at).set(c,{visible:false},at+.62)});
+folders.forEach((f,i)=>tl.to(f.scale,{x:1.1,y:.92,duration:.1,yoyo:true,repeat:1},4.12+i*.05));
+// 4 overzicht
+tl.to(cam.position,{x:-14*MX,y:-9,z:50,duration:1.15,ease:'power3.inOut'},4.4);
+extra.forEach(f=>{const at=4.45+Math.hypot(f.position.x,f.position.y)*.018;tl.set(f,{visible:true},at).to(f.scale,{x:1,y:1,z:1,duration:.4,ease:'back.out(1.8)'},at)});
+// 5 logo
+[...folders,...extra].forEach(f=>{const at=5.42+rnd(.12);tl.to(f.position,{x:0,y:.9,z:-6,duration:.42,ease:'power3.in'},at).to(f.scale,{x:.001,y:.001,z:.001,duration:.42,ease:'power3.in'},at).set(f,{visible:false},at+.43)});
+tl.to(cam.position,{x:0,y:0,z:31,duration:.75,ease:'power3.inOut'},5.45);
+tl.set(logo,{visible:true},5.85)
+ .fromTo(lBack.scale,{x:.01,y:.01},{x:1,y:1,duration:.4,ease:'back.out(1.6)',immediateRender:false},5.85)
+ .fromTo(lp1.position,{y:-3.2},{y:0,duration:.45,ease:'back.out(1.5)'},5.98)
+ .fromTo(lp2.position,{y:-3.6},{y:0,duration:.45,ease:'back.out(1.5)'},6.06)
+ .fromTo(lp1.scale,{x:.01,y:.01},{x:1,y:1,duration:.25,immediateRender:true},5.98)
+ .fromTo(lp2.scale,{x:.01,y:.01},{x:1,y:1,duration:.25,immediateRender:true},6.06)
+ .fromTo(lFront.position,{z:9,y:-1.5},{z:.55,y:0,duration:.38,ease:'power3.in'},5.9)
+ .fromTo(lFront.scale,{x:.01,y:.01},{x:1,y:1,duration:.2},5.9)
+ .to(logo.scale,{x:1.05,y:.95,duration:.08,yoyo:true,repeat:1},6.28)
+ .fromTo(logo.rotation,{y:-.55,x:.15},{y:0,x:0,duration:.95,ease:'power3.out',immediateRender:false},5.85)
+ .fromTo('#word',{opacity:0,y:60},{opacity:1,y:0,duration:.4,ease:'power3.out'},6.25)
+ .fromTo('#url',{opacity:0,scale:.7,xPercent:-50},{opacity:1,scale:1,duration:.35,ease:'back.out(2)'},6.45)
+ .to({}, {duration:.01},DUR-.01);
+
+function draw(){cam.lookAt(look.x,look.y,look.z);R.render(scene,cam)}
+tl.eventCallback('onUpdate',draw);
+window.seek=t=>{tl.seek(t,false);draw()};
+
+/* ---------- geluid (Web Audio, geen bestanden) ---------- */
+let ac,out;
+function audio(){ac&&ac.close();ac=new (window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination);ac.resume();
+ const t0=ac.currentTime+.08;
+ const env=(t,a,d,v)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(out);return g};
+ const tone=(at,f,d,v,type='sine',f2)=>{const t=t0+at,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t);f2&&o.frequency.exponentialRampToValueAtTime(f2,t+d);o.connect(env(t,.008,d,v));o.start(t);o.stop(t+d+.05)};
+ const n=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),nd=n.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+ const whoosh=(at,d,v,a,b)=>{const t=t0+at,s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=n;s.loop=true;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(a,t);f.frequency.exponentialRampToValueAtTime(b,t+d);s.connect(f).connect(env(t,d*.6,d*.4,v));s.start(t);s.stop(t+d+.1)};
+ whoosh(0,1.3,.16,250,1400);whoosh(1.35,1.1,.14,2600,500);tone(1.4,520,1,.035,'sine',1040);
+ for(let r=0;r<8;r++)tone(1.9+r*.11,900+r*70,.07,.07,'triangle');
+ whoosh(2.7,.6,.22,200,1800);
+ for(let i=0;i<14;i++)tone(3.55+i*.052,[659,784,880,1047][i%4],.09,.07);
+ whoosh(4.35,1,.2,1600,300);for(let i=0;i<9;i++)tone(4.55+i*.055,1200+i*90,.05,.035,'triangle');
+ whoosh(5.35,.6,.25,300,3200);tone(6.27,120,.3,.4,'sine',50);
+ [523,659,784,1047].forEach((f,i)=>tone(6.3+i*.05,f,.9,.09));
+}
+const btn=document.getElementById('btn');let run;
+function play(sound){run&&run.kill();if(sound)audio();tl.seek(0);btn.style.display='none';
+ const p={t:0};run=gsap.to(p,{t:DUR,duration:DUR,ease:'none',delay:sound?.08:0,onUpdate:()=>window.seek(p.t),onComplete:()=>{btn.innerHTML='&#8635; Opnieuw';btn.style.display='block';btn.style.bottom='90px'}})}
+btn.onclick=()=>play(true);
+gsap.ticker.lagSmoothing(0);
+document.fonts.ready.then(()=>document.querySelectorAll('.cap').forEach(e=>{const r=document.createRange();r.selectNodeContents(e);const w=r.getBoundingClientRect().width/(stage.getBoundingClientRect().width/1080);if(w>960)e.style.fontSize=84*960/w+'px'}));
+window.seek(.5);
+</script></body></html>
