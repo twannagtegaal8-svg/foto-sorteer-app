@@ -27,6 +27,6 @@ export function contactTab(): HTMLElement {
   return h('div', { class: 'page tabpage' },
     h('h1', {}, 'Contact'),
     h('p', { class: 'lead' }, 'Een vraag, een foutje of een idee? Laat hier een bericht achter. Het wordt gelezen en je krijgt antwoord als je een e-mailadres invult.'),
-    h('div', { class: 'banner' }, h('p', {}, 'Alleen wat je hier typt wordt verstuurd. Je foto’s, video’s en sorteringen blijven op je eigen apparaat.')),
+    h('div', { class: 'banner' }, h('p', {}, 'Alleen wat je hier typt wordt verstuurd, via de dienst Web3Forms, naar de maker van Mapjesmaker. Je foto’s, video’s en sorteringen blijven op je eigen apparaat.')),
     form);
 }
