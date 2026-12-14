@@ -1,0 +1,12 @@
+{
+ "theme": "dark",
+ "caps": [
+  "Camerarol <b>vol?</b>",
+  "Tijd om te <b>sorteren.</b>",
+  "Per <b>jaar.</b> Per <b>reis.</b>",
+  "Overzicht <b>terug.</b>"
+ ],
+ "seed": 20,
+ "mirror": 0,
+ "key": 2
+}

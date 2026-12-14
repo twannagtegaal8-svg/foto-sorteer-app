@@ -17,3 +17,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-13-0 | 16 Rustig premium productbeeld (3D-map in lichte studio) | 0 herkenbare pijn + kerst/kerstvakantie | nee | "Waar is die foto van het kerstdiner?" | 17 s
 2026-12-13-1 | 3D-sjabloon (indigo, B) | 3 per reis/jaar/persoon/onderwerp | wildcard nee | "Per persoon. Per onderwerp." | 18,6 s
 2026-12-14-0 | motion 7 s (light) | "Foto's door elkaar?"
+2026-12-14-1 | motion 7 s (dark) | "Camerarol vol?"
