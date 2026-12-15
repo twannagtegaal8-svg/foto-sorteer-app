@@ -1,0 +1,12 @@
+{
+ "theme": "blue",
+ "caps": [
+  "Waar is die <b>ene foto?</b>",
+  "Eerst <b>ordenen.</b>",
+  "Per <b>persoon.</b>",
+  "Netjes <b>bij elkaar.</b>"
+ ],
+ "seed": 33,
+ "mirror": 1,
+ "key": -2
+}
