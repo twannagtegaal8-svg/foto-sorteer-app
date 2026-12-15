@@ -19,3 +19,4 @@ datum | format | hoek | wildcard | titel/hook | duur
 2026-12-14-0 | motion 7 s (light) | "Foto's door elkaar?"
 2026-12-14-1 | motion 7 s (dark) | "Camerarol vol?"
 2026-12-15-0 | motion 7 s (blue) | "Waar is die ene foto?"
+2026-12-15+1 | motion 7 s (light) | "Je foto's, jouw zaak."

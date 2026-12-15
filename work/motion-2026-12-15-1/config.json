@@ -1,0 +1,12 @@
+{
+ "theme": "light",
+ "caps": [
+  "Je foto's, <b>jouw zaak.</b>",
+  "Alles in je <b>browser.</b>",
+  "Niets wordt <b>geüpload.</b>",
+  "Netjes in <b>mapjes.</b>"
+ ],
+ "seed": 46,
+ "mirror": 1,
+ "key": 3
+}
